@@ -51,7 +51,7 @@ export const AnimatedProgressCard = React.forwardRef<View, AnimatedProgressCardP
     const animatedBarStyle = useAnimatedStyle(() => ({ width: `${progressWidth.value}%` }));
     const rowDirection = getLayoutRowDirection(direction);
     const textAlign = getLayoutTextAlign(direction);
-    const trackBackground = 'rgba(255, 255, 255, 0.22)';
+    const trackBackground = colors.secondary;
 
     return (
       <View
@@ -99,11 +99,11 @@ const styles = StyleSheet.create({
   progressFill: { borderRadius: aesRadii.pill, height: '100%' },
   footerRow: { alignItems: 'flex-end', gap: aesSpacing.md, justifyContent: 'space-between' },
   footerLabels: { flex: 1 },
-  progressLabel: { fontSize: 12, fontWeight: '600', letterSpacing: 0.7, opacity: 0.85, textTransform: 'uppercase' },
-  progressSubLabel: { fontSize: 14, opacity: 0.7 },
+  progressLabel: { opacity: 0.85 },
+  progressSubLabel: { opacity: 0.7 },
   valueRow: { alignItems: 'baseline' },
-  currentValue: { fontSize: 24, fontWeight: '700', lineHeight: 28 },
-  maxValue: { fontSize: 18, fontWeight: '500', lineHeight: 22, opacity: 0.85 },
+  currentValue: { fontWeight: '700' },
+  maxValue: { fontWeight: '500', opacity: 0.85 },
 });
 
 export default AnimatedProgressCard;

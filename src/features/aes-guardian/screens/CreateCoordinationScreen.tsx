@@ -50,12 +50,14 @@ import {
 import { t, useLocale } from '../../../localization';
 
 import AppText from '../../../components/AppText';
+import { useAesToast } from '../../../components';
 type ParamList = {
   createCoordination: { declarationId: number };
 };
 
 export const CreateCoordinationScreen: React.FC = () => {
   const locale = useLocale();
+  const aesToast = useAesToast();
   const navigation = useNavigation<NativeStackNavigationProp<any>>();
   const route = useRoute<RouteProp<ParamList, 'createCoordination'>>();
   const { declarationId } = route.params;
@@ -104,12 +106,11 @@ export const CreateCoordinationScreen: React.FC = () => {
                 entityId: coordId,
                 description: `Coordination record created for declaration ${declarationId}`,
               });
-              Alert.alert('', t('oh.create.success'), [
-                {
-                  text: t('app.ok', locale),
-                  onPress: () => navigation.goBack(),
-                },
-              ]);
+              aesToast.show({
+                variant: 'success',
+                title: t('toast.coordinationCreated', locale),
+              });
+              navigation.goBack();
             } catch (err: any) {
               const msg: string = err?.message || '';
               if (msg.includes('active coordination already exists')) {

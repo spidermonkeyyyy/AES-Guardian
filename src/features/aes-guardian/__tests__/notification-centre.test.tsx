@@ -21,8 +21,9 @@
  */
 
 import React from 'react';
-import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
+import { render, fireEvent, waitFor, act, screen, within } from '@testing-library/react-native';
 import { Alert } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NotificationCentreScreen } from '../screens/NotificationCentreScreen';
 import { AesGuardianWorkspaceScreen } from '../screens/AesGuardianWorkspaceScreen';
 import {
@@ -40,6 +41,7 @@ import {
   SUPPORTED_LOCALES,
 } from '../../../localization';
 import { ThemeProvider } from '../../../theme/ThemeContext';
+import { AesToastProvider } from '../../../components/saved/AesToast';
 
 const { clearAllMockStores } = require('../../../../__mocks__/@op-engineering/op-sqlite');
 
@@ -304,6 +306,117 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
         expect(queryByTextAdmin(/Revue administrative finalisée/)).toBeNull();
       });
     });
+
+    test('a late feed response from the previous identity cannot replace the active user feed', async () => {
+      await act(async () => {
+        await db.createNotification({
+          recipient_user_id: exposedId,
+          event_type: 'review_completed',
+          title_key: 'notification.reviewCompleted.title',
+          message_key: 'notification.reviewCompleted.message',
+          entity_type: 'administrative_review',
+          entity_id: review1Id,
+          idempotency_key: 'late-feed-exposed',
+        });
+        await db.createNotification({
+          recipient_user_id: adminId,
+          event_type: 'declaration_submitted',
+          title_key: 'notification.declarationSubmitted.title',
+          message_key: 'notification.declarationSubmitted.message',
+          entity_type: 'aes_declaration',
+          entity_id: decl1Id,
+          idempotency_key: 'late-feed-admin',
+        });
+        await db.createNotification({
+          recipient_user_id: adminId,
+          event_type: 'declaration_submitted',
+          title_key: 'notification.declarationSubmitted.title',
+          message_key: 'notification.declarationSubmitted.message',
+          entity_type: 'aes_declaration',
+          entity_id: decl1Id,
+          idempotency_key: 'late-feed-admin',
+        });
+      });
+
+      const readNotifications = db.getNotifications.bind(db);
+      let resolveExposedFeed!: (value: InAppNotification[]) => void;
+      const exposedFeed = new Promise<InAppNotification[]>((resolve) => {
+        resolveExposedFeed = resolve;
+      });
+      const getNotificationsSpy = jest.spyOn(db, 'getNotifications').mockImplementation((userId) => (
+        userId === exposedId ? exposedFeed : readNotifications(userId)
+      ));
+
+      const { queryByText } = render(
+        <ThemeProvider>
+          <NotificationCentreScreen />
+        </ThemeProvider>,
+      );
+      await waitFor(() => expect(getNotificationsSpy).toHaveBeenCalledWith(exposedId));
+
+      act(() => {
+        useDemoRoleStore.getState().setRole('admin_reviewer');
+      });
+      await waitFor(() => expect(queryByText(/Nouvelle déclaration soumise/)).toBeTruthy());
+
+      await act(async () => {
+        resolveExposedFeed(await readNotifications(exposedId));
+      });
+
+      expect(queryByText(/Nouvelle déclaration soumise/)).toBeTruthy();
+      expect(queryByText(/Revue administrative finalisée/)).toBeNull();
+    });
+
+    test('previous identity notifications are hidden while the new identity feed is loading', async () => {
+      await act(async () => {
+        await db.createNotification({
+          recipient_user_id: exposedId,
+          event_type: 'review_completed',
+          title_key: 'notification.reviewCompleted.title',
+          message_key: 'notification.reviewCompleted.message',
+          entity_type: 'administrative_review',
+          entity_id: review1Id,
+          idempotency_key: 'identity-switch-exposed',
+        });
+        await db.createNotification({
+          recipient_user_id: adminId,
+          event_type: 'declaration_submitted',
+          title_key: 'notification.declarationSubmitted.title',
+          message_key: 'notification.declarationSubmitted.message',
+          entity_type: 'aes_declaration',
+          entity_id: decl1Id,
+          idempotency_key: 'identity-switch-admin',
+        });
+      });
+
+      const readNotifications = db.getNotifications.bind(db);
+      let resolveAdminFeed!: (value: InAppNotification[]) => void;
+      const adminFeed = new Promise<InAppNotification[]>((resolve) => {
+        resolveAdminFeed = resolve;
+      });
+      const getNotificationsSpy = jest.spyOn(db, 'getNotifications').mockImplementation((userId) => (
+        userId === adminId ? adminFeed : readNotifications(userId)
+      ));
+
+      const { queryByText } = render(
+        <ThemeProvider>
+          <NotificationCentreScreen />
+        </ThemeProvider>,
+      );
+      await waitFor(() => expect(queryByText(/Revue administrative finalisée/)).toBeTruthy());
+
+      act(() => {
+        useDemoRoleStore.getState().setRole('admin_reviewer');
+      });
+      await waitFor(() => expect(getNotificationsSpy).toHaveBeenCalledWith(adminId));
+      expect(queryByText(/Revue administrative finalisée/)).toBeNull();
+      expect(queryByText(/Nouvelle déclaration soumise/)).toBeNull();
+
+      await act(async () => {
+        resolveAdminFeed(await readNotifications(adminId));
+      });
+      await waitFor(() => expect(queryByText(/Nouvelle déclaration soumise/)).toBeTruthy());
+    });
   });
 
   // ────────────────────────────────────────────────────────────
@@ -311,6 +424,122 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
   // ────────────────────────────────────────────────────────────
 
   describe('Mark One as Read & Navigation Dispatch', () => {
+    test('a completed old-identity read cannot invalidate the newly loaded feed', async () => {
+      await act(async () => {
+        await db.createNotification({
+          recipient_user_id: exposedId,
+          event_type: 'review_completed',
+          title_key: 'notification.reviewCompleted.title',
+          message_key: 'notification.reviewCompleted.message',
+          entity_type: 'administrative_review',
+          entity_id: review1Id,
+          idempotency_key: 'identity-switch-read',
+        });
+        await db.createNotification({
+          recipient_user_id: adminId,
+          event_type: 'declaration_submitted',
+          title_key: 'notification.declarationSubmitted.title',
+          message_key: 'notification.declarationSubmitted.message',
+          entity_type: 'aes_declaration',
+          entity_id: decl1Id,
+          idempotency_key: 'identity-switch-read-admin',
+        });
+      });
+      const target = (await db.getNotifications(exposedId, { is_read: 0 }))
+        .find((item) => item.idempotency_key === 'identity-switch-read')!;
+      const markRead = db.markNotificationRead.bind(db);
+      let finishMark!: () => void;
+      const markBarrier = new Promise<void>((resolve) => {
+        finishMark = resolve;
+      });
+      const markReadSpy = jest.spyOn(db, 'markNotificationRead').mockImplementation(async (id, userId) => {
+        await markBarrier;
+        return markRead(id, userId);
+      });
+
+      const { getByText, queryByText } = render(
+        <ThemeProvider>
+          <NotificationCentreScreen />
+        </ThemeProvider>,
+      );
+      await waitFor(() => expect(getByText('Revue administrative finalisée')).toBeTruthy());
+
+      await act(async () => {
+        fireEvent.press(getByText('Revue administrative finalisée'));
+      });
+      await waitFor(() => expect(markReadSpy).toHaveBeenCalledWith(target.id, exposedId));
+
+      act(() => {
+        useDemoRoleStore.getState().setRole('admin_reviewer');
+      });
+      await waitFor(() => expect(queryByText(/Nouvelle déclaration soumise/)).toBeTruthy());
+
+      await act(async () => {
+        finishMark();
+      });
+
+      await waitFor(() => expect(queryByText(/Nouvelle déclaration soumise/)).toBeTruthy());
+      expect(queryByText(/Revue administrative finalisée/)).toBeNull();
+    });
+
+    test('identity change while resolving a notification prevents stale navigation and read mutation', async () => {
+      await act(async () => {
+        await db.createNotification({
+          recipient_user_id: exposedId,
+          event_type: 'review_completed',
+          title_key: 'notification.reviewCompleted.title',
+          message_key: 'notification.reviewCompleted.message',
+          entity_type: 'administrative_review',
+          entity_id: review1Id,
+          idempotency_key: 'identity-switch-navigation',
+        });
+        await db.createNotification({
+          recipient_user_id: adminId,
+          event_type: 'declaration_submitted',
+          title_key: 'notification.declarationSubmitted.title',
+          message_key: 'notification.declarationSubmitted.message',
+          entity_type: 'aes_declaration',
+          entity_id: decl1Id,
+          idempotency_key: 'identity-switch-navigation-admin',
+        });
+      });
+      const target = (await db.getNotifications(exposedId, { is_read: 0 }))
+        .find((item) => item.idempotency_key === 'identity-switch-navigation')!;
+      const readNotificationById = db.getNotificationById.bind(db);
+      let resolveNotification!: (value: InAppNotification | null) => void;
+      const pendingNotification = new Promise<InAppNotification | null>((resolve) => {
+        resolveNotification = resolve;
+      });
+      const notificationLookupSpy = jest
+        .spyOn(db, 'getNotificationById')
+        .mockImplementation((id, userId) => (
+          userId === exposedId ? pendingNotification : readNotificationById(id, userId)
+        ));
+
+      const { getByText, queryByText } = render(
+        <ThemeProvider>
+          <NotificationCentreScreen />
+        </ThemeProvider>,
+      );
+      await waitFor(() => expect(getByText('Revue administrative finalisée')).toBeTruthy());
+
+      await act(async () => {
+        fireEvent.press(getByText('Revue administrative finalisée'));
+      });
+      await waitFor(() => expect(notificationLookupSpy).toHaveBeenCalledWith(target.id, exposedId));
+
+      act(() => {
+        useDemoRoleStore.getState().setRole('admin_reviewer');
+      });
+      await act(async () => {
+        resolveNotification(await readNotificationById(target.id, exposedId));
+      });
+
+      await waitFor(() => expect(queryByText(/Nouvelle déclaration soumise/)).toBeTruthy());
+      expect(mockNavigate).not.toHaveBeenCalled();
+      expect((await readNotificationById(target.id, exposedId))?.is_read).toBe(0);
+    });
+
     test('successful navigation marks notification as read and decrements unread count', async () => {
       await act(async () => {
         await db.createNotification({
@@ -415,14 +644,9 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
   // ────────────────────────────────────────────────────────────
 
   describe('Mark All as Read', () => {
-    // Auto-confirm the Alert.alert confirmation dialog added by Correction D
     let alertSpy: jest.SpyInstance;
     beforeEach(() => {
-      alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((_title, _msg, buttons?: any[]) => {
-        // Simulate user pressing the confirm (destructive) button
-        const confirmBtn = buttons?.find((b: any) => b.style === 'destructive');
-        confirmBtn?.onPress?.();
-      });
+      alertSpy = jest.spyOn(Alert, 'alert');
     });
     afterEach(() => {
       alertSpy.mockRestore();
@@ -468,6 +692,10 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
       // Press mark all read via accessibilityLabel
       await act(async () => {
         fireEvent.press(getByLabelText(t('notificationCentre.a11y.markAllRead', 'fr')));
+      });
+
+      await act(async () => {
+        fireEvent.press(screen.getByTestId('notification-centre-mark-all-read-dialog-confirm'));
       });
 
       // Database count should now be 0
@@ -519,6 +747,10 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
 
       await act(async () => {
         fireEvent.press(getByLabelText(t('notificationCentre.a11y.markAllRead', 'fr')));
+      });
+
+      await act(async () => {
+        fireEvent.press(screen.getByTestId('notification-centre-mark-all-read-dialog-confirm'));
       });
 
       // Exposed notifications are read
@@ -905,16 +1137,22 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
 
     // ── Correction D: Mark-All-Read Confirmation Dialog ──
     describe('Correction D: Mark-All-Read Confirmation Behavior', () => {
-      test('opening confirmation dialog displays localized title, message, cancel and confirm buttons', async () => {
-        let alertTitle = '';
-        let alertMessage = '';
-        let alertButtons: any[] = [];
-        const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((title, msg, buttons) => {
-          alertTitle = title || '';
-          alertMessage = msg || '';
-          alertButtons = buttons || [];
-        });
+      const renderWithToastProvider = () => render(
+        <SafeAreaProvider
+          initialMetrics={{
+            frame: { x: 0, y: 0, width: 360, height: 640 },
+            insets: { top: 24, left: 0, right: 0, bottom: 34 },
+          }}
+        >
+          <ThemeProvider>
+            <AesToastProvider>
+              <NotificationCentreScreen />
+            </AesToastProvider>
+          </ThemeProvider>
+        </SafeAreaProvider>,
+      );
 
+      test('opening confirmation dialog displays localized title, message, cancel and confirm buttons', async () => {
         // Seed unread notification
         await act(async () => {
           await db.createNotification({
@@ -942,30 +1180,15 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
           fireEvent.press(getByLabelText(t('notificationCentre.a11y.markAllRead', 'fr')));
         });
 
-        // Verify alert was opened with exact localized strings
-        expect(alertSpy).toHaveBeenCalledTimes(1);
-        expect(alertTitle).toBe(t('notificationCentre.markAllRead', 'fr'));
-        expect(alertMessage).toBe(t('notificationCentre.markAllReadConfirm', 'fr'));
-
-        // Verify buttons
-        expect(alertButtons.length).toBe(2);
-        const cancelBtn = alertButtons.find((b) => b.style === 'cancel');
-        const confirmBtn = alertButtons.find((b) => b.style === 'destructive');
-        expect(cancelBtn).toBeDefined();
-        expect(cancelBtn.text).toBe(t('notificationCentre.cancel', 'fr'));
-        expect(confirmBtn).toBeDefined();
-        expect(confirmBtn.text).toBe(t('notificationCentre.confirm', 'fr'));
-
-        alertSpy.mockRestore();
+        const dialog = screen.getByTestId('notification-centre-mark-all-read-dialog');
+        expect(dialog.props.visible).toBe(true);
+        expect(within(dialog).getByText(t('notificationCentre.markAllRead', 'fr'))).toBeTruthy();
+        expect(within(dialog).getByText(t('notificationCentre.markAllReadConfirm', 'fr'))).toBeTruthy();
+        expect(within(dialog).getByTestId('notification-centre-mark-all-read-dialog-cancel')).toBeTruthy();
+        expect(within(dialog).getByTestId('notification-centre-mark-all-read-dialog-confirm')).toBeTruthy();
       });
 
       test('pressing cancel in confirmation dialog does NOT mark notifications as read', async () => {
-        const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((_title, _msg, buttons?: any[]) => {
-          // Simulate user pressing Cancel
-          const cancelBtn = buttons?.find((b: any) => b.style === 'cancel');
-          cancelBtn?.onPress?.();
-        });
-
         await act(async () => {
           await db.createNotification({
             recipient_user_id: exposedId,
@@ -995,20 +1218,15 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
           fireEvent.press(getByLabelText(t('notificationCentre.a11y.markAllRead', 'fr')));
         });
 
-        // Count must remain unchanged after cancel
+        await act(async () => {
+          fireEvent.press(screen.getByTestId('notification-centre-mark-all-read-dialog-cancel'));
+        });
+
         const countAfter = await db.getUnreadNotificationCount(exposedId);
         expect(countAfter).toBe(countBefore);
-
-        alertSpy.mockRestore();
       });
 
       test('pressing confirm in confirmation dialog marks all notifications as read', async () => {
-        const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((_title, _msg, buttons?: any[]) => {
-          // Simulate user pressing Confirm
-          const confirmBtn = buttons?.find((b: any) => b.style === 'destructive');
-          confirmBtn?.onPress?.();
-        });
-
         await act(async () => {
           await db.createNotification({
             recipient_user_id: exposedId,
@@ -1035,17 +1253,95 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
           fireEvent.press(getByLabelText(t('notificationCentre.a11y.markAllRead', 'fr')));
         });
 
-        // Count must become 0
+        const markSpy = jest.spyOn(db, 'markAllNotificationsRead');
+        const alertSpy = jest.spyOn(Alert, 'alert');
+        await act(async () => {
+          fireEvent.press(screen.getByTestId('notification-centre-mark-all-read-dialog-confirm'));
+        });
+
         await waitFor(async () => {
           const countAfter = await db.getUnreadNotificationCount(exposedId);
           expect(countAfter).toBe(0);
         });
+        expect(markSpy).toHaveBeenCalledTimes(1);
+        expect(alertSpy).not.toHaveBeenCalled();
+        alertSpy.mockRestore();
+        markSpy.mockRestore();
 
-        // Summary bar should disappear
         await waitFor(() => {
           expect(queryByText(t('notificationCentre.markAllRead', 'fr'))).toBeNull();
         });
+      });
 
+      test('successful confirmation preserves the existing success toast and mutates once', async () => {
+        await act(async () => {
+          await db.createNotification({
+            recipient_user_id: exposedId,
+            event_type: 'review_completed',
+            title_key: 'notification.reviewCompleted.title',
+            message_key: 'notification.reviewCompleted.message',
+            entity_type: 'administrative_review',
+            entity_id: review1Id,
+            idempotency_key: 'dialog-toast-success',
+          });
+        });
+
+        const markSpy = jest.spyOn(db, 'markAllNotificationsRead');
+        const alertSpy = jest.spyOn(Alert, 'alert');
+        renderWithToastProvider();
+        await waitFor(() => {
+          expect(screen.getByLabelText(t('notificationCentre.a11y.markAllRead', 'fr'))).toBeTruthy();
+        });
+        await act(async () => {
+          fireEvent.press(screen.getByLabelText(t('notificationCentre.a11y.markAllRead', 'fr')));
+        });
+        await act(async () => {
+          fireEvent.press(screen.getByTestId('notification-centre-mark-all-read-dialog-confirm'));
+        });
+
+        await waitFor(() => {
+          expect(screen.getByText(t('toast.notificationsRead', 'fr'))).toBeTruthy();
+        });
+        expect(markSpy).toHaveBeenCalledTimes(1);
+        expect(alertSpy).not.toHaveBeenCalled();
+        alertSpy.mockRestore();
+        markSpy.mockRestore();
+      });
+
+      test('failed confirmation preserves the existing error toast without success feedback', async () => {
+        await act(async () => {
+          await db.createNotification({
+            recipient_user_id: exposedId,
+            event_type: 'review_completed',
+            title_key: 'notification.reviewCompleted.title',
+            message_key: 'notification.reviewCompleted.message',
+            entity_type: 'administrative_review',
+            entity_id: review1Id,
+            idempotency_key: 'dialog-toast-failure',
+          });
+        });
+
+        const markSpy = jest.spyOn(db, 'markAllNotificationsRead')
+          .mockRejectedValueOnce(new Error('Simulated SQLite failure'));
+        const alertSpy = jest.spyOn(Alert, 'alert');
+        renderWithToastProvider();
+        await waitFor(() => {
+          expect(screen.getByLabelText(t('notificationCentre.a11y.markAllRead', 'fr'))).toBeTruthy();
+        });
+        await act(async () => {
+          fireEvent.press(screen.getByLabelText(t('notificationCentre.a11y.markAllRead', 'fr')));
+        });
+        await act(async () => {
+          fireEvent.press(screen.getByTestId('notification-centre-mark-all-read-dialog-confirm'));
+        });
+
+        await waitFor(() => {
+          expect(screen.getByText(t('toast.notificationsReadFailed', 'fr'))).toBeTruthy();
+        });
+        expect(screen.queryByText(t('toast.notificationsRead', 'fr'))).toBeNull();
+        expect(await db.getUnreadNotificationCount(exposedId)).toBe(1);
+        markSpy.mockRestore();
+        expect(alertSpy).not.toHaveBeenCalled();
         alertSpy.mockRestore();
       });
     });
@@ -1054,20 +1350,24 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
     describe('Phase 2D.2G.2 — Bulk-Read Active Identity Revalidation', () => {
       let capturedConfirmCallback: (() => Promise<void>) | null = null;
       let capturedCancelCallback: (() => void) | null = null;
-      let capturedDismissCallback: (() => void) | null = null;
       let alertSpy: jest.SpyInstance;
 
       beforeEach(() => {
         capturedConfirmCallback = null;
         capturedCancelCallback = null;
-        capturedDismissCallback = null;
-        alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((_title, _msg, buttons?: any[], options?: any) => {
-          const confirmBtn = buttons?.find((b: any) => b.style === 'destructive');
-          const cancelBtn = buttons?.find((b: any) => b.style === 'cancel');
-          capturedConfirmCallback = confirmBtn?.onPress || null;
-          capturedCancelCallback = cancelBtn?.onPress || null;
-          capturedDismissCallback = options?.onDismiss || null;
-        });
+        alertSpy = jest.spyOn(Alert, 'alert');
+        capturedConfirmCallback = async () => {
+          fireEvent.press(screen.getByTestId('notification-centre-mark-all-read-dialog-confirm'));
+          await waitFor(() => {
+            expect(
+              screen.getByTestId('notification-centre-mark-all-read-dialog-confirm')
+                .props.accessibilityState.busy,
+            ).toBe(false);
+          });
+        };
+        capturedCancelCallback = () => {
+          fireEvent.press(screen.getByTestId('notification-centre-mark-all-read-dialog-cancel'));
+        };
       });
 
       afterEach(() => {
@@ -1190,7 +1490,7 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
         });
 
         // User A opens NotificationCentreScreen
-        const { getByLabelText, queryByText } = render(
+        const { getByLabelText } = render(
           <ThemeProvider>
             <NotificationCentreScreen />
           </ThemeProvider>,
@@ -1355,15 +1655,16 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
         await act(async () => {
           fireEvent.press(getByLabelText(t('notificationCentre.a11y.markAllRead', 'fr')));
         });
-        expect(alertSpy).toHaveBeenCalledTimes(1);
+        expect(screen.getByTestId('notification-centre-mark-all-read-dialog').props.visible).toBe(true);
+        expect(alertSpy).not.toHaveBeenCalled();
 
         // While first confirmation is active, tap again
         await act(async () => {
           fireEvent.press(getByLabelText(t('notificationCentre.a11y.markAllRead', 'fr')));
         });
 
-        // Alert.alert should still have been called only once
-        expect(alertSpy).toHaveBeenCalledTimes(1);
+        expect(screen.getByTestId('notification-centre-mark-all-read-dialog').props.visible).toBe(true);
+        expect(alertSpy).not.toHaveBeenCalled();
 
         // Confirm the first dialog
         await act(async () => {
@@ -1386,13 +1687,22 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
         capturedConfirmCallback = null;
         capturedCancelCallback = null;
         capturedDismissCallback = null;
-        alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((_title, _msg, buttons?: any[], options?: any) => {
-          const confirmBtn = buttons?.find((b: any) => b.style === 'destructive');
-          const cancelBtn = buttons?.find((b: any) => b.style === 'cancel');
-          capturedConfirmCallback = confirmBtn?.onPress || null;
-          capturedCancelCallback = cancelBtn?.onPress || null;
-          capturedDismissCallback = options?.onDismiss || null;
-        });
+        alertSpy = jest.spyOn(Alert, 'alert');
+        capturedConfirmCallback = async () => {
+          fireEvent.press(screen.getByTestId('notification-centre-mark-all-read-dialog-confirm'));
+          await waitFor(() => {
+            expect(
+              screen.getByTestId('notification-centre-mark-all-read-dialog-confirm')
+                .props.accessibilityState.busy,
+            ).toBe(false);
+          });
+        };
+        capturedCancelCallback = () => {
+          fireEvent.press(screen.getByTestId('notification-centre-mark-all-read-dialog-cancel'));
+        };
+        capturedDismissCallback = () => {
+          fireEvent(screen.getByTestId('notification-centre-mark-all-read-dialog'), 'requestClose');
+        };
       });
 
       afterEach(() => {
@@ -1441,8 +1751,8 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
           fireEvent.press(button);
         });
 
-        // Exactly one Alert.alert must have been invoked
-        expect(alertSpy).toHaveBeenCalledTimes(1);
+        expect(screen.getByTestId('notification-centre-mark-all-read-dialog').props.visible).toBe(true);
+        expect(alertSpy).not.toHaveBeenCalled();
       });
 
       test('2. Repeated taps while the dialog is open do not create another dialog', async () => {
@@ -1474,14 +1784,14 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
         await act(async () => {
           fireEvent.press(button);
         });
-        expect(alertSpy).toHaveBeenCalledTimes(1);
-
-        // Multiple subsequent taps while dialog is open
+        expect(screen.getByTestId('notification-centre-mark-all-read-dialog').props.visible).toBe(true);
+        expect(alertSpy).not.toHaveBeenCalled();
         await act(async () => {
           fireEvent.press(button);
           fireEvent.press(button);
         });
-        expect(alertSpy).toHaveBeenCalledTimes(1);
+        expect(screen.getByTestId('notification-centre-mark-all-read-dialog').props.visible).toBe(true);
+        expect(alertSpy).not.toHaveBeenCalled();
       });
 
       test('3. Repeated confirmation callback invocation cannot produce duplicate database mutations', async () => {
@@ -1558,9 +1868,8 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
         await act(async () => {
           fireEvent.press(button);
         });
-        expect(alertSpy).toHaveBeenCalledTimes(1);
-
-        // Cancel dialog
+        expect(screen.getByTestId('notification-centre-mark-all-read-dialog').props.visible).toBe(true);
+        expect(alertSpy).not.toHaveBeenCalled();
         await act(async () => {
           capturedCancelCallback!();
         });
@@ -1569,7 +1878,8 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
         await act(async () => {
           fireEvent.press(button);
         });
-        expect(alertSpy).toHaveBeenCalledTimes(2);
+        expect(screen.getByTestId('notification-centre-mark-all-read-dialog').props.visible).toBe(true);
+        expect(alertSpy).not.toHaveBeenCalled();
       });
 
       test('5. Dismissal without a decision releases the lock and permits a subsequent legitimate attempt', async () => {
@@ -1601,9 +1911,8 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
         await act(async () => {
           fireEvent.press(button);
         });
-        expect(alertSpy).toHaveBeenCalledTimes(1);
-
-        // Dialog dismissed without decision (e.g. Android back button / tap outside)
+        expect(screen.getByTestId('notification-centre-mark-all-read-dialog').props.visible).toBe(true);
+        expect(alertSpy).not.toHaveBeenCalled();
         await act(async () => {
           capturedDismissCallback!();
         });
@@ -1612,7 +1921,8 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
         await act(async () => {
           fireEvent.press(button);
         });
-        expect(alertSpy).toHaveBeenCalledTimes(2);
+        expect(screen.getByTestId('notification-centre-mark-all-read-dialog').props.visible).toBe(true);
+        expect(alertSpy).not.toHaveBeenCalled();
       });
 
       test('6. Dismissal after confirmation does not release the lock while async DB operation is pending', async () => {
@@ -1643,9 +1953,8 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
         await act(async () => {
           fireEvent.press(button);
         });
-        expect(alertSpy).toHaveBeenCalledTimes(1);
-
-        // Intercept db.markAllNotificationsRead with a deferred promise
+        expect(screen.getByTestId('notification-centre-mark-all-read-dialog').props.visible).toBe(true);
+        expect(alertSpy).not.toHaveBeenCalled();
         const deferred = createDeferredPromise<any>();
         const markSpy = jest.spyOn(db, 'markAllNotificationsRead').mockReturnValue(deferred.promise);
 
@@ -1664,7 +1973,8 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
         act(() => {
           fireEvent.press(button);
         });
-        expect(alertSpy).toHaveBeenCalledTimes(1); // No second dialog opened!
+        expect(screen.getByTestId('notification-centre-mark-all-read-dialog').props.visible).toBe(true);
+        expect(alertSpy).not.toHaveBeenCalled();
 
         // Now resolve the deferred DB operation
         await act(async () => {
@@ -1743,7 +2053,8 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
         await act(async () => {
           fireEvent.press(getByLabelText(t('notificationCentre.a11y.markAllRead', 'fr')));
         });
-        expect(alertSpy).toHaveBeenCalledTimes(2);
+        expect(screen.getByTestId('notification-centre-mark-all-read-dialog').props.visible).toBe(true);
+        expect(alertSpy).not.toHaveBeenCalled();
       });
 
       test('8. The lock is released after identity mismatch', async () => {
@@ -1782,9 +2093,8 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
         await act(async () => {
           fireEvent.press(getByLabelText(t('notificationCentre.a11y.markAllRead', 'fr')));
         });
-        expect(alertSpy).toHaveBeenCalledTimes(1);
-
-        // Identity changes to User B
+        expect(screen.getByTestId('notification-centre-mark-all-read-dialog').props.visible).toBe(true);
+        expect(alertSpy).not.toHaveBeenCalled();
         await act(async () => {
           useDemoRoleStore.getState().setRole('admin_reviewer');
         });
@@ -1808,7 +2118,8 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
         await act(async () => {
           fireEvent.press(getByLabelText(t('notificationCentre.a11y.markAllRead', 'fr')));
         });
-        expect(alertSpy).toHaveBeenCalledTimes(2);
+        expect(screen.getByTestId('notification-centre-mark-all-read-dialog').props.visible).toBe(true);
+        expect(alertSpy).not.toHaveBeenCalled();
       });
 
       test('9. The lock is released after a database error', async () => {
@@ -1839,9 +2150,8 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
         await act(async () => {
           fireEvent.press(button);
         });
-        expect(alertSpy).toHaveBeenCalledTimes(1);
-
-        // Force database error
+        expect(screen.getByTestId('notification-centre-mark-all-read-dialog').props.visible).toBe(true);
+        expect(alertSpy).not.toHaveBeenCalled();
         const markSpy = jest.spyOn(db, 'markAllNotificationsRead').mockRejectedValueOnce(new Error('Simulated SQLite failure'));
 
         await act(async () => {
@@ -1854,7 +2164,8 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
         await act(async () => {
           fireEvent.press(button);
         });
-        expect(alertSpy).toHaveBeenCalledTimes(2);
+        expect(screen.getByTestId('notification-centre-mark-all-read-dialog').props.visible).toBe(true);
+        expect(alertSpy).not.toHaveBeenCalled();
       });
 
       test('10. Existing Phase 2D.2G.2 identity-transition tests continue to pass unchanged in meaning', async () => {

@@ -35,11 +35,12 @@ import {
   DeclarationStatus,
   useDemoRoleStore,
 } from '../../../core';
-import { t, useLocale } from '../../../localization';
+import { t, useLocale, type TranslationKey } from '../../../localization';
 import { AesScreenContainer, AesScreenHeader, AesStatusBadge } from '../components';
 import { useTheme } from '../../../theme/ThemeContext';
 import { AppIcon } from '../../../components/AppIcon';
 import AppText from '../../../components/AppText';
+import { AesSearchBar } from '../../../components';
 import { resolveDemoNarrative } from '../../../localization/demoNarratives';
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -71,6 +72,40 @@ function matchesFilter(decl: AesDeclaration, filter: FilterKey): boolean {
   return decl.status === (filter as DeclarationStatus);
 }
 
+const INCIDENT_TYPE_SEARCH_KEYS: Record<AesDeclaration['incident_type'], TranslationKey> = {
+  percutaneous_exposure: 'form.incidentType.percutaneous',
+  mucocutaneous_exposure: 'form.incidentType.mucocutaneous',
+  sexual_assault: 'form.incidentType.sexual_assault',
+  other: 'form.incidentType.other',
+};
+
+const SEARCH_LOCALES = ['fr', 'en', 'ar'] as const;
+
+function normalizeSearchText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
+function matchesSearch(declaration: AesDeclaration, query: string): boolean {
+  const normalizedQuery = normalizeSearchText(query);
+  if (!normalizedQuery) return true;
+
+  const incidentTypeKey = INCIDENT_TYPE_SEARCH_KEYS[declaration.incident_type];
+  const searchableValues = [
+    declaration.reference_number,
+    declaration.incident_date,
+    ...SEARCH_LOCALES.map((locale) => t(incidentTypeKey, locale)),
+  ];
+
+  return searchableValues.some((value) =>
+    normalizeSearchText(value).includes(normalizedQuery),
+  );
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export const DeclarationListScreen: React.FC = () => {
@@ -84,6 +119,7 @@ export const DeclarationListScreen: React.FC = () => {
 
   const [declarations, setDeclarations] = useState<AesDeclaration[]>([]);
   const [activeFilter, setActiveFilter] = useState<FilterKey>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -110,6 +146,7 @@ export const DeclarationListScreen: React.FC = () => {
   useEffect(() => {
     setDeclarations([]);
     setActiveFilter('all');
+    setSearchQuery('');
     loadDeclarations();
   }, [userId, role]);
 
@@ -122,7 +159,16 @@ export const DeclarationListScreen: React.FC = () => {
 
   // ─── Derived filtered list ────────────────────────────────────────────────
 
-  const filteredDeclarations = declarations.filter((d) => matchesFilter(d, activeFilter));
+  const filteredDeclarations = declarations.filter(
+    (declaration) =>
+      matchesFilter(declaration, activeFilter) &&
+      matchesSearch(declaration, searchQuery),
+  );
+
+  const clearSearch = () => {
+    setSearchQuery('');
+    setActiveFilter('all');
+  };
 
   // ─── Restricted state ─────────────────────────────────────────────────────
 
@@ -204,6 +250,17 @@ export const DeclarationListScreen: React.FC = () => {
         })}
       </ScrollView>
 
+      <AesSearchBar
+        value={searchQuery}
+        onChangeText={setSearchQuery}
+        accessibilityLabel={t('list.searchLabel')}
+        placeholder={t('list.searchPlaceholder')}
+        clearLabel={t('list.searchClear')}
+        testID="declaration-search"
+        style={styles.searchBar}
+        onClear={clearSearch}
+      />
+
       {/* Content */}
       {loading ? (
         <View style={styles.centeredState}>
@@ -226,7 +283,7 @@ export const DeclarationListScreen: React.FC = () => {
           ListEmptyComponent={
             <View style={styles.centeredState}>
               <AppText style={[styles.emptyText, { color: colors.mutedForeground }]}>
-                {t('list.empty')}
+                {searchQuery.trim() ? t('list.searchEmpty') : t('list.empty')}
               </AppText>
             </View>
           }
@@ -353,6 +410,10 @@ function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
     flexGrow: 0,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
+  },
+  searchBar: {
+    marginHorizontal: aesSpacing.screenHorizontal,
+    marginBottom: aesSpacing.md,
   },
   chipBarContent: {
     flexDirection: 'row',

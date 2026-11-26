@@ -5,6 +5,8 @@ import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import { initializeDatabase, logAuditEvent, SYNTHETIC_DEMO_CONTEXT } from './src/core';
 import { initializeLocale, useLayoutDirection } from './src/localization';
 import { SanadUiKittenProvider } from './src/theme/SanadUiKittenProvider';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AesToastProvider } from './src/components';
 
 function MainApp() {
   const { isDark, colors } = useTheme();
@@ -47,7 +49,11 @@ export default function App() {
   return (
     <ThemeProvider>
       <SanadUiKittenProvider>
-        <MainApp />
+        <SafeAreaProvider>
+          <AesToastProvider>
+            <MainApp />
+          </AesToastProvider>
+        </SafeAreaProvider>
       </SanadUiKittenProvider>
     </ThemeProvider>
   );

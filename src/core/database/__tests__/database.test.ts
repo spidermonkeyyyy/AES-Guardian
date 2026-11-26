@@ -537,6 +537,50 @@ describe('Phase 2C.3: Administrative Review Repository', () => {
       const queue = await db.getReviewQueue({ limit: 1, requestingUserId: adminReviewerId });
       expect(queue.length).toBe(1);
     });
+
+    it('returns stable pages and a count scoped to the requested review status', async () => {
+      const priorPage = await db.getReviewQueuePage({
+        status: 'submitted',
+        limit: 1,
+        offset: 0,
+        requestingUserId: adminReviewerId,
+      });
+      const declarationIds: number[] = [];
+      for (let index = 0; index < 3; index += 1) {
+        const declarationId = await db.createDraft({
+          declared_by_user_id: declaringUserId,
+          incident_date: `2024-05-${String(12 + index).padStart(2, '0')}`,
+          incident_type: 'percutaneous_exposure',
+        });
+        await db.submitDeclaration(declarationId);
+        declarationIds.push(declarationId);
+      }
+
+      const firstPage = await db.getReviewQueuePage({
+        status: 'submitted',
+        limit: 2,
+        offset: 0,
+        requestingUserId: adminReviewerId,
+      });
+      const secondPage = await db.getReviewQueuePage({
+        status: 'submitted',
+        limit: 2,
+        offset: 2,
+        requestingUserId: adminReviewerId,
+      });
+
+      expect(firstPage.totalCount).toBe(priorPage.totalCount + 3);
+      expect(firstPage.items).toHaveLength(2);
+      expect(secondPage.totalCount).toBe(priorPage.totalCount + 3);
+      expect(secondPage.items[0].id).toBe(declarationIds[0]);
+      await expect(
+        db.getReviewQueuePage({
+          limit: 2,
+          offset: 0,
+          requestingUserId: otherUserId,
+        }),
+      ).rejects.toThrow(/only admin_reviewer may access the review queue/);
+    });
   });
 
   describe('createAdministrativeReview', () => {

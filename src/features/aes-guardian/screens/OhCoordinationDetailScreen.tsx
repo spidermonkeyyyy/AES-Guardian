@@ -57,6 +57,7 @@ import {
 import { t } from '../../../localization';
 
 import AppText from '../../../components/AppText';
+import { AesEventTimeline } from '../../../components/saved/AesEventTimeline';
 type ParamList = {
   ohCoordinationDetail: { coordinationId: number };
 };
@@ -380,36 +381,18 @@ export const OhCoordinationDetailScreen: React.FC = () => {
                 <AppText style={styles.noEventsText}>{t('oh.detail.noEvents')}</AppText>
               </View>
             ) : (
-              events.map((evt) => (
-                <View
-                  key={evt.id}
-                  style={styles.eventCard}
-                  testID={`oh-event-item-${evt.id}`}
-                >
-                  <View style={styles.eventHeader}>
-                    <AppText style={styles.eventCategory}>
-                      {t(`oh.event.${evt.event_category}` as any)}
-                    </AppText>
-                    <AppText style={styles.eventDate}>
-                      {evt.event_date.slice(0, 10)}
-                    </AppText>
-                  </View>
-
-                  {evt.recorder_name && (
-                    <AppText style={styles.eventRecorder}>
-                      {evt.recorder_name}
-                    </AppText>
-                  )}
-
-                  {evt.administrative_note && (
-                    <View style={styles.eventNoteBox}>
-                      <AppText style={styles.eventNoteText}>
-                        {evt.administrative_note}
-                      </AppText>
-                    </View>
-                  )}
-                </View>
-              ))
+              <AesEventTimeline
+                items={events.map((evt) => ({
+                  id: String(evt.id),
+                  title: t(`oh.event.${evt.event_category}` as any),
+                  dateLabel: evt.event_date.slice(0, 10),
+                  subtitle: [evt.recorder_name, evt.administrative_note]
+                    .filter(Boolean)
+                    .join('\n'),
+                  tone: evt.event_category === 'follow_up_completed' ? 'success' : 'neutral',
+                }))}
+                testID="oh-events-timeline"
+              />
             )}
           </View>
         )}
@@ -517,50 +500,6 @@ const styles = StyleSheet.create({
     fontSize: aesTypography.bodySmall.fontSize,
     color: aesColors.textSecondary,
     fontStyle: 'italic',
-  },
-  eventCard: {
-    backgroundColor: aesColors.surface,
-    borderRadius: aesRadii.card,
-    borderWidth: 1,
-    borderColor: aesColors.borderSubdued,
-    borderLeftWidth: 4,
-    borderLeftColor: aesColors.accentGreen,
-    padding: aesSpacing.md,
-    marginBottom: aesSpacing.sm,
-    ...aesShadows.card,
-  },
-  eventHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 2,
-  },
-  eventCategory: {
-    fontSize: aesTypography.bodySmall.fontSize,
-    fontWeight: '700',
-    color: aesColors.textPrimary,
-    flex: 1,
-  },
-  eventDate: {
-    fontSize: aesTypography.labelSmall.fontSize,
-    color: aesColors.textSecondary,
-    fontWeight: '500',
-  },
-  eventRecorder: {
-    fontSize: aesTypography.labelSmall.fontSize,
-    color: aesColors.textTertiary,
-    marginBottom: 4,
-  },
-  eventNoteBox: {
-    backgroundColor: aesColors.surfaceSubdued,
-    borderRadius: aesRadii.badge,
-    padding: aesSpacing.xs + 2,
-    marginTop: aesSpacing.xs,
-  },
-  eventNoteText: {
-    fontSize: aesTypography.bodySmall.fontSize,
-    color: aesColors.textPrimary,
-    lineHeight: 18,
   },
   disclaimerBox: {
     backgroundColor: aesColors.surface,

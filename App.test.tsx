@@ -2,6 +2,26 @@ import React from 'react';
 import { render, waitFor } from '@testing-library/react-native';
 import App from './App';
 
+jest.mock('react-native-safe-area-context', () => {
+  const ReactRuntime = require('react');
+  const ReactNative = require('react-native');
+  const insets = { top: 24, left: 0, right: 0, bottom: 34 };
+  const SafeAreaInsetsContext = ReactRuntime.createContext(insets);
+  return {
+    SafeAreaProvider: ({ children }: { children: React.ReactNode }) =>
+      ReactRuntime.createElement(
+        SafeAreaInsetsContext.Provider,
+        { value: insets },
+        ReactRuntime.createElement(ReactNative.View, null, children),
+      ),
+    SafeAreaInsetsContext,
+    initialWindowMetrics: { frame: { x: 0, y: 0, width: 360, height: 640 }, insets },
+    SafeAreaFrameContext: ReactRuntime.createContext({ x: 0, y: 0, width: 360, height: 640 }),
+    useSafeAreaInsets: () => ReactRuntime.useContext(SafeAreaInsetsContext),
+    useSafeAreaFrame: () => ({ x: 0, y: 0, width: 360, height: 640 }),
+  };
+});
+
 jest.mock('./src/core', () => ({
   initializeDatabase: jest.fn(() => new Promise(() => {})),
   logAuditEvent: jest.fn(),

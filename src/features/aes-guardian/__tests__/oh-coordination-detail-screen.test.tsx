@@ -11,7 +11,7 @@
  */
 
 import React from 'react';
-import { render, waitFor } from '@testing-library/react-native';
+import { act, render, waitFor } from '@testing-library/react-native';
 import { OhCoordinationDetailScreen } from '../screens/OhCoordinationDetailScreen';
 import {
   initializeDatabase,
@@ -21,7 +21,7 @@ import {
   UNAUTHENTICATED_CONTEXT,
 } from '../../../core';
 import { ThemeProvider } from '../../../theme/ThemeContext';
-import { t } from '../../../localization';
+import { setLocale, t } from '../../../localization';
 
 const mockNavigate = jest.fn();
 let mockRouteParams: any = {};
@@ -43,6 +43,7 @@ jest.mock('@react-navigation/native', () => {
 describe('Phase 2D.2C.3.4: OhCoordinationDetailScreen Runtime-Consumption Tests', () => {
   let coordId: number;
   let declId: number;
+  let eventIds: number[];
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -66,12 +67,28 @@ describe('Phase 2D.2C.3.4: OhCoordinationDetailScreen Runtime-Consumption Tests'
       coordination_reason: 'routine_followup',
     });
     await db.acknowledgeOhCoordination(coordId, 3);
+    eventIds = [
+      await db.createOhFollowUpEvent({
+        coordination_id: coordId,
+        event_category: 'consultation_recorded',
+        event_date: '2026-03-05',
+        recorded_by_user_id: 3,
+        administrative_note: 'Synthetic OH administrative note.',
+      }),
+      await db.createOhFollowUpEvent({
+        coordination_id: coordId,
+        event_category: 'contact_established',
+        event_date: '2026-03-03',
+        recorded_by_user_id: 3,
+      }),
+    ];
     await db.completeOhCoordination(coordId, 3);
 
     mockRouteParams = { coordinationId: coordId };
   });
 
   afterEach(() => {
+    act(() => setLocale('fr'));
     useDemoRoleStore.getState().setRole('exposed_professional');
     resetDatabaseForTesting();
   });
@@ -101,6 +118,37 @@ describe('Phase 2D.2C.3.4: OhCoordinationDetailScreen Runtime-Consumption Tests'
     expect(component.getByText(t('oh.detail.acknowledgedStatus'))).toBeTruthy();
     expect(component.queryByText('User #3')).toBeNull();
     expect(component.getByText(t('oh.detail.events'))).toBeTruthy();
+    expect(component.getByText('Synthetic OH administrative note.')).toBeTruthy();
+    expect(
+      component.getAllByTestId(/oh-events-timeline-entry-/).map((entry) => entry.props.testID),
+    ).toEqual([
+      `oh-events-timeline-entry-${eventIds[1]}`,
+      `oh-events-timeline-entry-${eventIds[0]}`,
+    ]);
+  });
+
+  test('renders localized event categories in French, English, and Arabic', async () => {
+    useDemoRoleStore.getState().setRole('oh_professional');
+    const component = render(
+      <ThemeProvider>
+        <OhCoordinationDetailScreen />
+      </ThemeProvider>,
+    );
+
+    await waitFor(() => {
+      expect(component.getByText(t('oh.status.completed'))).toBeTruthy();
+    });
+
+    for (const locale of ['fr', 'en', 'ar'] as const) {
+      act(() => setLocale(locale));
+      component.rerender(
+        <ThemeProvider>
+          <OhCoordinationDetailScreen />
+        </ThemeProvider>,
+      );
+      expect(component.getByText(t('oh.event.contact_established'))).toBeTruthy();
+      expect(component.getByText(t('oh.event.consultation_recorded'))).toBeTruthy();
+    }
   });
 
   test('2. admin_reviewer renders limited AdminOhCoordinationSummary without OH-only properties', async () => {
@@ -125,6 +173,7 @@ describe('Phase 2D.2C.3.4: OhCoordinationDetailScreen Runtime-Consumption Tests'
     expect(component.queryByText(t('oh.detail.acknowledgedBy'))).toBeNull();
     expect(component.queryByText(t('oh.detail.completedBy'))).toBeNull();
     expect(component.queryByText(t('oh.detail.events'))).toBeNull();
+    expect(component.queryByText('Synthetic OH administrative note.')).toBeNull();
     expect(component.queryByText(t('oh.detail.acknowledge'))).toBeNull();
     expect(component.queryByText(t('oh.detail.complete'))).toBeNull();
   });

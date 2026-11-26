@@ -97,6 +97,9 @@ describe('AES Guardian Phase 2E.1.3: Batch 3 Guided Declaration Workflow', () =>
       });
       expect(getByText('Étape 1 sur 5')).toBeTruthy();
       expect(getByText('Informations Générales')).toBeTruthy();
+      expect(getByTestId('declaration-incident-date-field')).toBeTruthy();
+      expect(getByTestId('declaration-incident-date-field-label').props.children)
+        .toBe(t('form.incidentDate', 'fr'));
       expect(getByTestId('declaration-incident-date-input')).toBeTruthy();
       expect(getByTestId('declaration-save-draft-button')).toBeTruthy();
       expect(getByTestId('declaration-next-step-button')).toBeTruthy();
@@ -149,6 +152,8 @@ describe('AES Guardian Phase 2E.1.3: Batch 3 Guided Declaration Workflow', () =>
         expect(getByTestId('declaration-step-1')).toBeTruthy();
         expect(queryByTestId('declaration-step-2')).toBeNull();
         expect(getByText('La date de l\'incident est obligatoire')).toBeTruthy();
+        expect(getByTestId('declaration-incident-date-field-error').props.accessibilityRole)
+          .toBe('alert');
       });
     });
 
@@ -510,11 +515,12 @@ describe('AES Guardian Phase 2E.1.3: Batch 3 Guided Declaration Workflow', () =>
         fireEvent.press(getByTestId('declaration-save-draft-button'));
       });
 
-      expect(alertSpy).toHaveBeenCalledWith(
+      expect(alertSpy).not.toHaveBeenCalledWith(
         'Brouillon enregistré',
         '',
         expect.any(Array)
       );
+      expect(mockGoBack).toHaveBeenCalled();
 
       const list = await db.getDeclarations({ requestingUserId: 1 });
       const draft = list.find((d) => d.department_code === 'NEURO-03');

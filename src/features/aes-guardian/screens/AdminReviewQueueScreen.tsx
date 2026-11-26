@@ -48,7 +48,9 @@ import { t, useLocale } from '../../../localization';
 
 import AppText from '../../../components/AppText';
 import { AppIconLabel } from '../../../components/AppIcon';
+import { AesPagination } from '../../../components';
 type FilterType = 'all' | 'submitted' | 'under_review' | 'correction_requested' | 'resubmitted';
+const REVIEW_PAGE_SIZE = 20;
 
 const DATE_LOCALES = {
   fr: 'fr-FR',
@@ -87,33 +89,51 @@ export const AdminReviewQueueScreen: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [filter, setFilter] = useState<FilterType>('all');
+  const [page, setPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
-  const loadQueue = useCallback(async () => {
+  const loadQueue = useCallback(async (
+    requestedPage = page,
+    requestedFilter = filter,
+    isRefresh = false,
+  ) => {
     if (!isAuthorized || !reviewerContext.userId) {
       setLoading(false);
       return;
     }
+    if (isRefresh) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
     setError(null);
     try {
       const db = getDatabase();
-      const items = await db.getReviewQueue({ limit: 100, requestingUserId: reviewerContext.userId });
-      setDeclarations(items);
+      const result = await db.getReviewQueuePage({
+        status: requestedFilter === 'all' ? undefined : requestedFilter,
+        limit: REVIEW_PAGE_SIZE,
+        offset: (requestedPage - 1) * REVIEW_PAGE_SIZE,
+        requestingUserId: reviewerContext.userId,
+      });
+      setDeclarations(result.items);
+      setTotalCount(result.totalCount);
+      const lastPage = Math.max(1, Math.ceil(result.totalCount / REVIEW_PAGE_SIZE));
+      if (requestedPage > lastPage) setPage(lastPage);
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : t('error.loadFailed', locale));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [isAuthorized, reviewerContext.userId]);
+  }, [isAuthorized, reviewerContext.userId, page, filter]);
 
   useEffect(() => {
     loadQueue();
   }, [loadQueue]);
 
   const onRefresh = () => {
-    setRefreshing(true);
-    loadQueue();
+    loadQueue(page, filter, true);
   };
 
   if (!isAuthorized) {
@@ -133,13 +153,13 @@ export const AdminReviewQueueScreen: React.FC = () => {
     );
   }
 
-  const filteredDeclarations = declarations.filter((d) => {
-    if (filter === 'submitted') return d.status === 'submitted';
-    if (filter === 'under_review') return d.status === 'under_review';
-    if (filter === 'correction_requested') return d.status === 'correction_requested';
-    if (filter === 'resubmitted') return d.status === 'resubmitted';
-    return true;
-  });
+  const filteredDeclarations = declarations;
+  const totalPages = Math.max(1, Math.ceil(totalCount / REVIEW_PAGE_SIZE));
+  const selectFilter = (nextFilter: FilterType) => {
+    if (nextFilter === filter) return;
+    setPage(1);
+    setFilter(nextFilter);
+  };
 
   const renderItem = ({ item }: { item: AesDeclaration }) => {
     const isResubmitted = item.status === 'resubmitted';
@@ -245,7 +265,7 @@ export const AdminReviewQueueScreen: React.FC = () => {
                   styles.filterPill,
                   isSelected ? styles.filterPillActive : styles.filterPillInactive,
                 ]}
-                onPress={() => setFilter(f)}
+                onPress={() => selectFilter(f)}
                 accessibilityRole="button"
                 accessibilityLabel={t(labelKey as any, locale)}
                 accessibilityState={{ selected: isSelected }}
@@ -273,7 +293,7 @@ export const AdminReviewQueueScreen: React.FC = () => {
           <AppText style={styles.errorText}>{error}</AppText>
           <AesButton
             title={t('reviewQueue.refresh')}
-            onPress={loadQueue}
+            onPress={() => loadQueue(page, filter)}
             variant="outline"
             fullWidth={false}
           />
@@ -301,6 +321,25 @@ export const AdminReviewQueueScreen: React.FC = () => {
                 {t('reviewQueue.emptySubtitle')}
               </AppText>
             </View>
+          }
+          ListFooterComponent={
+            totalPages > 1 ? (
+              <AesPagination
+                currentPage={page}
+                totalPages={totalPages}
+                onPageChange={setPage}
+                previousLabel={t('reviewQueue.previousPage', locale)}
+                nextLabel={t('reviewQueue.nextPage', locale)}
+                pageLabel={(pageNumber) =>
+                  t('reviewQueue.page', locale).replace(
+                    '{page}',
+                    new Intl.NumberFormat(locale === 'ar' ? 'ar' : locale === 'en' ? 'en-GB' : 'fr-FR')
+                      .format(pageNumber),
+                  )
+                }
+                testID="review-queue-pagination"
+              />
+            ) : null
           }
         />
       )}

@@ -1,11 +1,15 @@
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
-import { ThemeProvider } from '../../theme/ThemeContext';
+import { Pressable, StyleSheet } from 'react-native';
+import { ThemeProvider, useTheme } from '../../theme/ThemeContext';
+import { darkTheme, lightTheme } from '../../theme/tokens/colors';
 import { setLocale } from '../../localization';
 import { AppIcon } from '../AppIcon';
 import { CircleProgress } from '../saved/CircleProgress';
 import { AnimatedProgressCard } from '../saved/AnimatedProgressCard';
 import { ProgressIndicator } from '../saved/ProgressIndicator';
+
+let mockReducedMotion = true;
 
 jest.mock('react-native-reanimated', () => {
   const ReactRuntime = require('react');
@@ -16,15 +20,21 @@ jest.mock('react-native-reanimated', () => {
     return (props: Record<string, unknown>) => ReactRuntime.createElement(component as React.ComponentType, props);
   };
   Reanimated.default.View = (props: Record<string, unknown>) => ReactRuntime.createElement(View, props);
-  Reanimated.useReducedMotion = () => true;
+  Reanimated.withTiming = jest.fn(Reanimated.withTiming);
+  Reanimated.withSpring = jest.fn(Reanimated.withSpring);
+  Reanimated.useReducedMotion = () => mockReducedMotion;
   return Reanimated;
 });
 
 describe('Saved progress components', () => {
-  beforeEach(() => setLocale('fr'));
+  beforeEach(() => {
+    mockReducedMotion = true;
+    setLocale('fr');
+    jest.clearAllMocks();
+  });
 
   test('CircleProgress clamps valid and positive ratios', () => {
-    const { getByTestId } = render(
+    const { getByRole, getByTestId, getByText } = render(
       <ThemeProvider>
         <CircleProgress
           value={15}
@@ -37,21 +47,76 @@ describe('Saved progress components', () => {
       </ThemeProvider>,
     );
     expect(getByTestId('circle-valid').props.accessibilityRole).toBe('progressbar');
+    expect(getByRole('progressbar').props.accessibilityValue).toEqual({
+      min: 0,
+      max: 10,
+      now: 10,
+      text: '15 / 10',
+    });
+    expect(getByText('10')).toBeTruthy();
   });
 
   test.each([
-    [0, 0],
-    [-3, 10],
-    [Number.NaN, 10],
-    [3, 0],
-    [3, Number.POSITIVE_INFINITY],
-  ])('CircleProgress safely handles value=%p max=%p', (value, maxValue) => {
-    const { getByTestId } = render(
+    [0, 5],
+    [2, 5],
+    [5, 5],
+  ])('CircleProgress exposes safe zero, partial, and complete values (%p/%p)', (value, maxValue) => {
+    const { getByRole } = render(
+      <ThemeProvider>
+        <CircleProgress value={value} maxValue={maxValue} />
+      </ThemeProvider>,
+    );
+    expect(getByRole('progressbar').props.accessibilityValue.now).toBe(value);
+  });
+
+  test.each([
+    [0, 0, 0, 0],
+    [-3, 10, 0, 10],
+    [Number.NaN, 10, 0, 10],
+    [3, 0, 0, 0],
+    [3, Number.POSITIVE_INFINITY, 0, 0],
+  ])('CircleProgress safely handles value=%p max=%p', (value, maxValue, expectedNow, expectedMax) => {
+    const { getByRole, getByTestId } = render(
       <ThemeProvider>
         <CircleProgress value={value} maxValue={maxValue} testID="circle-invalid" disableAnimation />
       </ThemeProvider>,
     );
     expect(getByTestId('circle-invalid')).toBeTruthy();
+    expect(getByRole('progressbar').props.accessibilityValue).toMatchObject({
+      min: 0,
+      max: expectedMax,
+      now: expectedNow,
+    });
+  });
+
+  test.each([
+    ['fr', 'Progression', '3 sur 5'],
+    ['en', 'Progress', '3 of 5'],
+    ['ar', 'التقدم', '٣ من ٥'],
+  ] as const)('CircleProgress exposes localized accessible content for %s', (locale, label, valueText) => {
+    setLocale(locale);
+    const { getByRole } = render(
+      <ThemeProvider>
+        <CircleProgress value={3} maxValue={5} accessibilityLabel={label} accessibilityValueText={valueText} />
+      </ThemeProvider>,
+    );
+    expect(getByRole('progressbar').props.accessibilityLabel).toBe(label);
+    expect(getByRole('progressbar').props.accessibilityValue.text).toBe(valueText);
+  });
+
+  test.each([
+    ['fr', 'Progression', '3 sur 5, progression 60 %'],
+    ['en', 'Progress', '3 of 5, 60% complete'],
+    ['ar', 'التقدم', '3 من 5، اكتمل 60٪'],
+  ] as const)('CircleProgress localizes its default accessible announcement in %s', (locale, label, valueText) => {
+    setLocale(locale);
+    const { getByRole } = render(
+      <ThemeProvider>
+        <CircleProgress value={3} maxValue={5} />
+      </ThemeProvider>,
+    );
+    expect(getByRole('progressbar').props.accessibilityLabel).toBe(label);
+    expect(getByRole('progressbar').props.accessibilityValue.text).toBe(valueText);
   });
 
   test('AnimatedProgressCard shows actual completed and total values', () => {
@@ -78,6 +143,51 @@ describe('Saved progress components', () => {
     expect(getByText(' / 5')).toBeTruthy();
   });
 
+  test.each([
+    ['fr', 'Progression', 'Actions enregistrées achevées', 'Ne mesure pas l’efficacité'],
+    ['en', 'Progress', 'Registered actions completed', 'Does not measure effectiveness'],
+    ['ar', 'التقدم', 'الإجراءات المسجلة المكتملة', 'لا يقيس الفعالية'],
+  ] as const)('AnimatedProgressCard renders caller-localized content in %s', (locale, title, label, subLabel) => {
+    setLocale(locale);
+    const { getByRole, getByText } = render(
+      <ThemeProvider>
+        <AnimatedProgressCard
+          icon={<AppIcon name="check-circle" size={18} decorative />}
+          title={title}
+          progressLabel={label}
+          progressSubLabel={subLabel}
+          currentValue={2}
+          maxValue={5}
+        />
+      </ThemeProvider>,
+    );
+    expect(getByRole('progressbar').props.accessibilityLabel).toBe(title);
+    expect(getByText(label)).toBeTruthy();
+    expect(getByText(subLabel)).toBeTruthy();
+  });
+
+  test('AnimatedProgressCard clamps values and provides progressbar accessibility', () => {
+    const { getByRole, getByText } = render(
+      <ThemeProvider>
+        <AnimatedProgressCard
+          icon={<AppIcon name="check-circle" size={18} decorative />}
+          title="Progression"
+          progressLabel="Terminé"
+          progressSubLabel="Actions enregistrées"
+          currentValue={12}
+          maxValue={5}
+        />
+      </ThemeProvider>,
+    );
+    expect(getByRole('progressbar').props.accessibilityValue).toEqual({
+      min: 0,
+      max: 5,
+      now: 5,
+      text: '5 / 5',
+    });
+    expect(getByText('5')).toBeTruthy();
+  });
+
   test('AnimatedProgressCard uses static safe values for zero and invalid totals', () => {
     const { getByTestId, getByText } = render(
       <ThemeProvider>
@@ -94,6 +204,85 @@ describe('Saved progress components', () => {
     );
     expect(getByTestId('progress-zero').props.accessibilityValue.now).toBe(0);
     expect(getByText('0')).toBeTruthy();
+  });
+
+  test.each([
+    [Number.NaN, 5, 0, 5],
+    [Number.POSITIVE_INFINITY, 5, 0, 5],
+    [3, -5, 0, 0],
+    [3, Number.POSITIVE_INFINITY, 0, 0],
+  ])('AnimatedProgressCard normalizes invalid current=%p max=%p', (currentValue, maxValue, expectedNow, expectedMax) => {
+    const { getByRole } = render(
+      <ThemeProvider>
+        <AnimatedProgressCard
+          icon={<AppIcon name="check-circle" size={18} decorative />}
+          title="Progress"
+          progressLabel="Complete"
+          progressSubLabel="Actions"
+          currentValue={currentValue}
+          maxValue={maxValue}
+        />
+      </ThemeProvider>,
+    );
+    expect(getByRole('progressbar').props.accessibilityValue).toMatchObject({
+      max: expectedMax,
+      now: expectedNow,
+    });
+  });
+
+  test('progress card theme colors follow light and dark SANAD themes', () => {
+    const ThemeModeControl = () => {
+      const { setThemeMode } = useTheme();
+      return <Pressable testID="switch-to-dark" onPress={() => setThemeMode('dark')} />;
+    };
+    const { getByTestId } = render(
+      <ThemeProvider>
+        <ThemeModeControl />
+        <AnimatedProgressCard
+          icon={<AppIcon name="check-circle" size={18} decorative />}
+          title="Progress"
+          progressLabel="Complete"
+          progressSubLabel="Registered actions"
+          currentValue={1}
+          maxValue={2}
+          testID="themed-progress-card"
+        />
+      </ThemeProvider>,
+    );
+    const card = getByTestId('themed-progress-card');
+    expect(card.props.style[1].backgroundColor).toBe(lightTheme.colors.primary);
+    fireEvent.press(getByTestId('switch-to-dark'));
+    expect(getByTestId('themed-progress-card').props.style[1].backgroundColor).toBe(darkTheme.colors.primary);
+  });
+
+  test('animations are skipped for reduced motion and settle through Reanimated otherwise', () => {
+    const reanimated = require('react-native-reanimated') as {
+      withSpring: jest.Mock;
+      withTiming: jest.Mock;
+    };
+    const renderComponents = () => render(
+      <ThemeProvider>
+        <CircleProgress value={2} maxValue={4} />
+        <AnimatedProgressCard
+          icon={<AppIcon name="check-circle" size={18} decorative />}
+          title="Progress"
+          progressLabel="Complete"
+          progressSubLabel="Actions"
+          currentValue={2}
+          maxValue={4}
+        />
+        <ProgressIndicator step={2} totalSteps={4} showActions={false} />
+      </ThemeProvider>,
+    );
+
+    renderComponents();
+    expect(reanimated.withTiming).not.toHaveBeenCalled();
+    expect(reanimated.withSpring).not.toHaveBeenCalled();
+
+    mockReducedMotion = false;
+    renderComponents();
+    expect(reanimated.withTiming).toHaveBeenCalled();
+    expect(reanimated.withSpring).toHaveBeenCalled();
   });
 
   test('ProgressIndicator is controlled and exposes callbacks', () => {
@@ -141,6 +330,55 @@ describe('Saved progress components', () => {
     expect(getByRole('progressbar').props.accessibilityValue.now).toBe(5);
   });
 
+  test.each([
+    ['fr', 'Progression', 'Retour', 'Continuer', 'Terminer'],
+    ['en', 'Progress', 'Back', 'Continue', 'Finish'],
+    ['ar', 'التقدم', 'رجوع', 'متابعة', 'إنهاء'],
+  ] as const)('ProgressIndicator uses localized defaults and accessible actions for %s', (locale, progressLabel, back, next, finish) => {
+    setLocale(locale);
+    const { getByRole, rerender } = render(
+      <ThemeProvider>
+        <ProgressIndicator step={2} totalSteps={3} />
+      </ThemeProvider>,
+    );
+    expect(getByRole('progressbar').props.accessibilityLabel).toBe(progressLabel);
+    expect(getByRole('button', { name: back })).toBeTruthy();
+    expect(getByRole('button', { name: next })).toBeTruthy();
+    const backButton = getByRole('button', { name: back });
+    const nextButton = getByRole('button', { name: next });
+    expect(StyleSheet.flatten(backButton.props.style).minHeight).toBeGreaterThanOrEqual(48);
+    expect(StyleSheet.flatten(nextButton.props.style).minHeight).toBeGreaterThanOrEqual(48);
+
+    rerender(
+      <ThemeProvider>
+        <ProgressIndicator step={3} totalSteps={3} />
+      </ThemeProvider>,
+    );
+    expect(getByRole('button', { name: finish })).toBeTruthy();
+  });
+
+  test.each([
+    [Number.NaN, 5, 1, 5],
+    [Number.POSITIVE_INFINITY, 5, 1, 5],
+    [-2, 5, 1, 5],
+    [99, 5, 5, 5],
+    [2.8, 5, 2, 5],
+    [3, 0, 1, 1],
+    [2, Number.NaN, 1, 1],
+  ])('ProgressIndicator normalizes step=%p total=%p', (step, totalSteps, expectedNow, expectedMax) => {
+    const { getByRole } = render(
+      <ThemeProvider>
+        <ProgressIndicator step={step} totalSteps={totalSteps} showActions={false} />
+      </ThemeProvider>,
+    );
+    expect(getByRole('progressbar').props.accessibilityValue).toEqual({
+      min: 1,
+      max: expectedMax,
+      now: expectedNow,
+      text: `${expectedNow} / ${expectedMax}`,
+    });
+  });
+
   test('ProgressIndicator can render presentation-only in Arabic RTL', () => {
     setLocale('ar');
     const { getByRole } = render(
@@ -160,5 +398,8 @@ describe('Saved progress components', () => {
       now: 3,
       text: '3 / 5',
     });
+    expect(getByRole('progressbar').props.style).toEqual(
+      expect.arrayContaining([expect.objectContaining({ flexDirection: 'row-reverse' })]),
+    );
   });
 });

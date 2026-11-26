@@ -9,7 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { AppIcon } from '../AppIcon';
 import { AppText } from '../AppText';
-import { getLayoutRowDirection, useLayoutDirection } from '../../localization';
+import { getLayoutRowDirection, t, useLayoutDirection, useLocale } from '../../localization';
 import { useTheme } from '../../theme/ThemeContext';
 import { aesRadii, aesSpacing } from '../../theme/tokens';
 
@@ -41,9 +41,9 @@ export const ProgressIndicator: React.FC<ProgressIndicatorProps> = ({
   onBack,
   onContinue,
   onFinish,
-  backLabel = 'Back',
-  continueLabel = 'Continue',
-  finishLabel = 'Finish',
+  backLabel,
+  continueLabel,
+  finishLabel,
   accessibilityLabel,
   showActions = true,
   disableAnimation = false,
@@ -51,10 +51,21 @@ export const ProgressIndicator: React.FC<ProgressIndicatorProps> = ({
   testID,
 }) => {
   const { colors } = useTheme();
+  const locale = useLocale();
   const direction = useLayoutDirection();
   const reducedMotion = useReducedMotion();
-  const safeTotal = Math.max(1, Math.floor(Number.isFinite(totalSteps) ? totalSteps : 1));
-  const safeStep = Math.max(1, Math.min(Math.floor(Number.isFinite(step) ? step : 1), safeTotal));
+  const finiteTotal = typeof totalSteps === 'number' && Number.isFinite(totalSteps)
+    ? Math.floor(totalSteps)
+    : 1;
+  const finiteStep = typeof step === 'number' && Number.isFinite(step)
+    ? Math.floor(step)
+    : 1;
+  const safeTotal = Math.max(1, finiteTotal);
+  const safeStep = Math.max(1, Math.min(finiteStep, safeTotal));
+  const resolvedBackLabel = backLabel ?? t('progress.back', locale);
+  const resolvedContinueLabel = continueLabel ?? t('progress.continue', locale);
+  const resolvedFinishLabel = finishLabel ?? t('progress.finish', locale);
+  const resolvedAccessibilityLabel = accessibilityLabel ?? t('progress.label', locale);
   const isExpanded = safeStep === 1;
   const targetOverlayWidth =
     safeStep * DOT_SIZE + Math.max(safeStep - 1, 0) * DOT_GAP + PILL_PADDING * 2;
@@ -114,7 +125,7 @@ export const ProgressIndicator: React.FC<ProgressIndicatorProps> = ({
       <View
         accessible
         accessibilityRole="progressbar"
-        accessibilityLabel={accessibilityLabel}
+        accessibilityLabel={resolvedAccessibilityLabel}
         accessibilityValue={{ min: 1, max: safeTotal, now: safeStep, text: `${safeStep} / ${safeTotal}` }}
         style={[styles.dotsRow, { flexDirection: rowDirection }]}
       >
@@ -148,7 +159,7 @@ export const ProgressIndicator: React.FC<ProgressIndicatorProps> = ({
           >
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={backLabel}
+              accessibilityLabel={resolvedBackLabel}
               disabled={isExpanded}
               onPress={handleBack}
               style={({ pressed }) => [
@@ -156,12 +167,12 @@ export const ProgressIndicator: React.FC<ProgressIndicatorProps> = ({
                 { backgroundColor: colors.muted, borderColor: colors.border, opacity: pressed ? 0.8 : 1 },
               ]}
             >
-              <AppText variant="button" style={[styles.backText, { color: colors.foreground }]}>{backLabel}</AppText>
+              <AppText variant="button" style={{ color: colors.foreground }}>{resolvedBackLabel}</AppText>
             </Pressable>
           </Animated.View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={safeStep === safeTotal ? finishLabel : continueLabel}
+            accessibilityLabel={safeStep === safeTotal ? resolvedFinishLabel : resolvedContinueLabel}
             onPress={handleContinue}
             style={({ pressed }) => [
               styles.continueButton,
@@ -174,8 +185,8 @@ export const ProgressIndicator: React.FC<ProgressIndicatorProps> = ({
                   <AppIcon name="check-circle" size={16} color={colors.primaryForeground} decorative />
                 </Animated.View>
               ) : null}
-              <AppText variant="button" tone="inverse" style={styles.continueText}>
-                {safeStep === safeTotal ? finishLabel : continueLabel}
+              <AppText variant="button" tone="inverse">
+                {safeStep === safeTotal ? resolvedFinishLabel : resolvedContinueLabel}
               </AppText>
             </View>
           </Pressable>
@@ -196,11 +207,9 @@ const styles = StyleSheet.create({
   overlayRtl: { right: 0 },
   actionsContainer: { alignItems: 'center', maxWidth: 384, width: '100%' },
   backAnimatedWrap: { overflow: 'hidden' },
-  backButton: { alignItems: 'center', borderRadius: aesRadii.pill, borderWidth: 1, justifyContent: 'center', minHeight: 44, paddingHorizontal: aesSpacing.lg, paddingVertical: aesSpacing.md, width: '100%' },
-  backText: { fontSize: 14, fontWeight: '600' },
-  continueButton: { alignItems: 'center', borderRadius: aesRadii.pill, flex: 1, justifyContent: 'center', minHeight: 44, paddingHorizontal: aesSpacing.lg, paddingVertical: aesSpacing.md },
+  backButton: { alignItems: 'center', borderRadius: aesRadii.pill, borderWidth: 1, justifyContent: 'center', minHeight: 48, paddingHorizontal: aesSpacing.lg, paddingVertical: aesSpacing.md, width: '100%' },
+  continueButton: { alignItems: 'center', borderRadius: aesRadii.pill, flex: 1, justifyContent: 'center', minHeight: 48, paddingHorizontal: aesSpacing.lg, paddingVertical: aesSpacing.md },
   continueContent: { alignItems: 'center', gap: aesSpacing.sm, justifyContent: 'center' },
-  continueText: { fontSize: 14, fontWeight: '600' },
 });
 
 export default ProgressIndicator;

@@ -466,13 +466,17 @@ function executeOnStore(store, sql, params = []) {
       return { rowsAffected: 0, rows: makeRows([{ [colName]: rows.length }]) };
     }
 
-    // LIMIT n | LIMIT ?
-    const limitMatch = compact.match(/LIMIT\s+(\d+|\?)/i);
+    // LIMIT n | LIMIT ? with optional OFFSET n | OFFSET ?
+    const limitMatch = compact.match(/LIMIT\s+(\d+|\?)(?:\s+OFFSET\s+(\d+|\?))?/i);
     if (limitMatch) {
+      let paramIndex = (compact.slice(0, limitMatch.index).match(/\?/g) || []).length;
       const lim = limitMatch[1] === '?'
-        ? (Number(params[params.length - 1]) || 100)
+        ? Number(params[paramIndex++]) || 0
         : parseInt(limitMatch[1], 10);
-      rows = rows.slice(0, lim);
+      const offset = limitMatch[2] === '?'
+        ? Number(params[paramIndex]) || 0
+        : Number(limitMatch[2] || 0);
+      rows = rows.slice(offset, offset + lim);
     }
 
     return { rowsAffected: 0, rows: makeRows(rows) };

@@ -8,7 +8,7 @@
  */
 
 import React from 'react';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import { AdminReviewQueueScreen } from '../screens/AdminReviewQueueScreen';
 import { AdminReviewActionScreen } from '../screens/AdminReviewActionScreen';
@@ -53,6 +53,7 @@ describe('Phase 2C.3: Administrative Review Workflow Screens', () => {
   });
 
   afterEach(() => {
+    act(() => setLocale('fr'));
     useDemoRoleStore.getState().setRole('exposed_professional');
     resetDatabaseForTesting();
   });
@@ -106,6 +107,49 @@ describe('Phase 2C.3: Administrative Review Workflow Screens', () => {
       expect(mockNavigate).toHaveBeenCalledWith('adminReviewAction', {
         declarationId: declId,
       });
+    });
+
+    it('pages through eligible declarations beyond the first database page', async () => {
+      const db = getDatabase();
+      for (let index = 1; index <= 21; index += 1) {
+        const declarationId = await db.createDraft({
+          declared_by_user_id: 1,
+          incident_date: '2026-03-01',
+          incident_type: 'percutaneous_exposure',
+          department_code: `PAGE-${String(index).padStart(2, '0')}`,
+        });
+        await db.submitDeclaration(declarationId);
+      }
+
+      const component = render(
+        <ThemeProvider>
+          <AdminReviewQueueScreen />
+        </ThemeProvider>,
+      );
+
+      await waitFor(() => {
+        expect(component.getByText('PAGE-21')).toBeTruthy();
+        expect(component.queryByText('PAGE-01')).toBeNull();
+      });
+
+      fireEvent.press(component.getByLabelText('Page suivante'));
+      await waitFor(() => {
+        expect(component.getByText('PAGE-01')).toBeTruthy();
+        expect(component.queryByText('PAGE-21')).toBeNull();
+      });
+
+      expect(component.getByTestId('review-queue-pagination-page-2').props.accessibilityState.selected).toBe(true);
+      fireEvent.press(component.getByLabelText('Page précédente'));
+      await waitFor(() => {
+        expect(component.getByText('PAGE-21')).toBeTruthy();
+      });
+
+      act(() => setLocale('ar'));
+      expect(component.getByLabelText('الصفحة التالية')).toBeTruthy();
+      expect(
+        StyleSheet.flatten(component.getByTestId('review-queue-pagination').props.style)
+          .flexDirection,
+      ).toBe('row-reverse');
     });
   });
 

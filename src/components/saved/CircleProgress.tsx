@@ -9,6 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { AppText } from '../AppText';
+import { t, useLocale } from '../../localization';
 import { useTheme } from '../../theme/ThemeContext';
 import { aesSpacing } from '../../theme/tokens';
 
@@ -64,6 +65,7 @@ export const CircleProgress: React.FC<CircleProgressProps> = ({
   testID,
 }) => {
   const { colors } = useTheme();
+  const locale = useLocale();
   const reducedMotion = useReducedMotion();
   const safeValue = safeFiniteNumber(value);
   const safeMax = safeFiniteNumber(maxValue);
@@ -115,14 +117,16 @@ export const CircleProgress: React.FC<CircleProgressProps> = ({
   const resolvedStops = gradientColors && gradientColors.length > 0
     ? gradientColors
     : [colors.primary];
-  const valueText = accessibilityValueText ||
-    `${usableValue}${suffix} out of ${usableMax}${suffix}, ${Math.round(fillPercentage * 100)}% complete`;
+  const valueText = accessibilityValueText ?? t('progress.valueText', locale)
+    .replace('{value}', `${usableValue}${suffix}`)
+    .replace('{max}', `${usableMax}${suffix}`)
+    .replace('{percentage}', `${Math.round(fillPercentage * 100)}`);
 
   return (
     <View
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={accessibilityLabel ?? t('progress.label', locale)}
       accessibilityValue={{
         min: 0,
         max: usableMax,
@@ -163,7 +167,7 @@ export const CircleProgress: React.FC<CircleProgressProps> = ({
         </Svg>
         {showValue ? (
           <View pointerEvents="none" style={styles.centerOverlay}>
-            <AppText variant="caption" style={[styles.valueLabel, { color: colors.foreground, fontSize: Math.max(10, Math.round(size * 0.24)) }]}>
+            <AppText variant="caption" style={styles.valueLabel}>
               {`${usableValue}${suffix}`}
             </AppText>
           </View>

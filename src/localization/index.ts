@@ -83,6 +83,12 @@ export type TranslationKey =
   | 'app.loading'
   | 'app.back'
   | 'app.ok'
+  | 'toast.close'
+  | 'toast.draftSaved'
+  | 'toast.coordinationCreated'
+  | 'toast.followUpSaved'
+  | 'toast.notificationsRead'
+  | 'toast.notificationsReadFailed'
   | 'app.offline'
   | 'db.initializing'
   | 'db.ready'
@@ -131,6 +137,11 @@ export type TranslationKey =
   | 'form.optional'
   | 'form.saveDraft'
   | 'form.submit'
+  | 'progress.back'
+  | 'progress.continue'
+  | 'progress.finish'
+  | 'progress.label'
+  | 'progress.valueText'
   | 'form.saving'
   | 'form.submitting'
   | 'form.savedDraft'
@@ -218,6 +229,9 @@ export type TranslationKey =
   | 'reviewQueue.declaredBy'
   | 'reviewQueue.openReview'
   | 'reviewQueue.refresh'
+  | 'reviewQueue.previousPage'
+  | 'reviewQueue.nextPage'
+  | 'reviewQueue.page'
   | 'review.title'
   | 'review.declarationRef'
   | 'review.selectOutcome'
@@ -312,6 +326,14 @@ export type TranslationKey =
   | 'oh.event.category'
   | 'oh.event.date'
   | 'oh.event.datePlaceholder'
+  | 'datePicker.open'
+  | 'datePicker.openHint'
+  | 'datePicker.manualEntryHint'
+  | 'datePicker.previousMonth'
+  | 'datePicker.nextMonth'
+  | 'datePicker.noSelection'
+  | 'datePicker.cancel'
+  | 'datePicker.confirm'
   | 'oh.event.note'
   | 'oh.event.notePlaceholder'
   | 'oh.event.submit'
@@ -841,6 +863,10 @@ export type TranslationKey =
   | 'list.filter.submitted'
   | 'list.filter.under_review'
   | 'list.filter.closed'
+  | 'list.searchLabel'
+  | 'list.searchPlaceholder'
+  | 'list.searchClear'
+  | 'list.searchEmpty'
   | 'list.adminQueueShortcut'
   | 'list.restrictedTitle'
   | 'list.restrictedMessage'
@@ -896,6 +922,17 @@ const fr: TranslationMap = {
   'app.loading': 'Chargement…',
   'app.back': 'Retour',
   'app.ok': 'OK',
+  'progress.back': 'Retour',
+  'progress.continue': 'Continuer',
+  'progress.finish': 'Terminer',
+  'progress.label': 'Progression',
+  'progress.valueText': '{value} sur {max}, progression {percentage} %',
+  'toast.close': 'Fermer',
+  'toast.draftSaved': 'Brouillon enregistré',
+  'toast.coordinationCreated': 'Coordination créée',
+  'toast.followUpSaved': 'Événement de suivi enregistré',
+  'toast.notificationsRead': 'Toutes les notifications ont été marquées comme lues',
+  'toast.notificationsReadFailed': 'Impossible de mettre à jour les notifications',
   'app.offline': 'Hors ligne — Données locales disponibles',
   'db.initializing': 'Initialisation de la base de données…',
   'db.ready': 'Base de données prête',
@@ -1031,6 +1068,9 @@ const fr: TranslationMap = {
   'reviewQueue.declaredBy': 'Déclarant (synthétique) :',
   'reviewQueue.openReview': 'Examiner la déclaration',
   'reviewQueue.refresh': 'Actualiser',
+  'reviewQueue.previousPage': 'Page précédente',
+  'reviewQueue.nextPage': 'Page suivante',
+  'reviewQueue.page': 'Page {page}',
   'review.title': 'Traitement administratif',
   'review.declarationRef': 'Déclaration :',
   'review.selectOutcome': 'Décision administrative :',
@@ -1127,6 +1167,14 @@ const fr: TranslationMap = {
   'oh.event.category': "Catégorie d'événement",
   'oh.event.date': "Date de l'événement",
   'oh.event.datePlaceholder': 'AAAA-MM-JJ',
+  'datePicker.open': 'Ouvrir le calendrier',
+  'datePicker.openHint': 'Choisir une date sans modifier la valeur avant confirmation.',
+  'datePicker.manualEntryHint': 'Saisissez une date valide au format année-mois-jour.',
+  'datePicker.previousMonth': 'Mois précédent',
+  'datePicker.nextMonth': 'Mois suivant',
+  'datePicker.noSelection': 'Aucune date sélectionnée',
+  'datePicker.cancel': 'Annuler',
+  'datePicker.confirm': 'Confirmer',
   'oh.event.note': "Note administrative (optionnel)",
   'oh.event.notePlaceholder': "Brève note de coordination non clinique…",
   'oh.event.submit': "Enregistrer l'événement",
@@ -1168,7 +1216,7 @@ const fr: TranslationMap = {
   'oh.detail.adminNotice': "Vue administrative en lecture seule de la coordination initiée pour cette déclaration.",
   'oh.detail.timelineTitle': "Historique des événements de suivi",
   'oh.detail.unauthorizedMessage': "Vous n'avez pas l'autorisation d'accéder aux détails de cette coordination.",
-  'oh.event.dateInvalid': "Format de date invalide. Veuillez utiliser le format AAAA-MM-JJ.",
+  'oh.event.dateInvalid': "Date invalide. Veuillez saisir une date réelle au format AAAA-MM-JJ.",
   'oh.event.charCount': "caractères",
   'oh.event.noteDescription': "Note administrative de traçabilité non clinique (300 caractères max).",
   'oh.create.reasonHelp': "Sélectionnez le motif administratif justifiant cette coordination :",
@@ -1648,6 +1696,10 @@ const fr: TranslationMap = {
   'list.filter.submitted': 'Soumises',
   'list.filter.under_review': 'En révision',
   'list.filter.closed': 'Clôturées',
+  'list.searchLabel': 'Rechercher dans les déclarations',
+  'list.searchPlaceholder': 'Référence, date ou type d’exposition',
+  'list.searchClear': 'Effacer la recherche',
+  'list.searchEmpty': 'Aucune déclaration ne correspond à cette recherche',
   'list.adminQueueShortcut': "File d'examen",
   'list.restrictedTitle': 'Accès restreint',
   'list.restrictedMessage': "Votre rôle ne vous autorise pas à accéder à la liste des déclarations.",
@@ -1700,6 +1752,17 @@ const en: TranslationMap = {
   'app.loading': 'Loading…',
   'app.back': 'Back',
   'app.ok': 'OK',
+  'progress.back': 'Back',
+  'progress.continue': 'Continue',
+  'progress.finish': 'Finish',
+  'progress.label': 'Progress',
+  'progress.valueText': '{value} of {max}, {percentage}% complete',
+  'toast.close': 'Close',
+  'toast.draftSaved': 'Draft saved',
+  'toast.coordinationCreated': 'Coordination created',
+  'toast.followUpSaved': 'Follow-up event saved',
+  'toast.notificationsRead': 'All notifications marked as read',
+  'toast.notificationsReadFailed': 'Could not update notifications',
   'app.offline': 'Offline — Local data available',
   'db.initializing': 'Initializing database…',
   'db.ready': 'Database ready',
@@ -1835,6 +1898,9 @@ const en: TranslationMap = {
   'reviewQueue.declaredBy': 'Declaring Professional (synthetic):',
   'reviewQueue.openReview': 'Review Declaration',
   'reviewQueue.refresh': 'Refresh',
+  'reviewQueue.previousPage': 'Previous page',
+  'reviewQueue.nextPage': 'Next page',
+  'reviewQueue.page': 'Page {page}',
   'review.title': 'Administrative Review',
   'review.declarationRef': 'Declaration:',
   'review.selectOutcome': 'Administrative Outcome:',
@@ -1931,6 +1997,14 @@ const en: TranslationMap = {
   'oh.event.category': "Event Category",
   'oh.event.date': "Event Date",
   'oh.event.datePlaceholder': 'YYYY-MM-DD',
+  'datePicker.open': 'Open calendar',
+  'datePicker.openHint': 'Choose a date; the value changes only after confirmation.',
+  'datePicker.manualEntryHint': 'Enter a valid date in year-month-day format.',
+  'datePicker.previousMonth': 'Previous month',
+  'datePicker.nextMonth': 'Next month',
+  'datePicker.noSelection': 'No date selected',
+  'datePicker.cancel': 'Cancel',
+  'datePicker.confirm': 'Confirm',
   'oh.event.note': "Administrative Note (optional)",
   'oh.event.notePlaceholder': "Brief non-clinical coordination note…",
   'oh.event.submit': "Record Event",
@@ -1972,7 +2046,7 @@ const en: TranslationMap = {
   'oh.detail.adminNotice': "Read-only administrative view of the coordination initiated for this declaration.",
   'oh.detail.timelineTitle': "Follow-up event timeline",
   'oh.detail.unauthorizedMessage': "You are not authorized to view details of this coordination record.",
-  'oh.event.dateInvalid': "Invalid date format. Please use YYYY-MM-DD.",
+  'oh.event.dateInvalid': "Invalid date. Enter a real calendar date in YYYY-MM-DD format.",
   'oh.event.charCount': "characters",
   'oh.event.noteDescription': "Administrative non-clinical tracking note only (300 characters max).",
   'oh.create.reasonHelp': "Select the administrative reason justifying this coordination:",
@@ -2452,6 +2526,10 @@ const en: TranslationMap = {
   'list.filter.submitted': 'Submitted',
   'list.filter.under_review': 'Under Review',
   'list.filter.closed': 'Closed',
+  'list.searchLabel': 'Search declarations',
+  'list.searchPlaceholder': 'Reference, date, or exposure type',
+  'list.searchClear': 'Clear search',
+  'list.searchEmpty': 'No declarations match this search',
   'list.adminQueueShortcut': 'Review Queue',
   'list.restrictedTitle': 'Restricted Access',
   'list.restrictedMessage': 'Your role does not permit access to the declaration list.',
@@ -2505,6 +2583,17 @@ const ar: TranslationMap = {
   'app.loading': '…جارٍ التحميل',
   'app.back': 'رجوع',
   'app.ok': 'حسنًا',
+  'progress.back': 'رجوع',
+  'progress.continue': 'متابعة',
+  'progress.finish': 'إنهاء',
+  'progress.label': 'التقدم',
+  'progress.valueText': '{value} من {max}، اكتمل {percentage}٪',
+  'toast.close': 'إغلاق',
+  'toast.draftSaved': 'تم حفظ المسودة',
+  'toast.coordinationCreated': 'تم إنشاء التنسيق',
+  'toast.followUpSaved': 'تم حفظ حدث المتابعة',
+  'toast.notificationsRead': 'تم تحديد جميع الإشعارات كمقروءة',
+  'toast.notificationsReadFailed': 'تعذر تحديث الإشعارات',
   'app.offline': 'غير متصل — البيانات المحلية متاحة',
   'db.initializing': '…جارٍ تهيئة قاعدة البيانات',
   'db.ready': 'قاعدة البيانات جاهزة',
@@ -2640,6 +2729,9 @@ const ar: TranslationMap = {
   'reviewQueue.declaredBy': 'المصرّح (افتراضي):',
   'reviewQueue.openReview': 'مراجعة التصريح',
   'reviewQueue.refresh': 'تحديث',
+  'reviewQueue.previousPage': 'الصفحة السابقة',
+  'reviewQueue.nextPage': 'الصفحة التالية',
+  'reviewQueue.page': 'الصفحة {page}',
   'review.title': 'المعالجة الإدارية',
   'review.declarationRef': 'التصريح:',
   'review.selectOutcome': 'القرار الإداري:',
@@ -2736,6 +2828,14 @@ const ar: TranslationMap = {
   'oh.event.category': "فئة الحدث",
   'oh.event.date': "تاريخ الحدث",
   'oh.event.datePlaceholder': 'YYYY-MM-DD',
+  'datePicker.open': 'فتح التقويم',
+  'datePicker.openHint': 'اختر تاريخًا؛ لن تتغير القيمة قبل التأكيد.',
+  'datePicker.manualEntryHint': 'أدخل تاريخًا صحيحًا بصيغة السنة-الشهر-اليوم.',
+  'datePicker.previousMonth': 'الشهر السابق',
+  'datePicker.nextMonth': 'الشهر التالي',
+  'datePicker.noSelection': 'لم يتم اختيار تاريخ',
+  'datePicker.cancel': 'إلغاء',
+  'datePicker.confirm': 'تأكيد',
   'oh.event.note': "ملاحظة إدارية (اختياري)",
   'oh.event.notePlaceholder': "ملاحظة تنسيق إدارية مختصرة وغير سريرية…",
   'oh.event.submit': "تسجيل الحدث",
@@ -2777,7 +2877,7 @@ const ar: TranslationMap = {
   'oh.detail.adminNotice': "عرض إداري للقراءة فقط للتنسيق الذي تم بدؤه لهذا البلاغ.",
   'oh.detail.timelineTitle': "سجل أحداث المتابعة",
   'oh.detail.unauthorizedMessage': "ليس لديك الصلاحية للاطلاع على تفاصيل سجل التنسيق هذا.",
-  'oh.event.dateInvalid': "صيغة التاريخ غير صالحة. يرجى استخدام صيغة YYYY-MM-DD.",
+  'oh.event.dateInvalid': "التاريخ غير صالح. أدخل تاريخًا تقويميًا صحيحًا بصيغة YYYY-MM-DD.",
   'oh.event.charCount': "حرف",
   'oh.event.noteDescription': "ملاحظة إدارية للتتبع غير السريري فقط (بحد أقصى 300 حرف).",
   'oh.create.reasonHelp': "حدد السبب الإداري الموجب لهذا التنسيق:",
@@ -3258,6 +3358,10 @@ const ar: TranslationMap = {
   'list.filter.submitted': 'المقدمة',
   'list.filter.under_review': 'قيد المراجعة',
   'list.filter.closed': 'مغلقة',
+  'list.searchLabel': 'البحث في التصريحات',
+  'list.searchPlaceholder': 'المرجع أو التاريخ أو نوع التعرض',
+  'list.searchClear': 'مسح البحث',
+  'list.searchEmpty': 'لا توجد تصريحات تطابق هذا البحث',
   'list.adminQueueShortcut': 'طابور المراجعة',
   'list.restrictedTitle': 'وصول مقيد',
   'list.restrictedMessage': 'دورك لا يسمح لك بالوصول إلى قائمة التصريحات.',

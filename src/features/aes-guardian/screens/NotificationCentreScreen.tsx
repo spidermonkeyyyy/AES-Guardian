@@ -43,12 +43,14 @@ import type { RootStackParamList } from '../../../navigation/routes';
 import AppText from '../../../components/AppText';
 import { AppIcon } from '../../../components/AppIcon';
 import {
+  AesConfirmDialog,
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
 } from '../../../components';
+import { useAesToast } from '../../../components';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
@@ -160,6 +162,7 @@ function NotificationItem({ item, locale, onPress, processing, colors }: Notific
 
 export const NotificationCentreScreen: React.FC = () => {
   const { colors } = useTheme();
+  const aesToast = useAesToast();
   const navigation = useNavigation<NavProp>();
   const isFocused = useIsFocused();
   const locale = useLocale();
@@ -168,19 +171,54 @@ export const NotificationCentreScreen: React.FC = () => {
   const { activeRole, activeContext } = useDemoRoleStore();
 
   const [notifications, setNotifications] = useState<InAppNotification[]>([]);
+  const [notificationsOwnerIdentity, setNotificationsOwnerIdentity] = useState<{
+    userId: number;
+    role: typeof activeRole;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [processing, setProcessing] = useState(false);
+  const notificationLoadRequestRef = useRef(0);
   // Phase 2D.2G.3: Synchronous concurrency lock state machine
   const bulkReadStateRef = useRef<BulkReadLockState>('idle');
+  const bulkReadInitiatorRef = useRef<{ userId: number; role: string } | null>(null);
+  const [bulkReadDialogVisible, setBulkReadDialogVisible] = useState(false);
+  const [bulkReadConfirming, setBulkReadConfirming] = useState(false);
 
   // ── Load notifications and unread count ─────────────────────────────────────
   const loadData = useCallback(async () => {
-    if (!activeContext.userId || activeRole === 'tech_admin') {
+    const requestedContext = activeContext;
+    const requestedRole = activeRole;
+    const active = useDemoRoleStore.getState();
+    if (
+      active.activeRole !== requestedRole
+      || active.activeContext.userId !== requestedContext.userId
+      || active.activeContext.role !== requestedContext.role
+      || active.activeContext.isAuthenticated !== requestedContext.isAuthenticated
+    ) {
+      return;
+    }
+
+    const requestId = ++notificationLoadRequestRef.current;
+    const isCurrentRequest = () => {
+      const current = useDemoRoleStore.getState();
+      return (
+        notificationLoadRequestRef.current === requestId
+        && current.activeRole === requestedRole
+        && current.activeContext.userId === requestedContext.userId
+        && current.activeContext.role === requestedContext.role
+        && current.activeContext.isAuthenticated === requestedContext.isAuthenticated
+      );
+    };
+
+    if (!requestedContext.userId || requestedRole === 'tech_admin') {
+      if (!isCurrentRequest()) return;
       setNotifications([]);
+      setNotificationsOwnerIdentity(null);
       setUnreadCount(0);
+      setError(null);
       setLoading(false);
       setRefreshing(false);
       return;
@@ -189,18 +227,24 @@ export const NotificationCentreScreen: React.FC = () => {
       setError(null);
       const db = getDatabase();
       const [list, count] = await Promise.all([
-        db.getNotifications(activeContext.userId),
-        db.getUnreadNotificationCount(activeContext.userId),
+        db.getNotifications(requestedContext.userId),
+        db.getUnreadNotificationCount(requestedContext.userId),
       ]);
+      if (!isCurrentRequest()) return;
       setNotifications(list);
+      setNotificationsOwnerIdentity({ userId: requestedContext.userId, role: requestedRole });
       setUnreadCount(count);
     } catch {
-      setError(t('notificationCentre.errorLoad', locale));
+      if (isCurrentRequest()) {
+        setError(t('notificationCentre.errorLoad', locale));
+      }
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (isCurrentRequest()) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
-  }, [activeContext.userId, activeRole, locale]);
+  }, [activeContext.userId, activeContext.role, activeContext.isAuthenticated, activeRole, locale]);
 
   // Correction C — Localized navigation header title
   useEffect(() => {
@@ -228,6 +272,15 @@ export const NotificationCentreScreen: React.FC = () => {
       try {
         const db = getDatabase();
         const result = await resolveNotificationNavigation(notification, currentContext, db);
+        const { activeContext: resolvedContext, activeRole: resolvedRole } = useDemoRoleStore.getState();
+        if (
+          !resolvedContext.isAuthenticated
+          || resolvedContext.userId !== currentContext.userId
+          || resolvedContext.role !== currentContext.role
+          || resolvedRole !== currentContext.role
+        ) {
+          return;
+        }
 
         if (result.status === 'success') {
           // Navigate first, then mark read
@@ -277,81 +330,66 @@ export const NotificationCentreScreen: React.FC = () => {
       return;
     }
     const initiatingUserId = initiatingContext.userId;
+    bulkReadInitiatorRef.current = {
+      userId: initiatingUserId,
+      role: initiatingRole,
+    };
 
     // Update React state for visual presentation (loading indicator / disabled buttons)
     setProcessing(true);
-
-    // Present localized native confirmation dialog
-    Alert.alert(
-      t('notificationCentre.markAllRead', locale),
-      t('notificationCentre.markAllReadConfirm', locale),
-      [
-        {
-          text: t('notificationCentre.cancel', locale),
-          style: 'cancel',
-          onPress: () => {
-            // Cancel callback: release lock only if currently in 'dialog' state
-            if (bulkReadStateRef.current === 'dialog') {
-              bulkReadStateRef.current = 'idle';
-              setProcessing(false);
-            }
-          },
-        },
-        {
-          text: t('notificationCentre.confirm', locale),
-          style: 'destructive',
-          onPress: async () => {
-            // Confirm callback: accept ONLY while state is 'dialog'
-            if (bulkReadStateRef.current !== 'dialog') return;
-
-            // Synchronously transition to 'confirming' before starting async work
-            bulkReadStateRef.current = 'confirming';
-
-            try {
-              // Re-acquire active identity at confirmation execution time
-              const { activeContext: confirmedContext, activeRole: confirmedRole } = useDemoRoleStore.getState();
-
-              // Revalidation: Active identity must be authenticated, eligible, non-tech_admin,
-              // and strictly match the identity that initiated the confirmation dialog.
-              if (
-                !confirmedContext.userId ||
-                !confirmedContext.isAuthenticated ||
-                confirmedRole === 'tech_admin' ||
-                confirmedContext.userId !== initiatingUserId ||
-                confirmedRole !== initiatingRole
-              ) {
-                // Identity switched or became ineligible while confirmation was pending.
-                // Fail closed: do NOT perform bulk mutation for either user.
-                await loadData();
-                return;
-              }
-
-              const db = getDatabase();
-              await db.markAllNotificationsRead(confirmedContext.userId);
-              await loadData();
-            } catch {
-              // silent — loadData will show any persistent error
-            } finally {
-              // Release lock in all completion/error paths
-              bulkReadStateRef.current = 'idle';
-              setProcessing(false);
-            }
-          },
-        },
-      ],
-      {
-        cancelable: true,
-        onDismiss: () => {
-          // Dialog dismissed (e.g. Android back/outside tap):
-          // Release lock ONLY if state is still 'dialog' (not transitioned to 'confirming')
-          if (bulkReadStateRef.current === 'dialog') {
-            bulkReadStateRef.current = 'idle';
-            setProcessing(false);
-          }
-        },
-      },
-    );
+    setBulkReadConfirming(false);
+    setBulkReadDialogVisible(true);
   }, [unreadCount, loadData, locale]);
+
+  const handleCancelMarkAllRead = useCallback(() => {
+    if (bulkReadStateRef.current !== 'dialog') return;
+    bulkReadStateRef.current = 'idle';
+    bulkReadInitiatorRef.current = null;
+    setBulkReadDialogVisible(false);
+    setProcessing(false);
+  }, []);
+
+  const handleConfirmMarkAllRead = useCallback(async () => {
+    if (bulkReadStateRef.current !== 'dialog') return;
+    bulkReadStateRef.current = 'confirming';
+    setBulkReadConfirming(true);
+
+    try {
+      const initiatingIdentity = bulkReadInitiatorRef.current;
+      const { activeContext: confirmedContext, activeRole: confirmedRole } = useDemoRoleStore.getState();
+
+      if (
+        !initiatingIdentity
+        || !confirmedContext.userId
+        || !confirmedContext.isAuthenticated
+        || confirmedRole === 'tech_admin'
+        || confirmedContext.userId !== initiatingIdentity.userId
+        || confirmedRole !== initiatingIdentity.role
+      ) {
+        await loadData();
+        return;
+      }
+
+      const db = getDatabase();
+      await db.markAllNotificationsRead(confirmedContext.userId);
+      await loadData();
+      aesToast.show({
+        variant: 'success',
+        title: t('toast.notificationsRead', locale),
+      });
+    } catch {
+      aesToast.show({
+        variant: 'error',
+        title: t('toast.notificationsReadFailed', locale),
+      });
+    } finally {
+      bulkReadStateRef.current = 'idle';
+      bulkReadInitiatorRef.current = null;
+      setBulkReadConfirming(false);
+      setBulkReadDialogVisible(false);
+      setProcessing(false);
+    }
+  }, [aesToast, loadData, locale]);
 
   // ── Pull-to-refresh ──────────────────────────────────────────────────────────
   const handleRefresh = useCallback(async () => {
@@ -374,6 +412,21 @@ export const NotificationCentreScreen: React.FC = () => {
   );
 
   const keyExtractor = (item: InAppNotification) => String(item.id);
+  const markAllReadDialog = (
+    <AesConfirmDialog
+      visible={bulkReadDialogVisible}
+      title={t('notificationCentre.markAllRead', locale)}
+      description={t('notificationCentre.markAllReadConfirm', locale)}
+      confirmLabel={t('notificationCentre.confirm', locale)}
+      cancelLabel={t('notificationCentre.cancel', locale)}
+      onConfirm={handleConfirmMarkAllRead}
+      onCancel={handleCancelMarkAllRead}
+      loading={bulkReadConfirming}
+      dismissOnBackdrop
+      icon="check-circle"
+      testID="notification-centre-mark-all-read-dialog"
+    />
+  );
 
   // ── Tech admin view ──────────────────────────────────────────────────────────
   if (activeRole === 'tech_admin') {
@@ -383,21 +436,31 @@ export const NotificationCentreScreen: React.FC = () => {
         <AppText style={[styles.restrictedText, { color: colors.mutedForeground }]}>
           {t('notificationCentre.techAdminRestricted', locale)}
         </AppText>
+        {markAllReadDialog}
       </View>
     );
   }
 
+  const hasCurrentNotificationFeed =
+    activeContext.isAuthenticated
+    && notificationsOwnerIdentity?.userId === activeContext.userId
+    && notificationsOwnerIdentity.role === activeRole;
+  const shouldWaitForCurrentFeed =
+    Boolean(activeContext.isAuthenticated && activeContext.userId && !hasCurrentNotificationFeed && !error);
+  const visibleNotifications = hasCurrentNotificationFeed ? notifications : [];
+
   // ── Loading state ────────────────────────────────────────────────────────────
-  if (loading) {
+  if (loading || shouldWaitForCurrentFeed) {
     return (
       <View style={[styles.root, styles.centeredContainer]}>
         <ActivityIndicator size="large" color={colors.primary} />
+        {markAllReadDialog}
       </View>
     );
   }
 
   // ── Error state ──────────────────────────────────────────────────────────────
-  if (error && notifications.length === 0) {
+  if (error && !hasCurrentNotificationFeed) {
     return (
       <View style={[styles.root, styles.centeredContainer]}>
         <AppIcon name="alert-triangle" size={32} color={colors.destructive} style={{ marginBottom: spacing.sm }} />
@@ -410,6 +473,7 @@ export const NotificationCentreScreen: React.FC = () => {
             {t('notificationCentre.retry', locale)}
           </AppText>
         </TouchableOpacity>
+        {markAllReadDialog}
       </View>
     );
   }
@@ -418,7 +482,7 @@ export const NotificationCentreScreen: React.FC = () => {
   return (
     <View style={styles.root}>
       {/* Summary header bar */}
-      {unreadCount > 0 && (
+      {hasCurrentNotificationFeed && unreadCount > 0 && (
         <View style={[styles.summaryBar, { backgroundColor: colors.card, borderBottomColor: colors.border }]}>
           <View style={styles.summaryLeft}>
             <View style={[styles.countBadge, { backgroundColor: colors.primary }]}>
@@ -442,7 +506,7 @@ export const NotificationCentreScreen: React.FC = () => {
       )}
 
       <FlatList
-        data={notifications}
+        data={visibleNotifications}
         renderItem={renderItem}
         keyExtractor={keyExtractor}
         refreshControl={
@@ -466,7 +530,7 @@ export const NotificationCentreScreen: React.FC = () => {
         ItemSeparatorComponent={() => (
           <View style={[styles.separator, { backgroundColor: colors.border }]} />
         )}
-        contentContainerStyle={notifications.length === 0 ? styles.emptyContentContainer : undefined}
+        contentContainerStyle={visibleNotifications.length === 0 ? styles.emptyContentContainer : undefined}
       />
 
       {/* Processing overlay */}
@@ -475,6 +539,7 @@ export const NotificationCentreScreen: React.FC = () => {
           <ActivityIndicator size="small" color={colors.primary} />
         </View>
       )}
+      {markAllReadDialog}
     </View>
   );
 };

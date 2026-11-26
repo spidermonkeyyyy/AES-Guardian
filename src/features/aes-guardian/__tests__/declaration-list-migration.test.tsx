@@ -298,6 +298,140 @@ describe('DeclarationListScreen controlled UI Kitten migration', () => {
       .toBe(aesTypography.heading2.fontFamily);
   });
 
+  it('searches visible reference, date, and translated type only; clear restores all authorized results', async () => {
+    const persisted = await getDatabase().getDeclarations({ requestingUserId: 1 });
+    const draftReference =
+      persisted.find((item) => item.id === declarationIds.draft)?.reference_number ?? '';
+    render(
+      <TestProviders>
+        <DeclarationListScreen />
+      </TestProviders>,
+    );
+    await screen.findByTestId(`declaration-card-${declarationIds.draft}`);
+
+    const input = screen.getByTestId('declaration-search-input');
+    const visibleIds = () =>
+      new Set(
+        screen
+          .queryAllByTestId(/^declaration-card-\d+$/)
+          .map((row) => row.props.testID as string),
+      );
+
+    expect(draftReference).not.toBe('');
+    fireEvent.changeText(input, draftReference.slice(0, 10).toLowerCase());
+    await waitFor(() => {
+      expect(visibleIds()).toEqual(new Set([`declaration-card-${declarationIds.draft}`]));
+    });
+
+    fireEvent.changeText(input, '2026-03-01');
+    await waitFor(() => {
+      expect(visibleIds()).toEqual(new Set([`declaration-card-${declarationIds.draft}`]));
+    });
+
+    fireEvent.changeText(input, '2026-03-05');
+    await waitFor(() => {
+      expect(visibleIds()).toEqual(new Set());
+      expect(screen.getByText(t('list.searchEmpty'))).toBeTruthy();
+    });
+
+    fireEvent.changeText(input, 'ACCIDENT PERCUTANE');
+    await waitFor(() => {
+      expect(visibleIds()).toEqual(
+        new Set([
+          `declaration-card-${declarationIds.draft}`,
+          `declaration-card-${declarationIds.resubmitted}`,
+        ]),
+      );
+    });
+
+    fireEvent.press(screen.getByTestId('filter-chip-submitted'));
+    fireEvent.changeText(input, '2026-03-02');
+    await waitFor(() => {
+      expect(visibleIds()).toEqual(new Set([`declaration-card-${declarationIds.submitted}`]));
+    });
+
+    fireEvent.press(screen.getByTestId('declaration-search-clear'));
+    await waitFor(() => {
+      expect(visibleIds()).toEqual(
+        new Set(Object.values(declarationIds).map((id) => `declaration-card-${id}`)),
+      );
+      expect(screen.getByTestId('filter-chip-all').props.accessibilityState.selected).toBe(true);
+    });
+    expect(screen.queryByTestId(`declaration-card-${foreignDeclarationId}`)).toBeNull();
+  });
+
+  it('matches Arabic type labels and localizes the accessible search and clear controls in RTL', async () => {
+    render(
+      <TestProviders>
+        <DeclarationListScreen />
+      </TestProviders>,
+    );
+    await screen.findByTestId(`declaration-card-${declarationIds.draft}`);
+
+    act(() => setLocale('ar'));
+    await waitFor(() => {
+      expect(screen.getByText('تصريحاتي')).toBeTruthy();
+      expect(StyleSheet.flatten(screen.getByTestId('declaration-search').props.style).flexDirection)
+        .toBe('row-reverse');
+    });
+
+    const input = screen.getByTestId('declaration-search-input');
+    expect(input.props.accessibilityLabel).toBe(t('list.searchLabel', 'ar'));
+    expect(input.props.placeholder).toBe(t('list.searchPlaceholder', 'ar'));
+    expect(StyleSheet.flatten(input.props.style).writingDirection).toBe('rtl');
+
+    fireEvent.changeText(input, t('form.incidentType.percutaneous', 'ar'));
+    await waitFor(() => {
+      expect(screen.getByTestId(`declaration-card-${declarationIds.draft}`)).toBeTruthy();
+      expect(screen.getByTestId(`declaration-card-${declarationIds.resubmitted}`)).toBeTruthy();
+      expect(screen.queryByTestId(`declaration-card-${declarationIds.submitted}`)).toBeNull();
+    });
+
+    const clearButton = screen.getByTestId('declaration-search-clear');
+    expect(clearButton.props.accessibilityLabel).toBe(t('list.searchClear', 'ar'));
+    expect(clearButton.props.accessibilityRole).toBe('button');
+    expect(StyleSheet.flatten(clearButton.props.style).width).toBeGreaterThanOrEqual(48);
+    expect(StyleSheet.flatten(clearButton.props.style).height).toBeGreaterThanOrEqual(48);
+
+    act(() => setLocale('en'));
+    await waitFor(() => {
+      expect(screen.getByTestId('declaration-search-input').props.accessibilityLabel)
+        .toBe(t('list.searchLabel', 'en'));
+      expect(screen.getByTestId('declaration-search-input').props.placeholder)
+        .toBe(t('list.searchPlaceholder', 'en'));
+      expect(screen.getByTestId('declaration-search-clear').props.accessibilityLabel)
+        .toBe(t('list.searchClear', 'en'));
+    });
+
+    act(() => setLocale('fr'));
+    await waitFor(() => {
+      expect(screen.getByTestId('declaration-search-input').props.accessibilityLabel)
+        .toBe(t('list.searchLabel', 'fr'));
+    });
+  });
+
+  it('keeps search inside the active role projection and preserves authorized detail navigation', async () => {
+    render(
+      <TestProviders>
+        <DeclarationListScreen />
+      </TestProviders>,
+    );
+    await screen.findByTestId(`declaration-card-${declarationIds.draft}`);
+
+    fireEvent.changeText(screen.getByTestId('declaration-search-input'), '2026-03-05');
+    await waitFor(() => expect(screen.getByText(t('list.searchEmpty'))).toBeTruthy());
+    expect(screen.queryByTestId(`declaration-card-${foreignDeclarationId}`)).toBeNull();
+
+    useDemoRoleStore.getState().setRole('admin_reviewer');
+    await screen.findByText('Toutes les déclarations');
+    fireEvent.changeText(screen.getByTestId('declaration-search-input'), '2026-03-05');
+    const foreignRow = await screen.findByTestId(`declaration-card-${foreignDeclarationId}`);
+    fireEvent.press(foreignRow);
+    expect(mockNavigate).toHaveBeenLastCalledWith('declarationDetails', {
+      declarationId: foreignDeclarationId,
+    });
+  });
+
   it('keeps the SANAD canvas and row surfaces synchronized with light and dark theme changes', async () => {
     render(
       <TestProviders>
@@ -310,6 +444,8 @@ describe('DeclarationListScreen controlled UI Kitten migration', () => {
     fireEvent.press(screen.getByTestId('theme-light'));
     expect(StyleSheet.flatten(screen.getByTestId('declaration-list-screen').props.style).backgroundColor)
       .toBe(lightTheme.colors.background);
+    expect(StyleSheet.flatten(screen.getByTestId('declaration-search').props.style).backgroundColor)
+      .toBe(lightTheme.colors.card);
     expect(StyleSheet.flatten(screen.getByTestId(`declaration-card-${declarationIds.draft}`).props.style).backgroundColor)
       .toBe(lightTheme.colors.card);
 
@@ -317,6 +453,8 @@ describe('DeclarationListScreen controlled UI Kitten migration', () => {
     await waitFor(() => {
       expect(StyleSheet.flatten(screen.getByTestId('declaration-list-screen').props.style).backgroundColor)
         .toBe(darkTheme.colors.background);
+      expect(StyleSheet.flatten(screen.getByTestId('declaration-search').props.style).backgroundColor)
+        .toBe(darkTheme.colors.card);
       expect(StyleSheet.flatten(screen.getByTestId(`declaration-card-${declarationIds.draft}`).props.style).backgroundColor)
         .toBe(darkTheme.colors.card);
     });

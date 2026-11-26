@@ -1117,18 +1117,8 @@ export class AesGuardianDatabase {
     options: { status?: DeclarationStatus; limit?: number; requestingUserId?: number | null } = {},
   ): Promise<AesDeclaration[]> {
     const { status, limit = 100, requestingUserId } = options;
-    if (requestingUserId === undefined || requestingUserId === null) {
-      throw new Error('Unauthorized: requesting user ID is required to access the review queue.');
-    }
-    const user = await this.getDemoUser(requestingUserId);
-    if (!user) {
-      throw new Error(`getReviewQueue: requesting user ${requestingUserId} not found`);
-    }
-    if (user.role !== 'admin_reviewer') {
-      throw new Error(
-        `Unauthorized: only admin_reviewer may access the review queue, got ${user.role}.`,
-      );
-    }
+    await this.assertReviewQueueAccess(requestingUserId);
+
     if (status) {
       const result = await this.db.query<AesDeclaration>(
         `SELECT * FROM aes_declarations
@@ -1147,6 +1137,57 @@ export class AesGuardianDatabase {
       [limit],
     );
     return result.rows;
+  }
+
+  async getReviewQueuePage(options: {
+    status?: DeclarationStatus;
+    limit: number;
+    offset: number;
+    requestingUserId?: number | null;
+  }): Promise<{ items: AesDeclaration[]; totalCount: number }> {
+    const { status, limit, offset, requestingUserId } = options;
+    await this.assertReviewQueueAccess(requestingUserId, 'getReviewQueuePage');
+    if (!Number.isInteger(limit) || limit < 1 || !Number.isInteger(offset) || offset < 0) {
+      throw new Error('getReviewQueuePage: limit must be positive and offset must be non-negative integers.');
+    }
+
+    const whereClause = status
+      ? 'WHERE status = ?'
+      : "WHERE status IN ('submitted', 'under_review', 'correction_requested', 'resubmitted')";
+    const filterParams = status ? [status] : [];
+    const countResult = await this.db.query<{ count: number }>(
+      `SELECT COUNT(*) AS count FROM aes_declarations ${whereClause}`,
+      filterParams,
+    );
+    const result = await this.db.query<AesDeclaration>(
+      `SELECT * FROM aes_declarations
+       ${whereClause}
+       ORDER BY created_at DESC, id DESC
+       LIMIT ? OFFSET ?`,
+      [...filterParams, limit, offset],
+    );
+    return {
+      items: result.rows,
+      totalCount: Number(countResult.rows[0]?.count ?? 0),
+    };
+  }
+
+  private async assertReviewQueueAccess(
+    requestingUserId?: number | null,
+    operation = 'getReviewQueue',
+  ): Promise<void> {
+    if (requestingUserId === undefined || requestingUserId === null) {
+      throw new Error('Unauthorized: requesting user ID is required to access the review queue.');
+    }
+    const user = await this.getDemoUser(requestingUserId);
+    if (!user) {
+      throw new Error(`${operation}: requesting user ${requestingUserId} not found`);
+    }
+    if (user.role !== 'admin_reviewer') {
+      throw new Error(
+        `Unauthorized: only admin_reviewer may access the review queue, got ${user.role}.`,
+      );
+    }
   }
 
   /**

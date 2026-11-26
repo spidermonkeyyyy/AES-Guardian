@@ -57,13 +57,14 @@ import { RootStackParamList } from '../../../navigation/routes';
 
 import AppText from '../../../components/AppText';
 import AppTextInput from '../../../components/AppTextInput';
-import { ProgressIndicator } from '../../../components';
+import { AesFormControl, ProgressIndicator, useAesToast } from '../../../components';
 type ParamList = {
   newDeclaration: { declarationId?: number };
 };
 
 export const DeclarationFormScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const aesToast = useAesToast();
   const route = useRoute<RouteProp<ParamList, 'newDeclaration'>>();
   const editId = route.params?.declarationId;
   const locale = useLocale();
@@ -305,9 +306,11 @@ export const DeclarationFormScreen: React.FC = () => {
     try {
       const savedId = await persistDraft({ silent: false });
       if (savedId) {
-        Alert.alert(t('form.savedDraft', locale), '', [
-          { text: 'OK', onPress: () => navigation.goBack() },
-        ]);
+        aesToast.show({
+          variant: 'success',
+          title: t('toast.draftSaved', locale),
+        });
+        navigation.goBack();
       }
     } catch {
       // Do not silently report success; preserve in-memory form values; show localized non-clinical error
@@ -549,11 +552,13 @@ export const DeclarationFormScreen: React.FC = () => {
           {step === 1 && (
             <View style={styles.stepContainer} testID="declaration-step-1">
               {/* Incident Date */}
-              <View style={styles.fieldGroup}>
-                <View style={styles.labelRow}>
-                  <AppText style={styles.fieldLabel}>{t('form.incidentDate', locale)}</AppText>
-                  <AppText style={styles.requiredMark}>* {t('form.required', locale)}</AppText>
-                </View>
+              <AesFormControl
+                label={t('form.incidentDate', locale)}
+                required
+                error={errors.incidentDate}
+                style={styles.fieldGroup}
+                testID="declaration-incident-date-field"
+              >
                 <AppTextInput
                   style={[
                     styles.textInput,
@@ -572,10 +577,7 @@ export const DeclarationFormScreen: React.FC = () => {
                   testID="declaration-incident-date-input"
                   accessibilityLabel={t('form.incidentDate', locale)}
                 />
-                {errors.incidentDate ? (
-                  <AppText style={styles.errorText}>{errors.incidentDate}</AppText>
-                ) : null}
-              </View>
+              </AesFormControl>
 
               {/* Department Code */}
               <View style={styles.fieldGroup}>

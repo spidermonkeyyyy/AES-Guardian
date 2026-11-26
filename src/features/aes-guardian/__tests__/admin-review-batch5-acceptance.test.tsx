@@ -209,31 +209,39 @@ describe('Phase 2E.1.5.1: Batch 5 Administrative Review Acceptance Tests', () =>
 
       // Filter: Soumises
       fireEvent.press(component.getByText('Soumises'));
-      expect(component.getByText('DEP-1')).toBeTruthy();
-      expect(component.queryByText('DEP-2')).toBeNull();
-      expect(component.queryByText('DEP-3')).toBeNull();
-      expect(component.queryByText('DEP-4')).toBeNull();
+      await waitFor(() => {
+        expect(component.getByText('DEP-1')).toBeTruthy();
+        expect(component.queryByText('DEP-2')).toBeNull();
+        expect(component.queryByText('DEP-3')).toBeNull();
+        expect(component.queryByText('DEP-4')).toBeNull();
+      });
 
       // Filter: En cours d'examen
       fireEvent.press(component.getByText("En cours d'examen"));
-      expect(component.queryByText('DEP-1')).toBeNull();
-      expect(component.getByText('DEP-2')).toBeTruthy();
-      expect(component.queryByText('DEP-3')).toBeNull();
-      expect(component.queryByText('DEP-4')).toBeNull();
+      await waitFor(() => {
+        expect(component.queryByText('DEP-1')).toBeNull();
+        expect(component.getByText('DEP-2')).toBeTruthy();
+        expect(component.queryByText('DEP-3')).toBeNull();
+        expect(component.queryByText('DEP-4')).toBeNull();
+      });
 
       // Filter: En attente déclarant (correction_requested)
       fireEvent.press(component.getByText('En attente déclarant'));
-      expect(component.queryByText('DEP-1')).toBeNull();
-      expect(component.queryByText('DEP-2')).toBeNull();
-      expect(component.getByText('DEP-3')).toBeTruthy();
-      expect(component.queryByText('DEP-4')).toBeNull();
+      await waitFor(() => {
+        expect(component.queryByText('DEP-1')).toBeNull();
+        expect(component.queryByText('DEP-2')).toBeNull();
+        expect(component.getByText('DEP-3')).toBeTruthy();
+        expect(component.queryByText('DEP-4')).toBeNull();
+      });
 
       // Filter: Réponses reçues (resubmitted)
       fireEvent.press(component.getByText('Réponses reçues'));
-      expect(component.queryByText('DEP-1')).toBeNull();
-      expect(component.queryByText('DEP-2')).toBeNull();
-      expect(component.queryByText('DEP-3')).toBeNull();
-      expect(component.getByText('DEP-4')).toBeTruthy();
+      await waitFor(() => {
+        expect(component.queryByText('DEP-1')).toBeNull();
+        expect(component.queryByText('DEP-2')).toBeNull();
+        expect(component.queryByText('DEP-3')).toBeNull();
+        expect(component.getByText('DEP-4')).toBeTruthy();
+      });
     });
   });
 

@@ -53,14 +53,15 @@ import { t } from '../../../localization';
 
 import AppText from '../../../components/AppText';
 import AppTextInput from '../../../components/AppTextInput';
+import { AesDatePicker, useAesToast } from '../../../components';
+import { formatLocalIsoDate, parseIsoDate } from '../../../components/saved/dateOnly';
 type ParamList = {
   recordFollowUpEvent: { coordinationId: number };
 };
 
-const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
-
 export const OhFollowUpEventScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<any>>();
+  const aesToast = useAesToast();
   const route = useRoute<RouteProp<ParamList, 'recordFollowUpEvent'>>();
   const { coordinationId } = route.params;
 
@@ -71,9 +72,7 @@ export const OhFollowUpEventScreen: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<OhFollowUpEventCategory>(
     'contact_attempt_recorded'
   );
-  const [eventDate, setEventDate] = useState<string>(
-    new Date().toISOString().slice(0, 10)
-  );
+  const [eventDate, setEventDate] = useState<string>(formatLocalIsoDate());
   const [dateError, setDateError] = useState<string | null>(null);
   const [adminNote, setAdminNote] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
@@ -89,9 +88,9 @@ export const OhFollowUpEventScreen: React.FC = () => {
   const handleSubmit = useCallback(async () => {
     if (!isAuthorized || submitting || submittingRef.current) return;
 
-    // Validate ISO date format YYYY-MM-DD
+    // Validate the date-only value without parsing it through a timezone.
     const trimmedDate = eventDate.trim();
-    if (!ISO_DATE_REGEX.test(trimmedDate)) {
+    if (!parseIsoDate(trimmedDate)) {
       setDateError(t('oh.event.dateInvalid'));
       return;
     }
@@ -114,12 +113,11 @@ export const OhFollowUpEventScreen: React.FC = () => {
         entityId: eventId,
         description: `Follow-up event '${selectedCategory}' recorded on coordination ${coordinationId}`,
       });
-      Alert.alert('', t('oh.create.success'), [
-        {
-          text: t('app.ok'),
-          onPress: () => navigation.goBack(),
-        },
-      ]);
+      aesToast.show({
+        variant: 'success',
+        title: t('toast.followUpSaved'),
+      });
+      navigation.goBack();
     } catch (err: any) {
       Alert.alert(t('error.generic'), err?.message || t('error.saveFailed'));
     } finally {
@@ -186,18 +184,14 @@ export const OhFollowUpEventScreen: React.FC = () => {
         {/* Date Input Section */}
         <View style={styles.fieldSection}>
           <AppText style={styles.sectionLabel}>{t('oh.event.date')}</AppText>
-          <AppTextInput
-            style={[
-              styles.textInput,
-              dateError ? styles.textInputError : null,
-            ]}
+          <AesDatePicker
             value={eventDate}
-            onChangeText={handleDateChange}
+            onChange={handleDateChange}
+            label={t('oh.event.date')}
             placeholder={t('oh.event.datePlaceholder')}
-            placeholderTextColor={aesColors.textPlaceholder}
-            maxLength={10}
-            accessibilityLabel={t('oh.event.date')}
-            testID="oh-event-date-input"
+            invalid={Boolean(dateError)}
+            testID="oh-event-date-picker"
+            inputTestID="oh-event-date-input"
           />
           {dateError ? (
             <AppText style={styles.errorCaption} testID="oh-event-date-error">

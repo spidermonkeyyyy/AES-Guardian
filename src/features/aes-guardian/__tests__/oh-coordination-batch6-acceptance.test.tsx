@@ -523,10 +523,8 @@ describe('Phase 2E.1.6.1: Batch 6 OH Coordination Acceptance Tests', () => {
         await confirmButton.onPress!();
       });
 
-      // Success alert shown with OK callback
-      expect(alertSpy).toHaveBeenCalledWith('', 'Enregistrement de coordination créé.', expect.any(Array));
-      const okButton = alertSpy.mock.calls[1][2]![0];
-      okButton.onPress!();
+      // Success is now a non-blocking toast; keep the workflow navigation unchanged
+      expect(alertSpy).not.toHaveBeenCalledWith('', 'Enregistrement de coordination créé.', expect.any(Array));
       expect(mockGoBack).toHaveBeenCalled();
     });
 
@@ -659,9 +657,8 @@ describe('Phase 2E.1.6.1: Batch 6 OH Coordination Acceptance Tests', () => {
         })
       );
 
-      expect(alertSpy).toHaveBeenCalledWith('', 'Enregistrement de coordination créé.', expect.any(Array));
-      const okButton = alertSpy.mock.calls[0][2]![0];
-      okButton.onPress!();
+      // Success is now a non-blocking toast; navigation remains immediate
+      expect(alertSpy).not.toHaveBeenCalledWith('', 'Enregistrement de coordination créé.', expect.any(Array));
       expect(mockGoBack).toHaveBeenCalled();
     });
 
@@ -701,9 +698,43 @@ describe('Phase 2E.1.6.1: Batch 6 OH Coordination Acceptance Tests', () => {
 
       expect(component.getByTestId('oh-event-date-error')).toBeTruthy();
       expect(
-        component.getByText('Format de date invalide. Veuillez utiliser le format AAAA-MM-JJ.')
+        component.getByText('Date invalide. Veuillez saisir une date réelle au format AAAA-MM-JJ.')
       ).toBeTruthy();
       expect(spy).not.toHaveBeenCalled();
+
+      fireEvent.changeText(component.getByTestId('oh-event-date-input'), '2024-02-31');
+      fireEvent.press(component.getByTestId('oh-event-submit-button'));
+      expect(component.getByTestId('oh-event-date-error')).toBeTruthy();
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('saves a calendar-confirmed date unchanged as YYYY-MM-DD', async () => {
+      await seedDeclaration(1551, exposedUserId, 'AES-EVENT-DATE');
+      const coordId = await seedCoordinationWithStatus(1551, 'acknowledged');
+      mockRouteParams = { coordinationId: coordId };
+
+      const spy = jest.spyOn(db, 'createOhFollowUpEvent');
+      const component = render(<OhFollowUpEventScreen />);
+      fireEvent.changeText(component.getByTestId('oh-event-date-input'), '2024-02-28');
+      fireEvent.press(component.getByTestId('oh-event-date-picker-open'));
+      fireEvent.press(component.getByTestId('oh-event-date-picker-calendar-day-2024-02-29'));
+
+      expect(component.getByTestId('oh-event-date-input').props.value).toBe('2024-02-28');
+      fireEvent.press(component.getByTestId('oh-event-date-picker-confirm'));
+      expect(component.getByTestId('oh-event-date-input').props.value).toBe('2024-02-29');
+
+      await act(async () => {
+        fireEvent.press(component.getByTestId('oh-event-submit-button'));
+      });
+
+      await waitFor(() => {
+        expect(spy).toHaveBeenCalledWith(
+          expect.objectContaining({
+            coordination_id: coordId,
+            event_date: '2024-02-29',
+          }),
+        );
+      });
     });
 
     it('23. Duplicate submission is prevented via synchronous guard', async () => {
@@ -867,10 +898,8 @@ describe('Phase 2E.1.6.1: Batch 6 OH Coordination Acceptance Tests', () => {
         })
       );
 
-      // Verify alert was called and pressing OK triggers back navigation
-      expect(alertSpy).toHaveBeenCalled();
-      const alertButtons = alertSpy.mock.calls[0][2];
-      alertButtons?.[0]?.onPress?.();
+      // Success is a non-blocking toast and the screen returns through existing navigation
+      expect(alertSpy).not.toHaveBeenCalledWith('', 'Enregistrement de coordination créé.', expect.any(Array));
       expect(mockGoBack).toHaveBeenCalled();
     });
 
