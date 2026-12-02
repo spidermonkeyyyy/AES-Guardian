@@ -7,7 +7,7 @@
  */
 
 import AppText from '../../../components/AppText';
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   TouchableOpacity,
   View,
@@ -15,18 +15,23 @@ import {
   StyleProp,
   ViewStyle,
 } from 'react-native';
-import { AppIcon } from '../../../components/AppIcon';
+import Animated from 'react-native-reanimated';
+import { AnimatedAppIcon } from '../../../components/AnimatedAppIcon';
+import { useTriggerOnRisingEdge } from '../../../hooks/useTriggerOnRisingEdge';
+import { usePressFeedback } from '../../../hooks/usePressFeedback';
 import {
-  aesColors,
   aesTypography,
   aesSpacing,
   aesRadii,
   aesShadows,
 } from '../../../theme/tokens';
+import { useAesThemePalette, type AesThemePalette } from '../../../theme/useAesThemePalette';
 import {
   getLayoutTextAlign,
   useLayoutDirection,
 } from '../../../localization';
+
+const AnimatedTouchableOpacity = Animated.createAnimatedComponent(TouchableOpacity);
 
 export type AesOptionCardVariant = 'radio' | 'checkbox';
 
@@ -55,22 +60,34 @@ export const AesOptionCard: React.FC<AesOptionCardProps> = ({
   testID,
   accessibilityLabel,
 }) => {
+  const aesThemeColors = useAesThemePalette();
+  const styles = createStyles(aesThemeColors);
+  const pressFeedback = usePressFeedback(disabled);
+  const [checkTrigger, setCheckTrigger] = useState(0);
+  const triggerCheck = useCallback(() => {
+    setCheckTrigger((current) => current + 1);
+  }, []);
+  useTriggerOnRisingEdge(variant === 'checkbox' && selected, triggerCheck);
+
   const layoutDirection = useLayoutDirection();
   const rtl = layoutDirection === 'rtl';
   const textAlign = getLayoutTextAlign(layoutDirection);
 
   return (
-    <TouchableOpacity
+    <AnimatedTouchableOpacity
       style={[
         styles.container,
         rtl && styles.containerRtl,
         selected ? styles.selectedContainer : styles.unselectedContainer,
         disabled && styles.disabledContainer,
         style,
+        pressFeedback.animatedStyle,
       ]}
       onPress={onPress}
+      onPressIn={pressFeedback.onPressIn}
+      onPressOut={pressFeedback.onPressOut}
       disabled={disabled}
-      activeOpacity={0.85}
+      activeOpacity={1}
       testID={testID}
       accessibilityRole={variant === 'checkbox' ? 'checkbox' : 'radio'}
       accessibilityLabel={accessibilityLabel ?? `${title} - ${subtitle ?? ''}`}
@@ -93,9 +110,16 @@ export const AesOptionCard: React.FC<AesOptionCardProps> = ({
               selected ? styles.checkboxSelected : styles.checkboxUnselected,
             ]}
           >
-            {selected && (
-              <AppIcon name="check" size={14} color={aesColors.textInverse} />
-            )}
+            <AnimatedAppIcon
+              name="check"
+              size={14}
+              color={aesThemeColors.textInverse}
+              animationName="check-draw"
+              active={selected}
+              trigger={checkTrigger}
+              style={{ opacity: selected ? 1 : 0 }}
+              decorative
+            />
           </View>
         )}
       </View>
@@ -141,15 +165,15 @@ export const AesOptionCard: React.FC<AesOptionCardProps> = ({
           </AppText>
         ) : null}
       </View>
-    </TouchableOpacity>
+    </AnimatedTouchableOpacity>
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (aesThemeColors: AesThemePalette) => StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    backgroundColor: aesColors.surface,
+    backgroundColor: aesThemeColors.surface,
     borderRadius: aesRadii.card,
     borderWidth: 1.5,
     padding: aesSpacing.cardPadding,
@@ -160,11 +184,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row-reverse',
   },
   unselectedContainer: {
-    borderColor: aesColors.borderSubdued,
+    borderColor: aesThemeColors.borderSubdued,
   },
   selectedContainer: {
-    borderColor: aesColors.accentGreen,
-    backgroundColor: '#FAFDF9',
+    borderColor: aesThemeColors.accentGreen,
+    backgroundColor: aesThemeColors.surface,
   },
   disabledContainer: {
     opacity: 0.5,
@@ -189,32 +213,32 @@ const styles = StyleSheet.create({
     borderRadius: aesRadii.chip,
   },
   badgeUnselected: {
-    backgroundColor: aesColors.surfaceSubdued,
+    backgroundColor: aesThemeColors.surfaceSubdued,
   },
   badgeSelected: {
-    backgroundColor: aesColors.accentGreenMuted,
+    backgroundColor: aesThemeColors.accentGreenMuted,
   },
   badgeText: {
     ...aesTypography.code,
     fontSize: 11,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
     fontWeight: '600',
   },
   badgeTextSelected: {
-    color: aesColors.accentGreen,
+    color: aesThemeColors.accentGreen,
   },
   title: {
     ...aesTypography.heading2,
     fontSize: 16,
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
   },
   titleSelected: {
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
     fontWeight: '700',
   },
   subtitle: {
     ...aesTypography.bodySmall,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
     lineHeight: 18,
   },
   // Radio visual indicators
@@ -227,16 +251,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   radioOuterUnselected: {
-    borderColor: aesColors.borderStrong,
+    borderColor: aesThemeColors.borderStrong,
   },
   radioOuterSelected: {
-    borderColor: aesColors.accentGreen,
+    borderColor: aesThemeColors.accentGreen,
   },
   radioInner: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: aesColors.accentGreen,
+    backgroundColor: aesThemeColors.accentGreen,
   },
   // Checkbox visual indicators
   checkboxBox: {
@@ -248,11 +272,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkboxUnselected: {
-    borderColor: aesColors.borderStrong,
-    backgroundColor: aesColors.surface,
+    borderColor: aesThemeColors.borderStrong,
+    backgroundColor: aesThemeColors.surface,
   },
   checkboxSelected: {
-    borderColor: aesColors.accentGreen,
-    backgroundColor: aesColors.accentGreen,
+    borderColor: aesThemeColors.accentGreen,
+    backgroundColor: aesThemeColors.accentGreen,
   },
 });

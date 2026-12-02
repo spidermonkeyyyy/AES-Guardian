@@ -28,13 +28,7 @@ import {
 } from 'react-native';
 import { useNavigation, useIsFocused } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import {
-  aesColors,
-  aesTypography,
-  aesSpacing,
-  aesRadii,
-  aesShadows,
-} from '../../../theme/tokens';
+import { aesTypography, aesSpacing, aesRadii, aesShadows } from '../../../theme/tokens';
 import {
   AesScreenContainer,
   AesScreenHeader,
@@ -52,9 +46,12 @@ import { t } from '../../../localization';
 
 import AppText from '../../../components/AppText';
 import { AppIconLabel } from '../../../components/AppIcon';
+import { useAesThemePalette, type AesThemePalette } from '../../../theme/useAesThemePalette';
 export type OhQueueTab = 'pending_acknowledgement' | 'acknowledged' | 'completed';
 
 export const OhCoordinationQueueScreen: React.FC = () => {
+  const aesThemeColors = useAesThemePalette();
+  const styles = createStyles(aesThemeColors);
   const navigation = useNavigation<NativeStackNavigationProp<any>>();
   const isFocused = useIsFocused();
 
@@ -297,7 +294,7 @@ export const OhCoordinationQueueScreen: React.FC = () => {
       {/* Main Content Area */}
       {loading ? (
         <View style={styles.centerContainer} testID="oh-queue-loading">
-          <ActivityIndicator size="large" color={aesColors.accentGreen} />
+          <ActivityIndicator size="large" color={aesThemeColors.accentGreen} />
         </View>
       ) : error ? (
         <View style={styles.centerContainer} testID="oh-queue-error">
@@ -326,8 +323,8 @@ export const OhCoordinationQueueScreen: React.FC = () => {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor={aesColors.accentGreen}
-              colors={[aesColors.accentGreen]}
+              tintColor={aesThemeColors.accentGreen}
+              colors={[aesThemeColors.accentGreen]}
             />
           }
           ListEmptyComponent={
@@ -343,7 +340,7 @@ export const OhCoordinationQueueScreen: React.FC = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (aesThemeColors: AesThemePalette) => StyleSheet.create({
   centerContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -353,20 +350,20 @@ const styles = StyleSheet.create({
   sessionBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: aesColors.accentGreenMuted,
+    backgroundColor: aesThemeColors.accentGreenMuted,
     marginHorizontal: aesSpacing.lg,
     marginBottom: aesSpacing.sm,
     paddingHorizontal: aesSpacing.md,
     paddingVertical: aesSpacing.sm,
     borderRadius: aesRadii.card,
     borderWidth: 1,
-    borderColor: aesColors.status.ohCoordination.completed.border,
+    borderColor: aesThemeColors.status.ohCoordination.completed.border,
   },
   sessionDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: aesColors.accentGreen,
+    backgroundColor: aesThemeColors.accentGreen,
     marginRight: aesSpacing.sm,
   },
   sessionTextContainer: {
@@ -375,13 +372,13 @@ const styles = StyleSheet.create({
   sessionTitle: {
     fontSize: aesTypography.labelSmall.fontSize,
     fontWeight: '700',
-    color: aesColors.accentGreen,
+    color: aesThemeColors.accentGreen,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
   sessionSubtitle: {
     fontSize: aesTypography.bodySmall.fontSize,
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
     fontWeight: '500',
   },
   tabBarContainer: {
@@ -403,22 +400,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   tabPillActive: {
-    backgroundColor: aesColors.primaryAction,
-    borderColor: aesColors.primaryAction,
+    backgroundColor: aesThemeColors.primaryAction,
+    borderColor: aesThemeColors.primaryAction,
   },
   tabPillInactive: {
-    backgroundColor: aesColors.surface,
-    borderColor: aesColors.borderMedium,
+    backgroundColor: aesThemeColors.surface,
+    borderColor: aesThemeColors.borderMedium,
   },
   tabPillText: {
     fontSize: aesTypography.label.fontSize,
   },
   tabPillTextActive: {
-    color: aesColors.textInverse,
+    color: aesThemeColors.textInverse,
     fontWeight: '700',
   },
   tabPillTextInactive: {
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
     fontWeight: '500',
   },
   listContent: {
@@ -432,10 +429,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: aesSpacing.lg,
   },
   card: {
-    backgroundColor: aesColors.surface,
+    backgroundColor: aesThemeColors.surface,
     borderRadius: aesRadii.card,
     borderWidth: 1,
-    borderColor: aesColors.borderSubdued,
+    borderColor: aesThemeColors.borderSubdued,
     padding: aesSpacing.md,
     marginBottom: aesSpacing.md,
     ...aesShadows.card,
@@ -447,12 +444,12 @@ const styles = StyleSheet.create({
     marginBottom: aesSpacing.sm,
     paddingBottom: aesSpacing.xs,
     borderBottomWidth: 1,
-    borderBottomColor: aesColors.borderSubdued,
+    borderBottomColor: aesThemeColors.borderSubdued,
   },
   refNumber: {
     fontSize: aesTypography.subheading.fontSize,
     fontWeight: '700',
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
     flex: 1,
     marginRight: aesSpacing.sm,
   },
@@ -467,12 +464,12 @@ const styles = StyleSheet.create({
   },
   metaLabel: {
     fontSize: aesTypography.bodySmall.fontSize,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
   },
   metaValue: {
     fontSize: aesTypography.bodySmall.fontSize,
     fontWeight: '600',
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
   },
   cardFooter: {
     flexDirection: 'row',
@@ -480,12 +477,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: aesSpacing.xs,
     borderTopWidth: 1,
-    borderTopColor: aesColors.borderSubdued,
+    borderTopColor: aesThemeColors.borderSubdued,
   },
   openDetailText: {
     fontSize: aesTypography.label.fontSize,
     fontWeight: '700',
-    color: aesColors.accentGreen,
+    color: aesThemeColors.accentGreen,
   },
   emptyContainer: {
     alignItems: 'center',
@@ -494,43 +491,43 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: aesTypography.subheading.fontSize,
     fontWeight: '700',
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
     textAlign: 'center',
     marginBottom: aesSpacing.xs,
   },
   emptySubtitle: {
     fontSize: aesTypography.body.fontSize,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
     textAlign: 'center',
     maxWidth: 280,
   },
   unauthorizedCard: {
-    backgroundColor: aesColors.surface,
+    backgroundColor: aesThemeColors.surface,
     padding: aesSpacing.lg,
     borderRadius: aesRadii.card,
     borderWidth: 1,
-    borderColor: aesColors.banners.error.border,
+    borderColor: aesThemeColors.banners.error.border,
     width: '100%',
     maxWidth: 360,
   },
   unauthorizedTitle: {
     fontSize: aesTypography.subheading.fontSize,
     fontWeight: '700',
-    color: aesColors.banners.error.text,
+    color: aesThemeColors.banners.error.text,
     marginBottom: aesSpacing.xs,
     textAlign: 'center',
   },
   unauthorizedText: {
     fontSize: aesTypography.body.fontSize,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
     textAlign: 'center',
   },
   errorCard: {
-    backgroundColor: aesColors.surface,
+    backgroundColor: aesThemeColors.surface,
     padding: aesSpacing.lg,
     borderRadius: aesRadii.card,
     borderWidth: 1,
-    borderColor: aesColors.banners.error.border,
+    borderColor: aesThemeColors.banners.error.border,
     alignItems: 'center',
     width: '100%',
     maxWidth: 360,
@@ -538,12 +535,12 @@ const styles = StyleSheet.create({
   errorTitle: {
     fontSize: aesTypography.subheading.fontSize,
     fontWeight: '700',
-    color: aesColors.banners.error.text,
+    color: aesThemeColors.banners.error.text,
     marginBottom: aesSpacing.xs,
   },
   errorText: {
     fontSize: aesTypography.body.fontSize,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
     textAlign: 'center',
     marginBottom: aesSpacing.md,
   },

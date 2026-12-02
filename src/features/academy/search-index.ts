@@ -1,0 +1,183 @@
+import type { TranslationKey } from '../../localization';
+import { t } from '../../localization';
+import type { AcademyContentPack, AcademyLocale, SourceEvidenceClassification } from './types';
+import { localizedAcademyText } from './usePublishedAcademy';
+import {
+  buildAcademyMissions,
+  getAcademyMissionCopyKeys,
+  type AcademyMission,
+} from './missions';
+import { normalizeAcademySearchText } from './search-utils';
+
+export type AcademySearchResultType = 'module' | 'lesson' | 'glossary' | 'reference' | 'mission';
+
+type AcademySearchTarget =
+  | { kind: 'module'; moduleId: string }
+  | { kind: 'lesson'; moduleId: string; lessonId: string }
+  | { kind: 'glossary'; termId: string }
+  | { kind: 'reference'; moduleId: string; lessonId: string }
+  | { kind: 'mission'; mission: AcademyMission };
+
+export interface AcademySearchResult {
+  stableId: string;
+  type: AcademySearchResultType;
+  title: string;
+  description: string;
+  searchFields: string[];
+  normalizedSearchFields: string[];
+  target: AcademySearchTarget;
+}
+
+type AcademySearchEntry = Omit<AcademySearchResult, 'normalizedSearchFields'>;
+
+export function getAcademySearchTypeKey(type: AcademySearchResultType): TranslationKey {
+  switch (type) {
+    case 'module': return 'academy.search.type.module';
+    case 'lesson': return 'academy.search.type.lesson';
+    case 'glossary': return 'academy.search.type.glossary';
+    case 'reference': return 'academy.search.type.reference';
+    case 'mission': return 'academy.search.type.mission';
+  }
+}
+
+export function buildAcademySearchIndex(
+  pack: AcademyContentPack,
+  locale: AcademyLocale,
+): AcademySearchResult[] {
+  const index = new Map<string, AcademySearchResult>();
+  const modules = pack.modules.filter((module) =>
+    module.status === 'published' &&
+    localizedAcademyText(module.title, locale) &&
+    localizedAcademyText(module.description, locale));
+  const publishedModuleIds = new Set(modules.map(({ id }) => id));
+  const lessons = pack.lessons.filter((lesson) =>
+    lesson.status === 'published' &&
+    publishedModuleIds.has(lesson.moduleId) &&
+    localizedAcademyText(lesson.title, locale));
+
+  const add = (result: AcademySearchEntry) => {
+    if (!index.has(result.stableId)) {
+      index.set(result.stableId, {
+        ...result,
+        normalizedSearchFields: result.searchFields.map(normalizeAcademySearchText),
+      });
+    }
+  };
+
+  for (const module of modules) {
+    const title = localizedAcademyText(module.title, locale);
+    const description = localizedAcademyText(module.description, locale);
+    if (!title || !description) continue;
+    add({
+      stableId: `module:${module.id}`,
+      type: 'module',
+      title,
+      description,
+      searchFields: [title, description],
+      target: { kind: 'module', moduleId: module.id },
+    });
+  }
+
+  for (const lesson of lessons) {
+    const module = modules.find((item) => item.id === lesson.moduleId);
+    const title = localizedAcademyText(lesson.title, locale);
+    const summarySection = lesson.sections.find((section) =>
+      section.status === 'published' &&
+      section.type === 'summary' &&
+      localizedAcademyText(section.body, locale));
+    const summary = summarySection && 'body' in summarySection
+      ? localizedAcademyText(summarySection.body, locale)
+      : undefined;
+    const parentTitle = module ? localizedAcademyText(module.title, locale) : undefined;
+    if (!title) continue;
+    add({
+      stableId: `lesson:${lesson.id}`,
+      type: 'lesson',
+      title,
+      description: summary ?? parentTitle ?? title,
+      searchFields: summary ? [title, summary] : [title],
+      target: { kind: 'lesson', moduleId: lesson.moduleId, lessonId: lesson.id },
+    });
+
+    for (const section of lesson.sections) {
+      if (section.status !== 'published' || section.type !== 'reference_card') continue;
+      for (const sourceId of section.sourceReferenceIds) {
+        const source = pack.sourceReferences?.find((item) => item.id === sourceId);
+        if (!source) continue;
+        const sourceDescription = source.relevantContext ??
+          source.authorityOrAuthor ??
+          t(sourceClassificationKey(source.evidenceClassification), locale);
+        add({
+          stableId: `reference:${source.id}`,
+          type: 'reference',
+          title: source.title,
+          description: sourceDescription,
+          searchFields: [source.title, sourceDescription, source.authorityOrAuthor ?? ''],
+          target: { kind: 'reference', moduleId: lesson.moduleId, lessonId: lesson.id },
+        });
+      }
+    }
+  }
+
+  for (const term of pack.glossaryTerms ?? []) {
+    const title = localizedAcademyText(term.term, locale);
+    const definition = localizedAcademyText(term.definition, locale);
+    if (term.status !== 'published' || !title || !definition) continue;
+    const aliases = term.aliases?.[locale] ?? [];
+    add({
+      stableId: `glossary:${term.id}`,
+      type: 'glossary',
+      title,
+      description: definition,
+      searchFields: [title, definition, ...aliases],
+      target: { kind: 'glossary', termId: term.id },
+    });
+  }
+
+  for (const mission of buildAcademyMissions(pack, locale)) {
+    const copy = getAcademyMissionCopyKeys(mission.kind);
+    const title = t(copy.title, locale).replace('{resource}', mission.resourceTitle);
+    const description = t(copy.purpose, locale);
+    add({
+      stableId: `mission:${mission.id}`,
+      type: 'mission',
+      title,
+      description,
+      searchFields: [title, description],
+      target: { kind: 'mission', mission },
+    });
+  }
+
+  const typeOrder: Record<AcademySearchResultType, number> = {
+    module: 0,
+    lesson: 1,
+    glossary: 2,
+    reference: 3,
+    mission: 4,
+  };
+  return [...index.values()].sort((left, right) =>
+    typeOrder[left.type] - typeOrder[right.type] ||
+    left.title.localeCompare(right.title, locale) ||
+    left.stableId.localeCompare(right.stableId));
+}
+
+export function searchAcademyIndex(
+  index: AcademySearchResult[],
+  query: string,
+): AcademySearchResult[] {
+  const normalizedQuery = normalizeAcademySearchText(query);
+  if (!normalizedQuery) return [];
+  return index.filter((result) =>
+    result.normalizedSearchFields.some((value) => value.includes(normalizedQuery)));
+}
+
+function sourceClassificationKey(type: SourceEvidenceClassification): TranslationKey {
+  switch (type) {
+    case 'guideline': return 'academy.reference.type.guideline';
+    case 'systematic_review': return 'academy.reference.type.systematicReview';
+    case 'primary_study': return 'academy.reference.type.primaryStudy';
+    case 'policy': return 'academy.reference.type.policy';
+    case 'technical': return 'academy.reference.type.technical';
+    case 'other': return 'academy.reference.type.other';
+  }
+}

@@ -131,7 +131,7 @@ export function getThemeColors(isDark: boolean) {
     info: isDark ? '#64B5F6' : '#0D47A1',
     infoForeground: '#FFFFFF',
     infoBackground: isDark ? '#102A38' : '#E3F2FD',
-    danger: t.destructive,
+    danger: isDark ? '#EF9A9A' : t.destructive,
     dangerForeground: t.destructiveForeground,
     dangerBackground: isDark ? '#3E1C1C' : '#FFEBEE',
 

@@ -12,6 +12,9 @@ import {
   canReview,
   canDeclare,
   canRespondToCorrection,
+  canAccessNurseWorkspace,
+  canAccessClinicianCare,
+  getProductRole,
   hasRole,
   UNAUTHENTICATED_CONTEXT,
   SYNTHETIC_DEMO_CONTEXT,
@@ -123,6 +126,50 @@ describe('Auth Boundaries (Phase 2C.3)', () => {
       expect(hasRole(SYNTHETIC_ADMIN_REVIEWER_CONTEXT, ['admin_reviewer'])).toBe(true);
       expect(hasRole(SYNTHETIC_ADMIN_REVIEWER_CONTEXT, ['exposed_professional'])).toBe(false);
       expect(hasRole(UNAUTHENTICATED_CONTEXT, ['unauthenticated'])).toBe(false); // not authenticated
+    });
+
+    describe('nurse-first operational role aliases', () => {
+      it('maps exposed_professional to the nurse product role without changing the SQLite role', () => {
+        expect(getProductRole(SYNTHETIC_DEMO_CONTEXT)).toBe('nurse');
+        expect(canAccessNurseWorkspace(SYNTHETIC_DEMO_CONTEXT)).toBe(true);
+        expect(canAccessClinicianCare(SYNTHETIC_DEMO_CONTEXT)).toBe(false);
+      });
+
+      it('maps occupational-health demonstration access to the restricted clinician role', () => {
+        expect(getProductRole({
+          isAuthenticated: true,
+          role: 'oh_professional',
+          displayName: 'Clinician',
+          userId: 3,
+        })).toBe('occupational_health_clinician');
+        expect(canAccessClinicianCare({
+          isAuthenticated: true,
+          role: 'oh_professional',
+          displayName: 'Clinician',
+          userId: 3,
+        })).toBe(true);
+        expect(canAccessNurseWorkspace({
+          isAuthenticated: true,
+          role: 'oh_professional',
+          displayName: 'Clinician',
+          userId: 3,
+        })).toBe(false);
+      });
+
+      it.each(['admin_reviewer', 'quality_staff', 'tech_admin'] as const)(
+        'denies %s from either operational product role',
+        (role) => {
+          const context: AuthContext = {
+            isAuthenticated: true,
+            role,
+            displayName: 'Legacy role',
+            userId: 99,
+          };
+          expect(getProductRole(context)).toBeNull();
+          expect(canAccessNurseWorkspace(context)).toBe(false);
+          expect(canAccessClinicianCare(context)).toBe(false);
+        },
+      );
     });
   });
 });

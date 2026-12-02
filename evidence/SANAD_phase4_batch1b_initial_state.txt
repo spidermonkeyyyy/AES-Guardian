@@ -1,0 +1,9 @@
+Branch: migration/aes-guardian HEAD: 490a302c3263c04d686ac85d0c96cc59220884ba Initial status count: 874 Display: Physical size: 1220x2712 Density: Physical density: 480
+global airplane_mode_on=0
+global wifi_on=1
+global mobile_data=1
+system font_scale=1.0
+secure ui_night_mode=1
+system system_locales=en-US
+secure accessibility_enabled=0
+secure enabled_accessibility_services=null

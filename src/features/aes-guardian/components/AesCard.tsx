@@ -12,8 +12,12 @@ import {
   StyleProp,
   ViewStyle,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { aesRadii, aesShadows, aesSpacing } from '../../../theme/tokens';
 import { useTheme } from '../../../theme/ThemeContext';
+import { usePressFeedback } from '../../../hooks/usePressFeedback';
+
+const AnimatedTouchableOpacity = Animated.createAnimatedComponent(TouchableOpacity);
 
 export interface AesCardProps {
   children: React.ReactNode;
@@ -41,6 +45,7 @@ export const AesCard: React.FC<AesCardProps> = ({
   accessibilityLabel,
 }) => {
   const { colors } = useTheme();
+  const pressFeedback = usePressFeedback(disabled || !onPress);
   const cardStyles = [
     styles.card,
     { backgroundColor: colors.card, borderColor: colors.border },
@@ -52,18 +57,20 @@ export const AesCard: React.FC<AesCardProps> = ({
 
   if (onPress) {
     return (
-      <TouchableOpacity
-        style={cardStyles}
+      <AnimatedTouchableOpacity
+        style={[...cardStyles, pressFeedback.animatedStyle]}
         onPress={onPress}
+        onPressIn={pressFeedback.onPressIn}
+        onPressOut={pressFeedback.onPressOut}
         disabled={disabled}
-        activeOpacity={0.85}
+        activeOpacity={1}
         testID={testID}
         accessibilityRole={accessibilityRole ?? 'button'}
         accessibilityLabel={accessibilityLabel}
         accessibilityState={{ disabled, selected }}
       >
         {children}
-      </TouchableOpacity>
+      </AnimatedTouchableOpacity>
     );
   }
 

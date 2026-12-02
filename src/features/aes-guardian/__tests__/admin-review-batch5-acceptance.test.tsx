@@ -28,7 +28,7 @@
  */
 
 import React from 'react';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import { AdminReviewQueueScreen } from '../screens/AdminReviewQueueScreen';
 import { AdminReviewActionScreen } from '../screens/AdminReviewActionScreen';
@@ -40,6 +40,7 @@ import {
   useDemoRoleStore,
 } from '../../../core';
 import { ThemeProvider } from '../../../theme/ThemeContext';
+import { setLocale } from '../../../localization';
 
 const mockNavigate = jest.fn();
 const mockReplace = jest.fn();
@@ -77,6 +78,17 @@ describe('Phase 2E.1.5.1: Batch 5 Administrative Review Acceptance Tests', () =>
   });
 
   describe('1. AdminReviewQueueScreen Invariants', () => {
+    it('provides review filter controls with 48 dp minimum touch targets', () => {
+      setLocale('fr');
+      const { getByRole } = render(
+        <ThemeProvider>
+          <AdminReviewQueueScreen />
+        </ThemeProvider>,
+      );
+      expect(StyleSheet.flatten(getByRole('button', { name: 'Toutes' }).props.style).minHeight)
+        .toBe(48);
+    });
+
     it('blocks non-admin_reviewer roles (exposed_professional, oh_professional, auditor, admin)', async () => {
       const unauthorizedRoles = [
         'exposed_professional',
@@ -102,14 +114,17 @@ describe('Phase 2E.1.5.1: Batch 5 Administrative Review Acceptance Tests', () =>
 
     it('enforces privacy: does not render declared_by_user_id or overdue/elapsed badges', async () => {
       const db = getDatabase();
-      const declId = await db.createDraft({
-        declared_by_user_id: 1,
-        incident_date: '2024-05-10',
-        incident_type: 'percutaneous_exposure',
-        department_code: 'CARDIO-02',
-        circumstances: 'Blessure par aiguille en salle de cathétérisme',
-      });
-      await db.submitDeclaration(declId);
+      const declId = await db.createDraft(
+        {
+          declared_by_user_id: 1,
+          incident_date: '2024-05-10',
+          incident_type: 'percutaneous_exposure',
+          department_code: 'CARDIO-02',
+          circumstances: 'Blessure par aiguille en salle de cathétérisme',
+        },
+        1,
+      );
+      await db.submitDeclaration(declId, 1);
 
       const component = render(
         <ThemeProvider>
@@ -133,22 +148,28 @@ describe('Phase 2E.1.5.1: Batch 5 Administrative Review Acceptance Tests', () =>
       const db = getDatabase();
 
       // Item 1: submitted
-      const id1 = await db.createDraft({
-        declared_by_user_id: 1,
-        incident_date: '2024-05-11',
-        incident_type: 'percutaneous_exposure',
-        department_code: 'DEP-1',
-      });
-      await db.submitDeclaration(id1);
+      const id1 = await db.createDraft(
+        {
+          declared_by_user_id: 1,
+          incident_date: '2024-05-11',
+          incident_type: 'percutaneous_exposure',
+          department_code: 'DEP-1',
+        },
+        1,
+      );
+      await db.submitDeclaration(id1, 1);
 
       // Item 2: under_review (via review)
-      const id2 = await db.createDraft({
-        declared_by_user_id: 1,
-        incident_date: '2024-05-12',
-        incident_type: 'percutaneous_exposure',
-        department_code: 'DEP-2',
-      });
-      await db.submitDeclaration(id2);
+      const id2 = await db.createDraft(
+        {
+          declared_by_user_id: 1,
+          incident_date: '2024-05-12',
+          incident_type: 'percutaneous_exposure',
+          department_code: 'DEP-2',
+        },
+        1,
+      );
+      await db.submitDeclaration(id2, 1);
       await db.createAdministrativeReview({
         declaration_id: id2,
         reviewer_user_id: 2,
@@ -156,13 +177,16 @@ describe('Phase 2E.1.5.1: Batch 5 Administrative Review Acceptance Tests', () =>
       });
 
       // Item 3: correction_requested
-      const id3 = await db.createDraft({
-        declared_by_user_id: 1,
-        incident_date: '2024-05-13',
-        incident_type: 'percutaneous_exposure',
-        department_code: 'DEP-3',
-      });
-      await db.submitDeclaration(id3);
+      const id3 = await db.createDraft(
+        {
+          declared_by_user_id: 1,
+          incident_date: '2024-05-13',
+          incident_type: 'percutaneous_exposure',
+          department_code: 'DEP-3',
+        },
+        1,
+      );
+      await db.submitDeclaration(id3, 1);
       const rev3 = await db.createAdministrativeReview({
         declaration_id: id3,
         reviewer_user_id: 2,
@@ -171,13 +195,16 @@ describe('Phase 2E.1.5.1: Batch 5 Administrative Review Acceptance Tests', () =>
       });
 
       // Item 4: resubmitted
-      const id4 = await db.createDraft({
-        declared_by_user_id: 1,
-        incident_date: '2024-05-14',
-        incident_type: 'percutaneous_exposure',
-        department_code: 'DEP-4',
-      });
-      await db.submitDeclaration(id4);
+      const id4 = await db.createDraft(
+        {
+          declared_by_user_id: 1,
+          incident_date: '2024-05-14',
+          incident_type: 'percutaneous_exposure',
+          department_code: 'DEP-4',
+        },
+        1,
+      );
+      await db.submitDeclaration(id4, 1);
       const rev4 = await db.createAdministrativeReview({
         declaration_id: id4,
         reviewer_user_id: 2,
@@ -250,15 +277,18 @@ describe('Phase 2E.1.5.1: Batch 5 Administrative Review Acceptance Tests', () =>
 
     beforeEach(async () => {
       const db = getDatabase();
-      declId = await db.createDraft({
-        declared_by_user_id: 1,
-        incident_date: '2024-05-18',
-        incident_type: 'percutaneous_exposure',
-        department_code: 'URG-TEST',
-        circumstances: 'Exposition percutanée avec bistouri',
-        exposure_description: 'Coupure superficielle pouce gauche',
-      });
-      await db.submitDeclaration(declId);
+      declId = await db.createDraft(
+        {
+          declared_by_user_id: 1,
+          incident_date: '2024-05-18',
+          incident_type: 'percutaneous_exposure',
+          department_code: 'URG-TEST',
+          circumstances: 'Exposition percutanée avec bistouri',
+          exposure_description: 'Coupure superficielle pouce gauche',
+        },
+        1,
+      );
+      await db.submitDeclaration(declId, 1);
       mockRouteParams = { declarationId: declId };
     });
 
@@ -286,6 +316,27 @@ describe('Phase 2E.1.5.1: Batch 5 Administrative Review Acceptance Tests', () =>
       expect(radioOptions[0].props.accessibilityState).toEqual({ checked: false });
       expect(radioOptions[1].props.accessibilityState).toEqual({ checked: true });
       expect(radioOptions[2].props.accessibilityState).toEqual({ checked: false });
+    });
+
+    it('provides an authorized admin route to create OH coordination', async () => {
+      const component = render(
+        <ThemeProvider>
+          <AdminReviewActionScreen />
+        </ThemeProvider>,
+      );
+
+      await waitFor(() => {
+        expect(
+          component.getByTestId('admin-review-create-coordination-button'),
+        ).toBeTruthy();
+      });
+
+      fireEvent.press(
+        component.getByTestId('admin-review-create-coordination-button'),
+      );
+      expect(mockNavigate).toHaveBeenCalledWith('createCoordination', {
+        declarationId: declId,
+      });
     });
 
     it('verifies state machine: positive review transitions to under_review, not a fake status', async () => {
@@ -420,13 +471,16 @@ describe('Phase 2E.1.5.1: Batch 5 Administrative Review Acceptance Tests', () =>
 
     beforeEach(async () => {
       const db = getDatabase();
-      declId = await db.createDraft({
-        declared_by_user_id: 1, // Declarant is user 1 (prof.demo.expose)
-        incident_date: '2024-05-20',
-        incident_type: 'percutaneous_exposure',
-        circumstances: 'Prélèvement sanguin en pédiatrie',
-      });
-      await db.submitDeclaration(declId);
+      declId = await db.createDraft(
+        {
+          declared_by_user_id: 1, // Declarant is user 1 (prof.demo.expose)
+          incident_date: '2024-05-20',
+          incident_type: 'percutaneous_exposure',
+          circumstances: 'Prélèvement sanguin en pédiatrie',
+        },
+        1,
+      );
+      await db.submitDeclaration(declId, 1);
 
       const revRes = await db.createAdministrativeReview({
         declaration_id: declId,

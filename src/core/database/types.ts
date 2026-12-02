@@ -217,6 +217,137 @@ export interface AesDeclaration {
   notes: string | null;
 }
 
+export type NurseIncidentStatus = 'draft' | 'recorded';
+
+export interface NurseFirstAidStepRecord {
+  step: 'wash' | 'rinse' | 'antiseptic';
+  status: 'completed' | 'not_completed';
+  recordedAt: string;
+}
+
+export interface NurseIncident {
+  id: number;
+  owner_user_id: number;
+  is_synthetic: 0 | 1;
+  idempotency_key: string;
+  incident_date: string | null;
+  incident_time: string | null;
+  timezone_id: string;
+  timezone_offset_minutes: number;
+  exposure_type: 'percutaneous_exposure' | 'mucocutaneous_exposure' | 'other' | null;
+  anatomical_location: string | null;
+  device_or_mechanism: string | null;
+  nursing_activity: string | null;
+  circumstances: string | null;
+  source_context_status: string;
+  source_context_ref: string | null;
+  first_aid_steps_json: string;
+  status: NurseIncidentStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export type NurseIncidentDraft = Partial<
+  Pick<
+    NurseIncident,
+    | 'incident_date'
+    | 'incident_time'
+    | 'timezone_id'
+    | 'timezone_offset_minutes'
+    | 'exposure_type'
+    | 'anatomical_location'
+    | 'device_or_mechanism'
+    | 'nursing_activity'
+    | 'circumstances'
+    | 'source_context_status'
+    | 'source_context_ref'
+    | 'first_aid_steps_json'
+  >
+>;
+
+export type ConsultationOccurred = 'pending' | 'yes' | 'no';
+export type ConsultationProvenance = 'nurse' | 'clinician';
+export type J0SerologyStatus = 'pending' | 'completed' | 'not_applicable';
+export type CareMilestoneCode = 'J0' | 'J15' | 'M1_5' | 'M3';
+export type CareMilestoneStatus = 'planned' | 'completed' | 'not_applicable' | 'deferred';
+export type FollowUpReminderCategory = 'upcoming_soon' | 'due_today' | 'overdue' | 'planned';
+
+export interface FollowUpMilestone {
+  id: number;
+  care_plan_id: number;
+  milestone_code: CareMilestoneCode;
+  target_date: string | null;
+  status: CareMilestoneStatus;
+  completed_at: string | null;
+  updated_by_role: ConsultationProvenance | null;
+  updated_by_user_id: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface NurseCarePlanProjection {
+  id: number;
+  incident_id: number;
+  owner_user_id: number;
+  plan_version: string;
+  referent_type: 'occupational_health_physician' | 'designated_medical_referent';
+  orientation_status: 'pending' | 'provided';
+  consultation_occurred: ConsultationOccurred;
+  consultation_date: string | null;
+  consultation_provenance: ConsultationProvenance | null;
+  j0_serology_status: J0SerologyStatus;
+  j0_completed_at: string | null;
+  j0_provenance: ConsultationProvenance | null;
+  j15_indicated: 0 | 1;
+  j15_condition_note: string | null;
+  milestones: FollowUpMilestone[];
+}
+
+export interface ClinicianCarePlanProjection extends NurseCarePlanProjection {
+  assigned_clinician_user_id: number;
+  clinician_private_note: string | null;
+}
+
+export interface CarePlanDraft {
+  incident_id: number;
+  plan_version: string;
+  referent_type: 'occupational_health_physician' | 'designated_medical_referent';
+  orientation_status?: 'pending' | 'provided';
+  consultation_occurred?: ConsultationOccurred;
+  consultation_date?: string | null;
+  j0_serology_status?: J0SerologyStatus;
+  j0_completed_at?: string | null;
+  j15_indicated?: 0 | 1;
+  j15_condition_note?: string | null;
+  clinician_private_note?: string | null;
+  milestones: Array<{
+    milestone_code: CareMilestoneCode;
+    target_date: string | null;
+    status: CareMilestoneStatus;
+  }>;
+}
+
+export interface ClinicianUnassignedIncident {
+  id: number;
+  incident_date: string | null;
+  exposure_type: NurseIncident['exposure_type'];
+  is_synthetic: 0 | 1;
+}
+
+export interface FollowUpReminder {
+  id: number;
+  owner_user_id: number;
+  milestone_id: number;
+  category: Exclude<FollowUpReminderCategory, 'planned'>;
+  target_date: string;
+  title_key: string;
+  message_key: string;
+  is_read: 0 | 1;
+  created_at: string;
+  read_at: string | null;
+  idempotency_key: string;
+}
+
 /**
  * AES incident type classification.
  */

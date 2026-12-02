@@ -1,0 +1,16 @@
+Captured: 2026-11-25T20:46:37.6893414+01:00 TalkBack-related installed packages:
+package:com.android.systemui.accessibility.accessibilitymenu
+package:com.google.android.accessibility.switchaccess
+package:com.google.android.apps.accessibility.voiceaccess
+package:com.google.android.marvin.talkbackoverlay
+package:com.google.android.marvin.talkback
+package:com.google.android.tts
+package:com.android.systemui.accessibility.accessibilitymenu.auto_generated_rro_product__
+
+Enabled accessibility services:
+null
+Touch exploration:
+0
+Potential reduced-motion setting:
+null
+null

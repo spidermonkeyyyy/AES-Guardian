@@ -38,11 +38,14 @@ describe('DeclarationCoordinationStatusScreen', () => {
 
   it('shows only status and the clinical disclaimer for the exposed professional', async () => {
     const db = getDatabase();
-    const declarationId = await db.createDraft({
-      declared_by_user_id: 1,
-      incident_date: '2026-03-01',
-      incident_type: 'percutaneous_exposure',
-    });
+    const declarationId = await db.createDraft(
+      {
+        declared_by_user_id: 1,
+        incident_date: '2026-03-01',
+        incident_type: 'percutaneous_exposure',
+      },
+      1,
+    );
     const coordinationId = await db.createOhCoordination({
       declaration_id: declarationId,
       created_by_user_id: 2,

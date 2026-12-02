@@ -82,7 +82,7 @@ export const AppText = React.forwardRef<Text, AppTextProps>(({
     secondary: colors.mutedForeground,
     muted: colors.mutedForeground,
     inverse: colors.primaryForeground,
-    danger: colors.destructive,
+    danger: colors.danger,
   }[tone];
 
   return (

@@ -23,6 +23,8 @@ import type { AesGuardianRole } from '../database/types';
 export type { AesGuardianRole } from '../database/types';
 export { AES_GUARDIAN_ROLES } from '../database/types';
 
+export type ProductRole = 'nurse' | 'occupational_health_clinician';
+
 /**
  * Represents the authenticated identity context within the application.
  * NOT a security boundary — for coordination purposes only.
@@ -33,7 +35,7 @@ export interface AuthContext {
   /**
    * The current user's role.
    */
-  role: AesGuardianRole | 'unauthenticated';
+  role: AesGuardianRole | ProductRole | 'unauthenticated';
   /** Display name of the current user (synthetic in prototype). */
   displayName: string | null;
   /** Opaque user identifier (references demo_users.id). */
@@ -47,6 +49,24 @@ export const UNAUTHENTICATED_CONTEXT: AuthContext = {
   displayName: null,
   userId: null,
 };
+
+/** Maps legacy SQLite role values to the current product role vocabulary. */
+export function getProductRole(context: AuthContext): ProductRole | null {
+  if (!context.isAuthenticated) return null;
+  if (context.role === 'nurse' || context.role === 'exposed_professional') return 'nurse';
+  if (context.role === 'occupational_health_clinician' || context.role === 'oh_professional') {
+    return 'occupational_health_clinician';
+  }
+  return null;
+}
+
+export function canAccessNurseWorkspace(context: AuthContext): boolean {
+  return getProductRole(context) === 'nurse';
+}
+
+export function canAccessClinicianCare(context: AuthContext): boolean {
+  return getProductRole(context) === 'occupational_health_clinician';
+}
 
 /**
  * Synthetic demonstration context for exposed professional (declarer).
@@ -73,7 +93,7 @@ export const SYNTHETIC_ADMIN_REVIEWER_CONTEXT: AuthContext = {
  */
 export function hasRole(
   context: AuthContext,
-  allowedRoles: Array<AesGuardianRole | 'unauthenticated'>,
+  allowedRoles: Array<AesGuardianRole | ProductRole | 'unauthenticated'>,
 ): boolean {
   return context.isAuthenticated && allowedRoles.includes(context.role);
 }

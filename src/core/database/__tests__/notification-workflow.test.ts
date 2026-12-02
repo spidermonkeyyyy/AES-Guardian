@@ -75,19 +75,22 @@ describe('AES Guardian — Phase 2D.2C: Workflow Event Integration & Notificatio
     let draftDeclId: number;
 
     beforeAll(async () => {
-      draftDeclId = await db.createDraft({
-        declared_by_user_id: exposedUser1Id,
-        incident_date: '2026-11-10',
-        incident_type: 'percutaneous_exposure',
-        circumstances: 'Aiguille creuse souillée',
-        department_code: 'URG',
-      });
+      draftDeclId = await db.createDraft(
+        {
+          declared_by_user_id: exposedUser1Id,
+          incident_date: '2026-11-10',
+          incident_type: 'percutaneous_exposure',
+          circumstances: 'Aiguille creuse souillée',
+          department_code: 'URG',
+        },
+        exposedUser1Id,
+      );
     });
 
     test('submitDeclaration transitions status and generates declaration_submitted notification for admin_reviewer', async () => {
       const initialUnreadCount = await db.getUnreadNotificationCount(adminReviewerId);
 
-      const submitRes = await db.submitDeclaration(draftDeclId);
+      const submitRes = await db.submitDeclaration(draftDeclId, exposedUser1Id);
       expect(submitRes.rowsAffected).toBe(1);
 
       // Verify declaration is now 'submitted'
@@ -131,14 +134,17 @@ describe('AES Guardian — Phase 2D.2C: Workflow Event Integration & Notificatio
     let reviewDeclId: number;
 
     beforeEach(async () => {
-      reviewDeclId = await db.createDraft({
-        declared_by_user_id: exposedUser1Id,
-        incident_date: '2026-11-11',
-        incident_type: 'mucocutaneous_exposure',
-        circumstances: 'Projection oculaire',
-        department_code: 'REA',
-      });
-      await db.submitDeclaration(reviewDeclId);
+      reviewDeclId = await db.createDraft(
+        {
+          declared_by_user_id: exposedUser1Id,
+          incident_date: '2026-11-11',
+          incident_type: 'mucocutaneous_exposure',
+          circumstances: 'Projection oculaire',
+          department_code: 'REA',
+        },
+        exposedUser1Id,
+      );
+      await db.submitDeclaration(reviewDeclId, exposedUser1Id);
     });
 
     test('Event 2: createAdministrativeReview with outcome acknowledged notifies exposed_professional of review_completed', async () => {
@@ -202,13 +208,16 @@ describe('AES Guardian — Phase 2D.2C: Workflow Event Integration & Notificatio
     let corrReviewId: number;
 
     beforeAll(async () => {
-      corrDeclId = await db.createDraft({
-        declared_by_user_id: exposedUser1Id,
-        incident_date: '2026-11-12',
-        incident_type: 'percutaneous_exposure',
-        circumstances: 'Piqûre lors de la récapitulation',
-      });
-      await db.submitDeclaration(corrDeclId);
+      corrDeclId = await db.createDraft(
+        {
+          declared_by_user_id: exposedUser1Id,
+          incident_date: '2026-11-12',
+          incident_type: 'percutaneous_exposure',
+          circumstances: 'Piqûre lors de la récapitulation',
+        },
+        exposedUser1Id,
+      );
+      await db.submitDeclaration(corrDeclId, exposedUser1Id);
 
       const reviewRes = await db.createAdministrativeReview({
         declaration_id: corrDeclId,
@@ -253,12 +262,15 @@ describe('AES Guardian — Phase 2D.2C: Workflow Event Integration & Notificatio
     let coordId: number;
 
     beforeAll(async () => {
-      coordDeclId = await db.createDraft({
-        declared_by_user_id: exposedUser1Id,
-        incident_date: '2026-11-13',
-        incident_type: 'percutaneous_exposure',
-      });
-      await db.submitDeclaration(coordDeclId);
+      coordDeclId = await db.createDraft(
+        {
+          declared_by_user_id: exposedUser1Id,
+          incident_date: '2026-11-13',
+          incident_type: 'percutaneous_exposure',
+        },
+        exposedUser1Id,
+      );
+      await db.submitDeclaration(coordDeclId, exposedUser1Id);
     });
 
     test('Event 5: createOhCoordination notifies oh_professional', async () => {
@@ -313,12 +325,15 @@ describe('AES Guardian — Phase 2D.2C: Workflow Event Integration & Notificatio
     let fupCoordId: number;
 
     beforeAll(async () => {
-      fupDeclId = await db.createDraft({
-        declared_by_user_id: exposedUser1Id,
-        incident_date: '2026-11-14',
-        incident_type: 'mucocutaneous_exposure',
-      });
-      await db.submitDeclaration(fupDeclId);
+      fupDeclId = await db.createDraft(
+        {
+          declared_by_user_id: exposedUser1Id,
+          incident_date: '2026-11-14',
+          incident_type: 'mucocutaneous_exposure',
+        },
+        exposedUser1Id,
+      );
+      await db.submitDeclaration(fupDeclId, exposedUser1Id);
 
       fupCoordId = await db.createOhCoordination({
         declaration_id: fupDeclId,
@@ -475,18 +490,21 @@ describe('AES Guardian — Phase 2D.2C: Workflow Event Integration & Notificatio
   // ────────────────────────────────────────────────────────────
   describe('Transaction Rollback Atomicity', () => {
     test('submitDeclaration rolls back if notification generation fails', async () => {
-      const rollbackDeclId = await db.createDraft({
-        declared_by_user_id: exposedUser1Id,
-        incident_date: '2026-11-15',
-        incident_type: 'percutaneous_exposure',
-      });
+      const rollbackDeclId = await db.createDraft(
+        {
+          declared_by_user_id: exposedUser1Id,
+          incident_date: '2026-11-15',
+          incident_type: 'percutaneous_exposure',
+        },
+        exposedUser1Id,
+      );
 
       // Spy on insertNotification to throw a simulated error
       const insertSpy = jest
         .spyOn(db, 'insertNotification')
         .mockRejectedValueOnce(new Error('Simulated notification network failure'));
 
-      await expect(db.submitDeclaration(rollbackDeclId)).rejects.toThrow(
+      await expect(db.submitDeclaration(rollbackDeclId, exposedUser1Id)).rejects.toThrow(
         'Simulated notification network failure',
       );
 
@@ -505,12 +523,15 @@ describe('AES Guardian — Phase 2D.2C: Workflow Event Integration & Notificatio
     });
 
     test('createAdministrativeReview rolls back if notification fails', async () => {
-      const declId = await db.createDraft({
-        declared_by_user_id: exposedUser1Id,
-        incident_date: '2026-11-15',
-        incident_type: 'percutaneous_exposure',
-      });
-      await db.submitDeclaration(declId);
+      const declId = await db.createDraft(
+        {
+          declared_by_user_id: exposedUser1Id,
+          incident_date: '2026-11-15',
+          incident_type: 'percutaneous_exposure',
+        },
+        exposedUser1Id,
+      );
+      await db.submitDeclaration(declId, exposedUser1Id);
 
       const insertSpy = jest
         .spyOn(db, 'insertNotification')

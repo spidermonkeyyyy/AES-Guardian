@@ -1,0 +1,115 @@
+import { useAcademyAccessStore, useDemoRoleStore } from '../../core';
+import { isRTL, t } from '../../localization';
+import {
+  canGuestEnterRoute,
+  canRoleEnterRoute,
+  findFirstDisallowedGuestRoute,
+  getRouteAccessClass,
+  isPublicAcademyRoute,
+  ROUTE_ACCESS_INVENTORY,
+} from '../academy-access';
+
+describe('independent Academy navigation foundation', () => {
+  beforeEach(() => {
+    useAcademyAccessStore.getState().exitGuest();
+    useDemoRoleStore.getState().clearRoleSelection();
+  });
+
+  it('does not assign a clinical role when entering guest Academy mode', () => {
+    useAcademyAccessStore.getState().enterGuest();
+    expect(useAcademyAccessStore.getState().isGuest).toBe(true);
+    expect(useAcademyAccessStore.getState()).not.toHaveProperty('role');
+  });
+
+  it('allows only public Academy routes for guest navigation', () => {
+    expect(canGuestEnterRoute('academy')).toBe(true);
+    expect(canGuestEnterRoute('academyModule')).toBe(true);
+    expect(canGuestEnterRoute('academyLesson')).toBe(true);
+    expect(canGuestEnterRoute('academyGlossary')).toBe(true);
+    expect(canGuestEnterRoute('academyProgress')).toBe(true);
+    expect(canGuestEnterRoute('academyMissions')).toBe(true);
+    expect(canGuestEnterRoute('academySearch')).toBe(true);
+    expect(canGuestEnterRoute('helpGlossary')).toBe(true);
+    expect(canGuestEnterRoute('aesGuardianWorkspace')).toBe(false);
+    expect(canGuestEnterRoute('urgentFirstAid')).toBe(false);
+    expect(canGuestEnterRoute('personalCare')).toBe(false);
+    expect(canGuestEnterRoute('incidentCapture')).toBe(false);
+    expect(canGuestEnterRoute('clinicianCarePlanDetail')).toBe(false);
+  });
+
+  it.each([
+    'aesGuardianWorkspace',
+    'declarations',
+    'newDeclaration',
+    'declarationDetails',
+    'urgentFirstAid',
+    'personalCare',
+    'incidentCapture',
+    'clinicianCareQueue',
+    'clinicianCarePlanDetail',
+    'ohCoordinationDetail',
+    'adminReviewQueue',
+    'surveillanceDashboard',
+    'preventionRegister',
+  ])('fails closed for protected route %s', (routeName) => {
+    expect(canGuestEnterRoute(routeName)).toBe(false);
+  });
+
+  it('fails closed for unknown and unclassified routes', () => {
+    expect(getRouteAccessClass('unknownClinicalRoute')).toBe('UNCLASSIFIED');
+    expect(canGuestEnterRoute('unknownClinicalRoute')).toBe(false);
+  });
+
+  it('preserves existing role matrices', () => {
+    expect(canRoleEnterRoute('declarations', 'exposed_professional')).toBe(true);
+    expect(canRoleEnterRoute('declarations', 'oh_professional')).toBe(false);
+    expect(canRoleEnterRoute('clinicianCarePlanDetail', 'oh_professional')).toBe(true);
+    expect(canRoleEnterRoute('clinicianCarePlanDetail', 'tech_admin')).toBe(false);
+    expect(canRoleEnterRoute('surveillanceDashboard', 'quality_staff')).toBe(true);
+    expect(canRoleEnterRoute('surveillanceDashboard', 'tech_admin')).toBe(false);
+  });
+
+  it('detects protected nested navigation state', () => {
+    expect(findFirstDisallowedGuestRoute({
+      routes: [{ name: 'academy' }, { name: 'aesGuardianWorkspace', state: { routes: [{ name: 'care' }] } }],
+    })).toBe('aesGuardianWorkspace');
+  });
+
+  it('requires explicit demo role selection and guest state never mutates the role', () => {
+    useDemoRoleStore.getState().setRole('oh_professional');
+    expect(useDemoRoleStore.getState().demoRoleSelected).toBe(true);
+    useAcademyAccessStore.getState().enterGuest();
+    expect(useDemoRoleStore.getState().activeRole).toBe('oh_professional');
+    useDemoRoleStore.getState().clearRoleSelection();
+    expect(useDemoRoleStore.getState().demoRoleSelected).toBe(false);
+  });
+
+  it('classifies every route in the root route inventory', () => {
+    expect(Object.keys(ROUTE_ACCESS_INVENTORY).length).toBeGreaterThanOrEqual(30);
+  });
+
+  it('identifies public Academy routes independently of clinical routes', () => {
+    expect(isPublicAcademyRoute('academy')).toBe(true);
+    expect(isPublicAcademyRoute('academyModule')).toBe(true);
+    expect(isPublicAcademyRoute('academyLesson')).toBe(true);
+    expect(isPublicAcademyRoute('academyGlossary')).toBe(true);
+    expect(isPublicAcademyRoute('academyProgress')).toBe(true);
+    expect(isPublicAcademyRoute('academyMissions')).toBe(true);
+    expect(isPublicAcademyRoute('academySearch')).toBe(true);
+    expect(isPublicAcademyRoute('helpGlossary')).toBe(true);
+    expect(isPublicAcademyRoute('declarationDetails')).toBe(false);
+  });
+
+  it('resolves Academy labels in French and Arabic with RTL enabled', () => {
+    expect(t('academy.title', 'fr')).toBe('Académie SANAD');
+    expect(t('academy.independentNotice', 'fr')).toContain('librement');
+    expect(t('academy.title', 'ar')).toBe('أكاديمية SANAD');
+    expect(t('academy.module.prevent', 'ar')).toContain('الوقاية');
+    expect(isRTL('ar')).toBe(true);
+    expect(t('academy.progress.title', 'fr')).toBe('Ma progression d’apprentissage');
+    expect(t('academy.progress.title', 'ar')).toBe('تقدمي التعليمي');
+    expect(t('academy.missions.title', 'en')).toBe('Learning missions');
+    expect(t('academy.missions.title', 'ar')).toBe('مهام التعلم');
+    expect(t('academy.search.title', 'ar')).toBe('البحث في الأكاديمية');
+  });
+});

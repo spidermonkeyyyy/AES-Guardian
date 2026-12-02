@@ -28,7 +28,9 @@ import {
   getLayoutRowDirection,
   getLayoutTextAlign,
 } from '../../../localization';
-import { aesColors, aesSpacing, aesRadii, aesTypography } from '../../../theme/tokens';
+import { aesSpacing, aesRadii, aesTypography } from '../../../theme/tokens';
+import { AesDatePicker } from '../../../components';
+import { isValidIsoDate } from '../../../components/saved/dateOnly';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../../navigation/routes';
@@ -39,6 +41,7 @@ import {
   AesButton,
   AesOptionCard,
 } from '../components';
+import { useAesThemePalette, type AesThemePalette } from '../../../theme/useAesThemePalette';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -49,7 +52,8 @@ export const PreventionActionCreateScreen: React.FC = () => {
   const rtl = layoutDirection === 'rtl';
   const rowDirection = getLayoutRowDirection(layoutDirection);
   const textAlign = getLayoutTextAlign(layoutDirection);
-  const styles = createStyles(rtl);
+  const aesThemeColors = useAesThemePalette();
+  const styles = createStyles(rtl, aesThemeColors);
   const { activeContext } = useDemoRoleStore();
   const isAuthorized = canManagePreventionActions(activeContext);
   const userId = activeContext.userId;
@@ -96,7 +100,8 @@ export const PreventionActionCreateScreen: React.FC = () => {
     if (rationale.trim().length < 5) {
       messages.push(t('prevention.create.validation.rationale', locale));
     }
-    if (targetDate.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(targetDate.trim())) {
+    const trimmedTargetDate = targetDate.trim();
+    if (trimmedTargetDate && !isValidIsoDate(trimmedTargetDate)) {
       messages.push(t('prevention.create.validation.targetDate', locale));
     }
     if (survRef.trim() && /^AES-\d{4}-\d+/i.test(survRef.trim())) {
@@ -370,7 +375,7 @@ export const PreventionActionCreateScreen: React.FC = () => {
             <AppIcon
               name="back-chevron"
               size={24}
-              color={aesColors.textPrimary}
+              color={aesThemeColors.textPrimary}
             />
           </TouchableOpacity>
         }
@@ -395,7 +400,7 @@ export const PreventionActionCreateScreen: React.FC = () => {
                 setValidation([]);
               }}
               placeholder={t('prevention.create.placeholder.title', locale)}
-              placeholderTextColor={aesColors.textTertiary}
+              placeholderTextColor={aesThemeColors.textTertiary}
               textAlign={textAlign}
             />
 
@@ -411,7 +416,7 @@ export const PreventionActionCreateScreen: React.FC = () => {
                 setValidation([]);
               }}
               placeholder={t('prevention.create.placeholder.description', locale)}
-              placeholderTextColor={aesColors.textTertiary}
+              placeholderTextColor={aesThemeColors.textTertiary}
               multiline
               numberOfLines={4}
               textAlign={textAlign}
@@ -439,7 +444,7 @@ export const PreventionActionCreateScreen: React.FC = () => {
           <AesCard style={styles.sectionCard}>
             <AppText style={[styles.label, rtl && styles.rtlText]}>{t('prevention.create.factor.label', locale)}</AppText>
             <View style={[styles.factorDisclaimer, { flexDirection: rowDirection, alignItems: 'flex-start', gap: aesSpacing.xs }]}>
-              <AppIcon name="warning" size={18} color={aesColors.banners.warning.text} />
+              <AppIcon name="warning" size={18} color={aesThemeColors.banners.warning.text} />
               <AppText style={[styles.factorDisclaimerText, rtl && styles.rtlText, { flex: 1 }]}>
                 {t('prevention.create.factor.disclaimer', locale)}
               </AppText>
@@ -473,7 +478,7 @@ export const PreventionActionCreateScreen: React.FC = () => {
                 setValidation([]);
               }}
               placeholder={t('prevention.create.placeholder.rationale', locale)}
-              placeholderTextColor={aesColors.textTertiary}
+              placeholderTextColor={aesThemeColors.textTertiary}
               multiline
               numberOfLines={3}
               textAlign={textAlign}
@@ -481,19 +486,19 @@ export const PreventionActionCreateScreen: React.FC = () => {
             />
 
             <AppText style={[styles.label, rtl && styles.rtlText]}>{t('prevention.create.target_date', locale)}</AppText>
-            <AppTextInput
-              testID="prevention-create-target-date-input"
-              accessibilityLabel={t('prevention.create.target_date', locale)}
-              editable={!uncertain && !operationId}
-              style={[styles.input, rtl && styles.rtlText]}
+            <AesDatePicker
               value={targetDate}
-              onChangeText={(value) => {
+              onChange={(value) => {
                 setTargetDate(value);
                 setValidation([]);
               }}
+              label={t('prevention.create.target_date', locale)}
               placeholder="YYYY-MM-DD"
-              placeholderTextColor={aesColors.textTertiary}
-              textAlign="left"
+              invalid={validation.includes(t('prevention.create.validation.targetDate', locale))}
+              disabled={uncertain || !!operationId}
+              style={styles.datePicker}
+              testID="prevention-create-target-date-picker"
+              inputTestID="prevention-create-target-date-input"
             />
 
             <AppText style={[styles.label, rtl && styles.rtlText]}>{t('prevention.create.surveillance_reference', locale)}</AppText>
@@ -508,7 +513,7 @@ export const PreventionActionCreateScreen: React.FC = () => {
                 setValidation([]);
               }}
               placeholder={t('prevention.create.placeholder.surveillanceReference', locale)}
-              placeholderTextColor={aesColors.textTertiary}
+              placeholderTextColor={aesThemeColors.textTertiary}
               textAlign="left"
             />
           </AesCard>
@@ -597,7 +602,7 @@ export const PreventionActionCreateScreen: React.FC = () => {
 
           {submitting ? (
             <View testID="prevention-create-loading" style={styles.loadingRow}>
-              <ActivityIndicator color={aesColors.accentGreen} />
+              <ActivityIndicator color={aesThemeColors.accentGreen} />
               <AppText style={[styles.loadingText, rtl && styles.rtlText]}>
                 {t('prevention.create.submitting', locale)}
               </AppText>
@@ -685,7 +690,7 @@ function payloadMatchesOperation(
     (actual.surveillance_reference ?? null) === (expected.surveillance_reference ?? null);
 }
 
-function createStyles(rtl: boolean) {
+function createStyles(rtl: boolean, aesThemeColors: AesThemePalette) {
   return StyleSheet.create({
     content: { paddingHorizontal: 0 },
     backButton: {
@@ -694,52 +699,53 @@ function createStyles(rtl: boolean) {
       borderRadius: aesRadii.pill,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: aesColors.surfaceSubdued,
+      backgroundColor: aesThemeColors.surfaceSubdued,
     },
     deniedCard: { marginHorizontal: aesSpacing.screenHorizontal },
     deniedText: {
       ...aesTypography.body,
-      color: aesColors.textPrimary,
+      color: aesThemeColors.textPrimary,
       textAlign: rtl ? 'right' : 'left',
     },
     form: { paddingHorizontal: aesSpacing.screenHorizontal, paddingBottom: aesSpacing['2xl'] },
     sectionCard: { marginBottom: aesSpacing.sm },
     label: {
       ...aesTypography.label,
-      color: aesColors.textPrimary,
+      color: aesThemeColors.textPrimary,
       marginTop: aesSpacing.xs,
       marginBottom: aesSpacing.sm,
     },
     input: {
       minHeight: 48,
       borderWidth: 1,
-      borderColor: aesColors.borderMedium,
+      borderColor: aesThemeColors.borderMedium,
       borderRadius: aesRadii.input,
       paddingHorizontal: aesSpacing.md,
       paddingVertical: aesSpacing.sm,
-      color: aesColors.textPrimary,
-      backgroundColor: aesColors.surface,
+      color: aesThemeColors.textPrimary,
+      backgroundColor: aesThemeColors.surface,
       marginBottom: aesSpacing.md,
     },
+    datePicker: { marginBottom: aesSpacing.md },
     multiline: { minHeight: 80, textAlignVertical: 'top' },
     optionRow: { flexDirection: rtl ? 'row-reverse' : 'row', gap: aesSpacing.sm },
     optionCard: { flex: 1, minHeight: 48 },
     factorDisclaimer: {
-      backgroundColor: aesColors.banners.warning.bg,
+      backgroundColor: aesThemeColors.banners.warning.bg,
       padding: aesSpacing.sm,
       borderRadius: aesRadii.badge,
       marginBottom: aesSpacing.sm,
     },
     factorDisclaimerText: {
       ...aesTypography.bodySmall,
-      color: aesColors.banners.warning.text,
+      color: aesThemeColors.banners.warning.text,
     },
     factorGrid: { flexDirection: rtl ? 'row-reverse' : 'row', flexWrap: 'wrap' },
     factorOption: { width: '48%', minHeight: 48, marginHorizontal: aesSpacing.xs },
-    errorCard: { borderColor: aesColors.banners.error.border },
+    errorCard: { borderColor: aesThemeColors.banners.error.border },
     errorText: {
       ...aesTypography.bodySmall,
-      color: aesColors.banners.error.text,
+      color: aesThemeColors.banners.error.text,
       marginBottom: aesSpacing.sm,
       textAlign: rtl ? 'right' : 'left',
     },
@@ -753,7 +759,7 @@ function createStyles(rtl: boolean) {
     },
     loadingText: {
       ...aesTypography.body,
-      color: aesColors.textSecondary,
+      color: aesThemeColors.textSecondary,
       textAlign: rtl ? 'right' : 'left',
     },
     rtlText: { textAlign: 'right', writingDirection: 'rtl' },

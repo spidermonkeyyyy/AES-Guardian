@@ -12,7 +12,7 @@
  * - Standard AES Guardian design system (AesScreenContainer, AesScreenHeader, AesCard, AesStatusBadge).
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   FlatList,
@@ -22,16 +22,9 @@ import {
   RefreshControl,
   ScrollView,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useIsFocused } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import {
-  aesColors,
-  aesDeclarationStatusColors,
-  aesTypography,
-  aesSpacing,
-  aesRadii,
-  aesShadows,
-} from '../../../theme/tokens';
+import { aesTypography, aesSpacing, aesRadii, aesShadows } from '../../../theme/tokens';
 import {
   AesScreenContainer,
   AesScreenHeader,
@@ -49,6 +42,7 @@ import { t, useLocale } from '../../../localization';
 import AppText from '../../../components/AppText';
 import { AppIconLabel } from '../../../components/AppIcon';
 import { AesPagination } from '../../../components';
+import { useAesThemePalette, type AesThemePalette } from '../../../theme/useAesThemePalette';
 type FilterType = 'all' | 'submitted' | 'under_review' | 'correction_requested' | 'resubmitted';
 const REVIEW_PAGE_SIZE = 20;
 
@@ -77,7 +71,10 @@ function formatQueueDate(value: string, locale: keyof typeof DATE_LOCALES, inclu
 }
 
 export const AdminReviewQueueScreen: React.FC = () => {
+  const aesThemeColors = useAesThemePalette();
+  const styles = createStyles(aesThemeColors);
   const navigation = useNavigation<NativeStackNavigationProp<any>>();
+  const isFocused = useIsFocused();
   const locale = useLocale();
 
   // Active context from demo role store
@@ -86,6 +83,10 @@ export const AdminReviewQueueScreen: React.FC = () => {
   const isAuthorized = canReview(reviewerContext);
 
   const [declarations, setDeclarations] = useState<AesDeclaration[]>([]);
+  const [loadedScope, setLoadedScope] = useState<{
+    userId: number | null;
+    role: string;
+  } | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [filter, setFilter] = useState<FilterType>('all');
@@ -93,18 +94,65 @@ export const AdminReviewQueueScreen: React.FC = () => {
   const [totalCount, setTotalCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
+  const isMountedRef = useRef(true);
+  const requestVersionRef = useRef(0);
+  const wasFocusedRef = useRef(isFocused);
+  const localeRef = useRef(locale);
+  localeRef.current = locale;
+  const hasCurrentData = Boolean(
+    loadedScope &&
+      loadedScope.userId === reviewerContext.userId &&
+      loadedScope.role === reviewerContext.role,
+  );
+  const hasCurrentDataRef = useRef(hasCurrentData);
+  hasCurrentDataRef.current = hasCurrentData;
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      requestVersionRef.current += 1;
+    };
+  }, []);
+
   const loadQueue = useCallback(async (
     requestedPage = page,
     requestedFilter = filter,
     isRefresh = false,
+    background = false,
   ) => {
-    if (!isAuthorized || !reviewerContext.userId) {
-      setLoading(false);
+    const requestId = ++requestVersionRef.current;
+    const requestedIdentity = {
+      userId: reviewerContext.userId,
+      role: reviewerContext.role,
+      isAuthenticated: reviewerContext.isAuthenticated,
+    };
+    const isCurrentRequest = () => {
+      const current = useDemoRoleStore.getState().activeContext;
+      return (
+        isMountedRef.current &&
+        requestVersionRef.current === requestId &&
+        current.isAuthenticated === requestedIdentity.isAuthenticated &&
+        current.userId === requestedIdentity.userId &&
+        current.role === requestedIdentity.role &&
+        canReview(current)
+      );
+    };
+
+    if (!isAuthorized || !requestedIdentity.userId) {
+      if (isMountedRef.current) {
+        setDeclarations([]);
+        setTotalCount(0);
+        setLoadedScope(null);
+        setLoading(false);
+        setRefreshing(false);
+      }
       return;
     }
+
     if (isRefresh) {
       setRefreshing(true);
-    } else {
+    } else if (!background) {
       setLoading(true);
     }
     setError(null);
@@ -114,23 +162,53 @@ export const AdminReviewQueueScreen: React.FC = () => {
         status: requestedFilter === 'all' ? undefined : requestedFilter,
         limit: REVIEW_PAGE_SIZE,
         offset: (requestedPage - 1) * REVIEW_PAGE_SIZE,
-        requestingUserId: reviewerContext.userId,
+        requestingUserId: requestedIdentity.userId,
       });
+      if (!isCurrentRequest()) return;
       setDeclarations(result.items);
       setTotalCount(result.totalCount);
+      setLoadedScope({
+        userId: requestedIdentity.userId,
+        role: requestedIdentity.role,
+      });
       const lastPage = Math.max(1, Math.ceil(result.totalCount / REVIEW_PAGE_SIZE));
       if (requestedPage > lastPage) setPage(lastPage);
-    } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : t('error.loadFailed', locale));
+    } catch (err: unknown) {
+      if (isCurrentRequest()) {
+        setError(err instanceof Error ? err.message : t('error.loadFailed', localeRef.current));
+      }
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (isCurrentRequest()) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
-  }, [isAuthorized, reviewerContext.userId, page, filter]);
+  }, [isAuthorized, reviewerContext.userId, reviewerContext.role, reviewerContext.isAuthenticated, page, filter]);
 
+  // Reset state immediately when identity changes
   useEffect(() => {
-    loadQueue();
-  }, [loadQueue]);
+    requestVersionRef.current += 1;
+    setDeclarations([]);
+    setTotalCount(0);
+    setLoadedScope(null);
+    setError(null);
+    setFilter('all');
+    setPage(1);
+    setLoading(Boolean(isAuthorized && reviewerContext.userId));
+    return () => {
+      requestVersionRef.current += 1;
+    };
+  }, [reviewerContext.userId, reviewerContext.role, reviewerContext.isAuthenticated]);
+
+  // Reload on focus (including returning from AdminReviewActionScreen) or filter/page changes
+  useEffect(() => {
+    const regainedFocus = !wasFocusedRef.current && isFocused;
+    wasFocusedRef.current = isFocused;
+    if (isFocused) {
+      const background = regainedFocus && hasCurrentDataRef.current;
+      void loadQueue(page, filter, false, background);
+    }
+  }, [loadQueue, isFocused, page, filter]);
 
   const onRefresh = () => {
     loadQueue(page, filter, true);
@@ -284,9 +362,9 @@ export const AdminReviewQueueScreen: React.FC = () => {
         </ScrollView>
       </View>
 
-      {loading ? (
+      {loading || (!hasCurrentData && (declarations.length > 0 || totalCount > 0 || error !== null)) ? (
         <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color={aesColors.accentGreen} />
+          <ActivityIndicator size="large" color={aesThemeColors.accentGreen} />
         </View>
       ) : error ? (
         <View style={styles.centerContainer}>
@@ -308,8 +386,8 @@ export const AdminReviewQueueScreen: React.FC = () => {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor={aesColors.accentGreen}
-              colors={[aesColors.accentGreen]}
+              tintColor={aesThemeColors.accentGreen}
+              colors={[aesThemeColors.accentGreen]}
             />
           }
           ListEmptyComponent={
@@ -347,7 +425,7 @@ export const AdminReviewQueueScreen: React.FC = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (aesThemeColors: AesThemePalette) => StyleSheet.create({
   centerContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -363,8 +441,8 @@ const styles = StyleSheet.create({
     marginBottom: aesSpacing.xs,
     borderRadius: aesRadii.card,
     borderWidth: 1,
-    borderColor: aesColors.borderSubdued,
-    backgroundColor: aesColors.surface,
+    borderColor: aesThemeColors.borderSubdued,
+    backgroundColor: aesThemeColors.surface,
     gap: aesSpacing.sm,
     ...aesShadows.card,
   },
@@ -372,19 +450,19 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: aesColors.accentGreen,
+    backgroundColor: aesThemeColors.accentGreen,
   },
   sessionTextContainer: {
     flex: 1,
   },
   sessionTitle: {
     ...aesTypography.label,
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
     fontWeight: '700',
   },
   sessionSubtitle: {
     ...aesTypography.bodySmall,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
     fontSize: 12,
   },
   filterContainer: {
@@ -401,28 +479,28 @@ const styles = StyleSheet.create({
     paddingHorizontal: aesSpacing.md,
     borderRadius: aesRadii.pill,
     borderWidth: 1,
-    minHeight: 34,
+    minHeight: 48,
     justifyContent: 'center',
     alignItems: 'center',
   },
   filterPillActive: {
-    backgroundColor: aesColors.primaryAction,
-    borderColor: aesColors.primaryAction,
+    backgroundColor: aesThemeColors.primaryAction,
+    borderColor: aesThemeColors.primaryAction,
   },
   filterPillInactive: {
-    backgroundColor: aesColors.surface,
-    borderColor: aesColors.borderSubdued,
+    backgroundColor: aesThemeColors.surface,
+    borderColor: aesThemeColors.borderSubdued,
   },
   filterText: {
     ...aesTypography.labelSmall,
     fontSize: 12,
   },
   filterTextActive: {
-    color: aesColors.textInverse,
+    color: aesThemeColors.textInverse,
     fontWeight: '700',
   },
   filterTextInactive: {
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
     fontWeight: '500',
   },
   listContent: {
@@ -432,10 +510,10 @@ const styles = StyleSheet.create({
     gap: aesSpacing.md,
   },
   card: {
-    backgroundColor: aesColors.surface,
+    backgroundColor: aesThemeColors.surface,
     borderRadius: aesRadii.card,
     borderWidth: 1,
-    borderColor: aesColors.borderSubdued,
+    borderColor: aesThemeColors.borderSubdued,
     padding: aesSpacing.cardPadding,
     gap: aesSpacing.xs,
     ...aesShadows.card,
@@ -449,7 +527,7 @@ const styles = StyleSheet.create({
   refNumber: {
     ...aesTypography.heading2,
     fontSize: 16,
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
   },
   cardBody: {
     gap: 4,
@@ -462,12 +540,12 @@ const styles = StyleSheet.create({
   },
   metaLabel: {
     ...aesTypography.bodySmall,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
     fontWeight: '500',
   },
   metaValue: {
     ...aesTypography.bodySmall,
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
     fontWeight: '600',
   },
   responseIndicator: {
@@ -476,25 +554,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: aesSpacing.sm,
     borderRadius: aesRadii.badge,
     borderWidth: 1,
-    backgroundColor: aesDeclarationStatusColors.resubmitted.bg,
-    borderColor: aesDeclarationStatusColors.resubmitted.border,
+    backgroundColor: aesThemeColors.status.aesDeclaration.resubmitted.bg,
+    borderColor: aesThemeColors.status.aesDeclaration.resubmitted.border,
   },
   responseIndicatorText: {
     ...aesTypography.labelSmall,
     fontSize: 11,
     fontWeight: '700',
-    color: aesDeclarationStatusColors.resubmitted.text,
+    color: aesThemeColors.status.aesDeclaration.resubmitted.text,
   },
   cardFooter: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: aesColors.borderSubdued,
+    borderTopColor: aesThemeColors.borderSubdued,
     paddingTop: aesSpacing.xs,
     marginTop: aesSpacing.xs,
     alignItems: 'flex-end',
   },
   openReviewText: {
     ...aesTypography.label,
-    color: aesColors.accentGreen,
+    color: aesThemeColors.accentGreen,
     fontWeight: '700',
   },
   emptyContainer: {
@@ -505,17 +583,17 @@ const styles = StyleSheet.create({
   emptyTitle: {
     ...aesTypography.heading2,
     fontSize: 16,
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
   },
   emptySubtitle: {
     ...aesTypography.bodySmall,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
     textAlign: 'center',
     maxWidth: 280,
   },
   errorText: {
     ...aesTypography.body,
-    color: aesColors.banners.error.text,
+    color: aesThemeColors.banners.error.text,
     marginBottom: aesSpacing.md,
     textAlign: 'center',
   },
@@ -523,8 +601,8 @@ const styles = StyleSheet.create({
     padding: aesSpacing.lg,
     borderRadius: aesRadii.card,
     borderWidth: 1.5,
-    borderColor: aesColors.banners.error.border,
-    backgroundColor: aesColors.banners.error.bg,
+    borderColor: aesThemeColors.banners.error.border,
+    backgroundColor: aesThemeColors.banners.error.bg,
     alignItems: 'center',
     gap: aesSpacing.sm,
     maxWidth: 320,
@@ -533,12 +611,12 @@ const styles = StyleSheet.create({
   unauthorizedTitle: {
     ...aesTypography.heading2,
     fontSize: 16,
-    color: aesColors.banners.error.text,
+    color: aesThemeColors.banners.error.text,
     textAlign: 'center',
   },
   unauthorizedText: {
     ...aesTypography.bodySmall,
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
     textAlign: 'center',
   },
 });

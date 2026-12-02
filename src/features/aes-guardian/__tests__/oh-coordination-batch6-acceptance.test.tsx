@@ -35,7 +35,7 @@
  */
 
 import React from 'react';
-import { Alert, StyleSheet } from 'react-native';
+import { Alert, BackHandler, StyleSheet } from 'react-native';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import { OhCoordinationQueueScreen } from '../screens/OhCoordinationQueueScreen';
 import { OhCoordinationDetailScreen } from '../screens/OhCoordinationDetailScreen';
@@ -674,6 +674,28 @@ describe('Phase 2E.1.6.1: Batch 6 OH Coordination Acceptance Tests', () => {
       }
     });
 
+    it('confirms dirty follow-up exit and consumes in-progress submission back presses', () => {
+      mockRouteParams = { coordinationId: 100 };
+      let hardwareBackHandler: (() => boolean | null | undefined) | undefined;
+      const listenerSpy = jest.spyOn(BackHandler, 'addEventListener').mockImplementation(
+        (_eventName, handler) => {
+          hardwareBackHandler = handler;
+          return { remove: jest.fn() };
+        },
+      );
+      const alertSpy = jest.spyOn(Alert, 'alert');
+      const component = render(<OhFollowUpEventScreen />);
+
+      fireEvent.changeText(component.getByTestId('oh-event-note-input'), 'Unsaved continuity note');
+      expect(hardwareBackHandler?.()).toBe(true);
+      expect(alertSpy).toHaveBeenCalledWith(
+        t('oh.event.leaveTitle', 'fr'),
+        t('oh.event.leaveMessage', 'fr'),
+        expect.any(Array),
+      );
+      listenerSpy.mockRestore();
+    });
+
     it('21. The 300-character note constraint is enforced with character counter', async () => {
       mockRouteParams = { coordinationId: 100 };
       const component = render(<OhFollowUpEventScreen />);
@@ -770,7 +792,10 @@ describe('Phase 2E.1.6.1: Batch 6 OH Coordination Acceptance Tests', () => {
         fireEvent.press(component.getByTestId('oh-event-submit-button'));
       });
 
-      expect(alertSpy).toHaveBeenCalledWith("Une erreur s'est produite", 'Network error');
+      expect(alertSpy).toHaveBeenCalledWith(
+        "Une erreur s'est produite",
+        "Échec de l'enregistrement",
+      );
       // Screen still rendered and note value retained
       expect(component.getByDisplayValue('Valuable user note that should not be lost')).toBeTruthy();
       expect(mockGoBack).not.toHaveBeenCalled();

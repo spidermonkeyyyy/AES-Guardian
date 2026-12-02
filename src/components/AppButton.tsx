@@ -7,9 +7,13 @@ import {
   TextStyle,
   View,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { shapes, spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeContext';
 import { AppText } from './AppText';
+import { usePressFeedback } from '../hooks/usePressFeedback';
+
+const AnimatedTouchableOpacity = Animated.createAnimatedComponent(TouchableOpacity);
 
 interface AppButtonProps {
   title: string;
@@ -43,6 +47,7 @@ export const AppButton: React.FC<AppButtonProps> = ({
   accessibilityHint,
 }) => {
   const { colors } = useTheme();
+  const pressFeedback = usePressFeedback(disabled || loading);
 
   const getContainerStyle = (): ViewStyle[] => {
     const list: ViewStyle[] = [styles.baseContainer];
@@ -80,11 +85,13 @@ export const AppButton: React.FC<AppButtonProps> = ({
   };
 
   return (
-    <TouchableOpacity
-      style={[...getContainerStyle(), style]}
+    <AnimatedTouchableOpacity
+      style={[...getContainerStyle(), style, pressFeedback.animatedStyle]}
       onPress={onPress}
+      onPressIn={pressFeedback.onPressIn}
+      onPressOut={pressFeedback.onPressOut}
       disabled={disabled || loading}
-      activeOpacity={0.7}
+      activeOpacity={1}
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
@@ -107,7 +114,7 @@ export const AppButton: React.FC<AppButtonProps> = ({
           </AppText>
         </View>
       )}
-    </TouchableOpacity>
+    </AnimatedTouchableOpacity>
   );
 };
 

@@ -245,7 +245,7 @@ describe('Migration 8 — In-App Notifications Schema Regression', () => {
     expect(capas.length).toBe(1);
   });
 
-  test('Fresh database initializes cleanly through all migrations 1–8', async () => {
+  test('Fresh database initializes cleanly through all current migrations', async () => {
     const freshAdapter = new NativeSQLiteAdapter();
     await freshAdapter.open();
     const freshDb = new AesGuardianDatabase(freshAdapter as any);
@@ -255,7 +255,7 @@ describe('Migration 8 — In-App Notifications Schema Regression', () => {
     const versions = await freshDb.getAppliedVersions();
     const versionNumbers = versions.map((v: any) => v.version);
     expect(versionNumbers).toContain(8);
-    expect(versionNumbers.length).toBe(10);
+    expect(versionNumbers.length).toBe(12);
 
     const fkViolations = await freshDb.all(`PRAGMA foreign_key_check`);
     expect(fkViolations).toEqual([]);

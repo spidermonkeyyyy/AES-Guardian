@@ -1,0 +1,2743 @@
+# SANAD Motion & Tactile — Batch B Shared Press and Success Micro-interactions
+
+## Disposition
+
+**PASS WITH LIMITATIONS** — Shared reusable controls now use the same brief, restrained press-scale response and respect reduced motion and disabled states. The existing localized success-toast and inline-confirmation patterns were retained because the audited workflows already display success only after successful operations. Typecheck and focused regressions pass. The full Jest suite has four failures outside the changed interaction code; these could not be established as baseline failures because the full suite was not run before implementation.
+
+## Baseline and preservation
+
+- Repository: `C:\Users\User\Desktop\sure\AES-Guardian-phase0.2`
+- Branch: `migration/aes-guardian`
+- HEAD: `490a302c3263c04d686ac85d0c96cc59220884ba`
+- Opening full porcelain manifest: 1,317 entries — 100 unstaged modified, 1 unstaged deleted, 1,216 untracked, 0 staged.
+- Final full porcelain manifest after the report was created: 1,321 entries — 102 unstaged modified, 1 unstaged deleted, 1,218 untracked, 0 staged.
+- The complete opening `git status --porcelain=v1 --untracked-files=all` manifest is included in the appendix.
+- No stage, commit, reset, clean, stash, branch switch, fetch, or push was performed.
+
+### Path-level reconciliation
+
+Four status paths were added during Batch B:
+
+| Path | Opening status | Final status | Batch B ownership |
+|---|---|---|---|
+| `src/components/AppButton.tsx` | Clean | Modified | Added shared press response to the reusable general button. |
+| `src/features/aes-guardian/components/AesCard.tsx` | Clean | Modified | Added press response only for cards with an `onPress` action. |
+| `src/hooks/usePressFeedback.ts` | Absent | Untracked | New shared press-feedback hook. |
+| `docs/SANAD_MOTION_TACTILE_BATCH_B_SHARED_PRESS_AND_SUCCESS_MICROINTERACTIONS_REPORT.md` | Absent | Untracked | Required report. |
+
+Other edited paths were already in the opening manifest: `AesButton.tsx`, `AesOptionCard.tsx`, and `AesRoundArrowButton.tsx` were modified; `onboarding-demo-entry.test.tsx` and `nurse-phase2.test.tsx` were untracked. Batch B changed only the interaction implementation/test assertions and the Reanimated mock addition in those files. Their pre-batch content was not reset or replaced. No opening path disappeared and no existing status code changed. The complete final porcelain manifest and its counts are in the appendix.
+
+## Existing interaction and feedback architecture
+
+- General `AppButton` and AES `AesButton` provided different `activeOpacity` values. `AesOptionCard`, optional interactive `AesCard`, and `AesRoundArrowButton` also had independent opacity/press behavior. No single timing or reduced-motion convention covered these controls.
+- The navigation dock already animates selected icons; its press behavior was intentionally left unchanged to avoid layering a second response over its existing motion.
+- `AesToastProvider` already provides localized, themed success/error/warning/info toasts, reduced-motion-aware toast entrance/exit, and a success icon. Existing toast call sites cover successful draft save, coordination creation, notification mark-all-read, and follow-up event recording.
+- The incident submission confirmation already checks the persisted record status before presenting its success state. It shows a loading state while the record is pending and an unavailable state if persistence or authorization checks do not confirm success.
+- No new success mechanism or success call site was needed. Avoiding a duplicate toast/inline success signal preserves the existing single confirmation per flow.
+
+## Shared press response
+
+Added `src/hooks/usePressFeedback.ts` and integrated it into:
+
+- `src/components/AppButton.tsx`
+- `src/features/aes-guardian/components/AesButton.tsx`
+- `src/features/aes-guardian/components/AesCard.tsx`
+- `src/features/aes-guardian/components/AesOptionCard.tsx`
+- `src/features/aes-guardian/components/AesRoundArrowButton.tsx`
+
+Enabled controls scale to `0.985` over 80 ms on press-in, then return to `1` over 120 ms on release. This uses Reanimated 3.18.2 shared values and animated styles; scale is a transform, so it does not change layout geometry. The controls set `activeOpacity={1}` to avoid a second competing opacity response. Disabled and loading controls pass a disabled state to the hook and remain natively disabled; decorative/static cards remain ordinary `View`s and do not receive press feedback.
+
+With reduced motion enabled, press-in applies a smaller `0.99` scale immediately and release resets to `1` immediately, without timing animations. Press semantics and callbacks are unchanged. The feedback uses no directional translation and works the same in RTL.
+
+Intentionally unchanged: the custom liquid-glass navigation items and their animated icons; toast-close feedback; date pickers and form-specific controls; non-interactive cards/containers; and specialized screen-local pressables. These already have distinct behavior or are not shared action surfaces, and changing them would broaden scope or layer competing feedback.
+
+## Success feedback audit
+
+No production success-feedback code was added or changed. Audited examples retain one confirmation signal and only emit success after their operation completes:
+
+- Declaration draft save: `persistDraft` must return a saved ID before the success toast is shown; failures use an error alert.
+- Coordination creation: the database create call must resolve before its localized success toast; error cases retain error alerts and do not show success.
+- Notification mark-all-read: the update and reload must resolve before the success toast. Failure shows the existing error toast. The regression test verifies a single database mutation, success after confirmation, and no success toast when the operation rejects.
+- Follow-up event creation: the database call and post-operation identity recheck precede success feedback; failures retain error feedback.
+- Incident submission: the confirmation screen verifies persisted `recorded` status before showing success; pending and unavailable outcomes are separate.
+
+The existing toast architecture already supplies French, English, and Arabic strings through localization keys and uses the SANAD success palette. No Academy or clinical success language was added, and no success state implies clinical approval or medical safety.
+
+## Tests and validation
+
+| Command | Result |
+|---|---|
+| `npm run typecheck` | Exit 0. |
+| `npm test -- --runInBand --silent src/features/aes-guardian/__tests__/onboarding-demo-entry.test.tsx src/components/__tests__/aes-toast.test.tsx src/navigation/__tests__/LiquidGlassNavigation.test.tsx` | Exit 0 — 3 suites, 94 tests passed. Covers enabled shared controls, disabled controls, callback preservation, reduced motion, toast presentation, and existing navigation behavior. |
+| Combined focused run: `npm test -- --runInBand --silent src/features/aes-guardian/__tests__/onboarding-demo-entry.test.tsx src/features/aes-guardian/__tests__/theme-aware-components.test.tsx src/features/aes-guardian/__tests__/nurse-phase2.test.tsx src/features/aes-guardian/__tests__/notification-centre.test.tsx src/features/aes-guardian/__tests__/oh-coordination-batch6-acceptance.test.tsx src/components/__tests__/aes-toast.test.tsx src/navigation/__tests__/LiquidGlassNavigation.test.tsx` | Exit 0 — 7 suites, 189 tests passed. |
+| `npm test -- --runInBand --silent` | Exit 1 — 78 suites passed, 4 failed; 1,597 tests passed, 4 failed (1,601 total). Failures: Academy search-index expected one additional mission result; two prevention UI touch-target assertions expected a `height` property while the pre-existing shared button style uses `minHeight`; `App.test.tsx` could not render `SplashScreen` because its pre-existing safe-area mock omits `SafeAreaView`. None is in Batch B's changed production behavior. The full suite was not run before implementation, so unchanged baseline results cannot be asserted. |
+| `git diff --check` | Exit 0 — no whitespace errors. |
+
+An initial focused test attempt directly invoked press handlers on a disabled `TouchableOpacity`; the native component omits those handlers while disabled. The test was corrected to exercise the disabled press path through the control itself. The final focused and combined runs pass.
+
+## Limitations and deferred work
+
+- No device/emulator, visual, or platform acceptance was performed.
+- The full-suite failures remain unresolved and out of Batch B scope.
+- App-wide screen-specific pressables were not globally wrapped; this batch covers reusable shared controls without introducing nested animation layers.
+- Haptics/vibration, navigation transitions, edge-to-edge behavior, and broader accessibility acceptance are explicitly deferred.
+
+## Exclusion and preservation confirmation
+
+No dependencies, package manifests, native configuration, database/persistence behavior, clinical workflow semantics, navigation architecture, or safe-area implementation were changed. The A2 safe-area work, secure-random bridge, pointer-events compatibility module, generated build output, and all unrelated dirty files were preserved. `src/features/aes-guardian/__tests__/nurse-phase2.test.tsx` received only a Reanimated test-mock addition required by the new shared hook; its Batch A2 assertions and behavior were retained.
+
+<details>
+<summary>Complete opening status manifest (porcelain v1, untracked files expanded)</summary>
+
+```text
+```text
+ M App.test.tsx
+ M App.tsx
+ M android/.gradle/8.11.1/executionHistory/executionHistory.bin
+ M android/.gradle/8.11.1/executionHistory/executionHistory.lock
+ M android/.gradle/8.11.1/fileHashes/fileHashes.bin
+ M android/.gradle/8.11.1/fileHashes/fileHashes.lock
+ M android/.gradle/8.11.1/fileHashes/resourceHashesCache.bin
+ M android/.gradle/buildOutputCleanup/buildOutputCleanup.lock
+ M android/.gradle/buildOutputCleanup/outputFiles.bin
+ M android/.gradle/file-system.probe
+ M android/app/src/main/java/com/sanad/MainApplication.java
+ M package-lock.json
+ M package.json
+ M src/components/AppInput.tsx
+ M src/components/AppText.tsx
+ M src/components/AppTextInput.tsx
+ D src/components/RespiBadge.tsx
+ M src/components/index.ts
+ M src/core/audit/AuditLogger.ts
+ M src/core/auth/__tests__/boundaries.test.ts
+ M src/core/auth/boundaries.ts
+ M src/core/auth/index.ts
+ M src/core/auth/use-demo-role.ts
+ M src/core/database/AesGuardianDatabase.ts
+ M src/core/database/DatabaseService.ts
+ M src/core/database/NativeSQLiteAdapter.ts
+ M src/core/database/__tests__/audit-repair.test.ts
+ M src/core/database/__tests__/capa-operation-entropy.test.ts
+ M src/core/database/__tests__/database.test.ts
+ M src/core/database/__tests__/migration8.test.ts
+ M src/core/database/__tests__/migration9.test.ts
+ M src/core/database/__tests__/notification-workflow-hardening.test.ts
+ M src/core/database/__tests__/notification-workflow.test.ts
+ M src/core/database/capa-operation-utils.ts
+ M src/core/database/index.ts
+ M src/core/database/types.ts
+ M src/core/index.ts
+ M src/features/aes-guardian/__tests__/admin-review-batch5-acceptance.test.tsx
+ M src/features/aes-guardian/__tests__/admin-review-workflow.test.tsx
+ M src/features/aes-guardian/__tests__/correction-workflow.test.tsx
+ M src/features/aes-guardian/__tests__/declaration-coordination-status.test.tsx
+ M src/features/aes-guardian/__tests__/declaration-list-details-batch4.test.tsx
+ M src/features/aes-guardian/__tests__/declaration-list-migration.test.tsx
+ M src/features/aes-guardian/__tests__/declaration-workflow.test.tsx
+ M src/features/aes-guardian/__tests__/help-glossary-profile.test.tsx
+ M src/features/aes-guardian/__tests__/notification-centre.test.tsx
+ M src/features/aes-guardian/__tests__/notification-e2e-journeys.test.ts
+ M src/features/aes-guardian/__tests__/notification-navigation.test.ts
+ M src/features/aes-guardian/__tests__/oh-coordination-batch6-acceptance.test.tsx
+ M src/features/aes-guardian/__tests__/oh-coordination-detail-screen.test.tsx
+ M src/features/aes-guardian/__tests__/oh-coordination-workflow.test.ts
+ M src/features/aes-guardian/__tests__/onboarding-demo-entry.test.tsx
+ M src/features/aes-guardian/__tests__/prevention-action-register-ui.test.tsx
+ M src/features/aes-guardian/__tests__/prevention-action-workflow.test.ts
+ M src/features/aes-guardian/__tests__/surveillance-dashboard-ui.test.tsx
+ M src/features/aes-guardian/__tests__/surveillance-dashboard.test.ts
+ M src/features/aes-guardian/__tests__/theme-aware-components.test.tsx
+ M src/features/aes-guardian/__tests__/workspace-integration.test.ts
+ M src/features/aes-guardian/__tests__/workspace-screen.test.tsx
+ M src/features/aes-guardian/components/AesButton.tsx
+ M src/features/aes-guardian/components/AesOptionCard.tsx
+ M src/features/aes-guardian/components/AesRoundArrowButton.tsx
+ M src/features/aes-guardian/components/AesScreenContainer.tsx
+ M src/features/aes-guardian/components/AesScreenHeader.tsx
+ M src/features/aes-guardian/index.ts
+ M src/features/aes-guardian/navigation/notification-navigation-resolver.ts
+ M src/features/aes-guardian/prevention-date-format.ts
+ M src/features/aes-guardian/screens/AccessScreen.tsx
+ M src/features/aes-guardian/screens/AdminReviewActionScreen.tsx
+ M src/features/aes-guardian/screens/AdminReviewQueueScreen.tsx
+ M src/features/aes-guardian/screens/AesGuardianProfileScreen.tsx
+ M src/features/aes-guardian/screens/AesGuardianWorkspaceScreen.tsx
+ M src/features/aes-guardian/screens/CorrectionResponseScreen.tsx
+ M src/features/aes-guardian/screens/CreateCoordinationScreen.tsx
+ M src/features/aes-guardian/screens/DeclarationCoordinationStatusScreen.tsx
+ M src/features/aes-guardian/screens/DeclarationDetailsScreen.tsx
+ M src/features/aes-guardian/screens/DeclarationFormScreen.tsx
+ M src/features/aes-guardian/screens/DeclarationListScreen.tsx
+ M src/features/aes-guardian/screens/DemoAccountPickerScreen.tsx
+ M src/features/aes-guardian/screens/HelpGlossaryScreen.tsx
+ M src/features/aes-guardian/screens/NotificationCentreScreen.tsx
+ M src/features/aes-guardian/screens/OhCoordinationDetailScreen.tsx
+ M src/features/aes-guardian/screens/OhCoordinationQueueScreen.tsx
+ M src/features/aes-guardian/screens/OhFollowUpEventScreen.tsx
+ M src/features/aes-guardian/screens/PreventionActionCreateScreen.tsx
+ M src/features/aes-guardian/screens/PreventionActionDetailScreen.tsx
+ M src/features/aes-guardian/screens/PreventionActionRegisterScreen.tsx
+ M src/features/aes-guardian/screens/PrototypeDisclaimerScreen.tsx
+ M src/features/aes-guardian/screens/SplashScreen.tsx
+ M src/features/aes-guardian/screens/SubmissionConfirmationScreen.tsx
+ M src/features/aes-guardian/screens/SurveillanceDashboardScreen.tsx
+ M src/localization/index.ts
+ M src/navigation/AesGuardianTabNavigator.tsx
+ M src/navigation/AppNavigator.tsx
+ M src/navigation/DirectionalStackBackButton.tsx
+ M src/navigation/LiquidGlassNavigation.tsx
+ M src/navigation/__tests__/AesGuardianTabNavigator.test.tsx
+ M src/navigation/__tests__/LiquidGlassNavigation.test.tsx
+ M src/navigation/routes.ts
+ M src/theme/__tests__/SanadUiKittenProvider.test.tsx
+ M src/theme/tokens/colors.ts
+?? .kilo/plans/1796166260929-batch-05d-legal-reconstruction.md
+?? Decret_loi_2023_17.pdf
+?? Decret_loi_2023_17.txt
+?? Loi_2004_63.pdf
+?? Loi_2004_63.txt
+?? Loi_2004_63_pymupdf.txt
+?? android/app/src/main/java/com/sanad/SanadSecureRandomModule.java
+?? android/app/src/main/java/com/sanad/SanadSecureRandomPackage.java
+?? android/compat-pointer-events/build/generated/source/buildConfig/debug/com/sanad/compat/pointerevents/BuildConfig.java
+?? android/compat-pointer-events/build/generated/source/buildConfig/release/com/sanad/compat/pointerevents/BuildConfig.java
+?? android/compat-pointer-events/build/intermediates/aapt_friendly_merged_manifests/debug/processDebugManifest/aapt/AndroidManifest.xml
+?? android/compat-pointer-events/build/intermediates/aapt_friendly_merged_manifests/debug/processDebugManifest/aapt/output-metadata.json
+?? android/compat-pointer-events/build/intermediates/aapt_friendly_merged_manifests/release/processReleaseManifest/aapt/AndroidManifest.xml
+?? android/compat-pointer-events/build/intermediates/aapt_friendly_merged_manifests/release/processReleaseManifest/aapt/output-metadata.json
+?? android/compat-pointer-events/build/intermediates/aar_main_jar/debug/syncDebugLibJars/classes.jar
+?? android/compat-pointer-events/build/intermediates/aar_main_jar/release/syncReleaseLibJars/classes.jar
+?? android/compat-pointer-events/build/intermediates/aar_metadata/debug/writeDebugAarMetadata/aar-metadata.properties
+?? android/compat-pointer-events/build/intermediates/aar_metadata/release/writeReleaseAarMetadata/aar-metadata.properties
+?? android/compat-pointer-events/build/intermediates/annotation_processor_list/debug/javaPreCompileDebug/annotationProcessors.json
+?? android/compat-pointer-events/build/intermediates/annotation_processor_list/release/javaPreCompileRelease/annotationProcessors.json
+?? android/compat-pointer-events/build/intermediates/annotations_typedef_file/debug/extractDebugAnnotations/typedefs.txt
+?? android/compat-pointer-events/build/intermediates/annotations_typedef_file/release/extractReleaseAnnotations/typedefs.txt
+?? android/compat-pointer-events/build/intermediates/compile_library_classes_jar/debug/bundleLibCompileToJarDebug/classes.jar
+?? android/compat-pointer-events/build/intermediates/compile_library_classes_jar/release/bundleLibCompileToJarRelease/classes.jar
+?? android/compat-pointer-events/build/intermediates/compile_r_class_jar/debug/generateDebugRFile/R.jar
+?? android/compat-pointer-events/build/intermediates/compile_r_class_jar/release/generateReleaseRFile/R.jar
+?? android/compat-pointer-events/build/intermediates/compile_symbol_list/debug/generateDebugRFile/R.txt
+?? android/compat-pointer-events/build/intermediates/compile_symbol_list/release/generateReleaseRFile/R.txt
+?? android/compat-pointer-events/build/intermediates/default_proguard_files/global/proguard-android-optimize.txt-8.6.0
+?? android/compat-pointer-events/build/intermediates/default_proguard_files/global/proguard-android.txt-8.6.0
+?? android/compat-pointer-events/build/intermediates/default_proguard_files/global/proguard-defaults.txt-8.6.0
+?? android/compat-pointer-events/build/intermediates/full_jar/release/createFullJarRelease/full.jar
+?? android/compat-pointer-events/build/intermediates/incremental/debug-mergeJavaRes/merge-state
+?? android/compat-pointer-events/build/intermediates/incremental/debug/packageDebugResources/compile-file-map.properties
+?? android/compat-pointer-events/build/intermediates/incremental/debug/packageDebugResources/merger.xml
+?? android/compat-pointer-events/build/intermediates/incremental/mergeDebugJniLibFolders/merger.xml
+?? android/compat-pointer-events/build/intermediates/incremental/mergeDebugShaders/merger.xml
+?? android/compat-pointer-events/build/intermediates/incremental/mergeReleaseJniLibFolders/merger.xml
+?? android/compat-pointer-events/build/intermediates/incremental/mergeReleaseShaders/merger.xml
+?? android/compat-pointer-events/build/intermediates/incremental/packageDebugAssets/merger.xml
+?? android/compat-pointer-events/build/intermediates/incremental/packageReleaseAssets/merger.xml
+?? android/compat-pointer-events/build/intermediates/incremental/release-mergeJavaRes/merge-state
+?? android/compat-pointer-events/build/intermediates/incremental/release/mergeReleaseResources/compile-file-map.properties
+?? android/compat-pointer-events/build/intermediates/incremental/release/mergeReleaseResources/merger.xml
+?? android/compat-pointer-events/build/intermediates/incremental/release/packageReleaseResources/compile-file-map.properties
+?? android/compat-pointer-events/build/intermediates/incremental/release/packageReleaseResources/merger.xml
+?? android/compat-pointer-events/build/intermediates/java_res/debug/processDebugJavaRes/out/META-INF/compat-pointer-events_debug.kotlin_module
+?? android/compat-pointer-events/build/intermediates/java_res/release/processReleaseJavaRes/out/META-INF/compat-pointer-events_release.kotlin_module
+?? android/compat-pointer-events/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/sanad/compat/pointerevents/BuildConfig.class
+?? android/compat-pointer-events/build/intermediates/javac/release/compileReleaseJavaWithJavac/classes/com/sanad/compat/pointerevents/BuildConfig.class
+?? android/compat-pointer-events/build/intermediates/lint_model/release/generateReleaseLintModel/module.xml
+?? android/compat-pointer-events/build/intermediates/lint_model/release/generateReleaseLintModel/release-artifact-dependencies.xml
+?? android/compat-pointer-events/build/intermediates/lint_model/release/generateReleaseLintModel/release-artifact-libraries.xml
+?? android/compat-pointer-events/build/intermediates/lint_model/release/generateReleaseLintModel/release.xml
+?? android/compat-pointer-events/build/intermediates/lint_model_metadata/release/writeReleaseLintModelMetadata/lint-model-metadata.properties
+?? android/compat-pointer-events/build/intermediates/local_aar_for_lint/release/out.aar
+?? android/compat-pointer-events/build/intermediates/local_only_symbol_list/debug/parseDebugLocalResources/R-def.txt
+?? android/compat-pointer-events/build/intermediates/local_only_symbol_list/release/parseReleaseLocalResources/R-def.txt
+?? android/compat-pointer-events/build/intermediates/manifest_merge_blame_file/debug/processDebugManifest/manifest-merger-blame-debug-report.txt
+?? android/compat-pointer-events/build/intermediates/manifest_merge_blame_file/release/processReleaseManifest/manifest-merger-blame-release-report.txt
+?? android/compat-pointer-events/build/intermediates/merged_java_res/debug/mergeDebugJavaResource/feature-compat-pointer-events.jar
+?? android/compat-pointer-events/build/intermediates/merged_java_res/release/mergeReleaseJavaResource/feature-compat-pointer-events.jar
+?? android/compat-pointer-events/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml
+?? android/compat-pointer-events/build/intermediates/merged_manifest/release/processReleaseManifest/AndroidManifest.xml
+?? android/compat-pointer-events/build/intermediates/nested_resources_validation_report/debug/generateDebugResources/nestedResourcesValidationReport.txt
+?? android/compat-pointer-events/build/intermediates/nested_resources_validation_report/release/generateReleaseResources/nestedResourcesValidationReport.txt
+?? android/compat-pointer-events/build/intermediates/runtime_library_classes_jar/release/bundleLibRuntimeToJarRelease/classes.jar
+?? android/compat-pointer-events/build/intermediates/source_set_path_map/release/mapReleaseSourceSetPaths/file-map.txt
+?? android/compat-pointer-events/build/intermediates/symbol_list_with_package_name/debug/generateDebugRFile/package-aware-r.txt
+?? android/compat-pointer-events/build/intermediates/symbol_list_with_package_name/release/generateReleaseRFile/package-aware-r.txt
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab_i
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab_i
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab_i
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab_i
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab_i
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab_i
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/counters.tab
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab_i
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab_i
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/last-build.bin
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/classpath-snapshot/shrunk-classpath-snapshot.bin
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/local-state/build-history.bin
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab_i
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab_i
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab_i
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab_i
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab_i
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab_i
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/counters.tab
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab_i
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab_i
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/last-build.bin
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/classpath-snapshot/shrunk-classpath-snapshot.bin
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/local-state/build-history.bin
+?? android/compat-pointer-events/build/outputs/aar/compat-pointer-events-debug.aar
+?? android/compat-pointer-events/build/outputs/aar/compat-pointer-events-release.aar
+?? android/compat-pointer-events/build/outputs/logs/manifest-merger-debug-report.txt
+?? android/compat-pointer-events/build/outputs/logs/manifest-merger-release-report.txt
+?? android/compat-pointer-events/build/tmp/compileDebugJavaWithJavac/previous-compilation-data.bin
+?? android/compat-pointer-events/build/tmp/compileReleaseJavaWithJavac/previous-compilation-data.bin
+?? android/compat-pointer-events/build/tmp/kotlin-classes/debug/META-INF/compat-pointer-events_debug.kotlin_module
+?? android/compat-pointer-events/build/tmp/kotlin-classes/debug/com/facebook/react/uimanager/ReactPointerEventsView.class
+?? android/compat-pointer-events/build/tmp/kotlin-classes/release/META-INF/compat-pointer-events_release.kotlin_module
+?? android/compat-pointer-events/build/tmp/kotlin-classes/release/com/facebook/react/uimanager/ReactPointerEventsView.class
+?? decode_loi.py
+?? docs/SANAD_ACADEMY_BATCH_10_15_PROGRAMME_REPORT.md
+?? docs/SANAD_ACADEMY_BATCH_10_GLOSSARY_REPORT.md
+?? docs/SANAD_ACADEMY_BATCH_11_REFERENCES_REPORT.md
+?? docs/SANAD_ACADEMY_BATCH_12_LEARNER_PROGRESS_REPORT.md
+?? docs/SANAD_ACADEMY_BATCH_13R_MISSION_SEMANTICS_REPAIR_REPORT.md
+?? docs/SANAD_ACADEMY_BATCH_13_MISSION_LEARNING_REPORT.md
+?? docs/SANAD_ACADEMY_BATCH_14_DISCOVERY_REPORT.md
+?? docs/SANAD_ACADEMY_BATCH_15_INTEGRATION_QA_REPORT.md
+?? docs/SANAD_ACADEMY_BATCH_5_SCHEMA_VALIDATION_REPORT.md
+?? docs/SANAD_ACADEMY_BATCH_6_UI_READER_REPORT.md
+?? docs/SANAD_ACADEMY_BATCH_7_ACTIVITY_RENDERERS_REPORT.md
+?? docs/SANAD_ACADEMY_BATCH_8_ACTIVITY_SEMANTICS_REPORT.md
+?? docs/SANAD_ACADEMY_BATCH_9_SCENARIO_RENDERER_REPORT.md
+?? docs/SANAD_ACADEMY_FINAL_MASTER_AUDIT.md
+?? docs/SANAD_ACADEMY_FINAL_MASTER_AUDIT_QC_REVISION.md
+?? docs/SANAD_ACADEMY_FINAL_MASTER_AUDIT_REVISED.md
+?? docs/SANAD_ACADEMY_RESEARCH_TO_PRODUCT_MASTER_AUDIT.md
+?? docs/SANAD_ACCESSIBILITY_FONT_SCALING_REMEDIATION_REPORT.md
+?? docs/SANAD_ANIMATED_ICON_BATCH_0_COMPATIBILITY_REPORT.md
+?? docs/SANAD_ANIMATED_ICON_BATCH_1_FOUNDATION_REPORT.md
+?? docs/SANAD_ANIMATED_ICON_BATCH_2_BOTTOM_NAVIGATION_REPORT.md
+?? docs/SANAD_ANIMATED_ICON_BATCH_3_NOTIFICATION_BELL_REPORT.md
+?? docs/SANAD_ANIMATED_ICON_BATCH_4_CONTEXTUAL_CHECKMARK_REPORT.md
+?? docs/SANAD_ANIMATED_ICON_BATCH_5_ACCORDION_AND_ARROW_REPORT.md
+?? docs/SANAD_ANIMATED_ICON_BATCH_6_TOAST_DIALOG_REPORT.md
+?? docs/SANAD_BATCH_00_FRESH_BASELINE_AND_PRESERVATION_AUDIT.md
+?? docs/SANAD_BATCH_01_CLINICAL_AND_INSTITUTIONAL_APPROVAL_PACKAGE.md
+?? docs/SANAD_BATCH_01_PRODUCT_DECISION_AND_ARCHITECTURE_REGISTER.md
+?? docs/SANAD_BATCH_02_INDEPENDENT_ACADEMY_ACCESS_IMPLEMENTATION_REPORT.md
+?? docs/SANAD_BATCH_03_ACADEMY_NAVIGATION_SECURITY_AND_ROUTE_GUARDS_REPORT.md
+?? docs/SANAD_BATCH_04_ACADEMY_CONTENT_ARCHITECTURE_REPORT.md
+?? docs/SANAD_FINAL_ANDROID_DEVICE_ACCEPTANCE_REPORT.md
+?? docs/SANAD_MOTION_TACTILE_ANDROID_UX_PHASE_0_ARCHITECTURE_AUDIT.md
+?? docs/SANAD_MOTION_TACTILE_BATCH_A1R_WORKTREE_PRESERVATION_RECONCILIATION.md
+?? docs/SANAD_MOTION_TACTILE_BATCH_A1S_NATIVE_PROVENANCE_AUDIT.md
+?? docs/SANAD_MOTION_TACTILE_BATCH_A1_REANIMATED_COMPATIBILITY.md
+?? docs/SANAD_MOTION_TACTILE_BATCH_A2_EDGE_TO_EDGE_INSETS_REPORT.md
+?? docs/SANAD_NURSE_SPECIALISED_PRODUCT_TRANSITION_AUDIT.md
+?? docs/SANAD_PHASE4_BATCH1B_REMAINING_E2E_WORKFLOWS_REPORT.md
+?? docs/SANAD_PHASE4_BATCH1C_DARK_ARABIC_VISUAL_MATRIX_REPORT.md
+?? docs/SANAD_PHASE4_BATCH1C_RUN2_DARK_ARABIC_VISUAL_MATRIX_REPORT.md
+?? docs/SANAD_PHASE4_BATCH1C_R_DARK_THEME_REMEDIATION_REPORT.md
+?? docs/SANAD_PHASE4_BATCH1_DEVICE_E2E_AND_VISUAL_ACCEPTANCE_REPORT.md
+?? docs/SANAD_PHASE4_BATCH1_DEVICE_E2E_AND_VISUAL_ACCEPTANCE_RUN2_REPORT.md
+?? docs/SANAD_PHASE4_BATCH2_COORDINATION_AND_CAPA_REMEDIATION_REPORT.md
+?? docs/SANAD_TRANSITION_PHASE_1_REPORT.md
+?? docs/SANAD_TRANSITION_PHASE_2_REPORT.md
+?? docs/SANAD_TRANSITION_PHASE_3_REPORT.md
+?? docs/SANAD_UI_ACCESSIBILITY_LOCALIZATION_ACCEPTANCE_REPORT.md
+?? docs/SANAD_UX_REFINEMENT_BATCH_01_HOME_AND_VISUAL_DENSITY.md
+?? docs/SANAD_UX_REFINEMENT_BATCH_02_FORMS_AND_INPUT_EXPERIENCE.md
+?? docs/SANAD_UX_REFINEMENT_BATCH_03_NAVIGATION_AND_TRANSITIONS.md
+?? docs/SANAD_UX_REFINEMENT_BATCH_04_DETAIL_RETURN_CONTINUITY.md
+?? docs/SANAD_UX_REFINEMENT_BATCH_05_ACCESSIBILITY_AND_SMALL_SCREEN_RESILIENCE.md
+?? docs/SANAD_UX_REFINEMENT_BATCH_06_CROSS_WORKFLOW_ACCEPTANCE.md
+?? docs/SANAD_WAVE_1_BATCH_1_TOAST_INTEGRATION_REPORT.md
+?? docs/SANAD_WAVE_1_BATCH_2_ALERT_DIALOG_BASELINE_STATUS.txt
+?? docs/SANAD_WAVE_1_BATCH_2_ALERT_DIALOG_FINAL_STATUS.txt
+?? docs/SANAD_WAVE_1_BATCH_2_ALERT_DIALOG_REPORT.md
+?? docs/SANAD_WAVE_1_BATCH_2_PROGRESS_COMPONENTS_REPORT.md
+?? docs/SANAD_WAVE_5_OH_CAPA_WORKFLOW_INTEGRITY_REPORT.md
+?? docs/SANAD_WAVE_6_OFFLINE_RESILIENCE_REPORT.md
+?? docs/SANAD_WAVE_7_SURVEILLANCE_DATA_INTEGRITY_REPORT.md
+?? docs/SANAD_WAVE_8_WORKFLOW_INTEGRATION_REPORT.md
+?? docs/SANAD_WAVE_9_INTEGRATION_CLOSURE_REPORT.md
+?? docs/SANAD_WHOLE_APP_RESEARCH_BATCH_01_GAP_AUDIT.md
+?? docs/SANAD_WHOLE_APP_RESEARCH_BATCH_02_TUNISIAN_SOURCE_RECONCILIATION.md
+?? docs/SANAD_WHOLE_APP_RESEARCH_BATCH_03_CLINICAL_GOVERNANCE_AND_BILINGUAL_VALIDATION.md
+?? docs/SANAD_WHOLE_APP_RESEARCH_BATCH_04_TUNISIAN_LEGAL_AND_REGULATORY_VERIFICATION.md
+?? docs/SANAD_WHOLE_APP_RESEARCH_BATCH_05B_LEGAL_SOURCE_INTEGRITY_AND_DECISION_RECONSTRUCTION.md
+?? docs/SANAD_WHOLE_APP_RESEARCH_BATCH_05C_PRIMARY_TEXT_LEGAL_RECONSTRUCTION.md
+?? docs/SANAD_WHOLE_APP_RESEARCH_BATCH_05_PRIMARY_SOURCE_COMPLETION_AND_CLAIM_CORRECTION.md
+?? docs/research/functional-enhancements/SANAD_FUNCTIONAL_ENHANCEMENT_WAVE_1B_REPORT.md
+?? docs/research/functional-enhancements/SANAD_FUNCTIONAL_ENHANCEMENT_WAVE_1_REPORT.md
+?? docs/research/functional-enhancements/SANAD_FUNCTIONAL_ENHANCEMENT_WAVE_2_REPORT.md
+?? docs/research/functional-enhancements/SANAD_FUNCTIONAL_ENHANCEMENT_WAVE_3_REPORT.md
+?? docs/research/functional-enhancements/SANAD_WAVE_3B_SUBMISSION_AUTHORIZATION_REPORT.md
+?? docs/research/functional-enhancements/SANAD_WAVE_3C_DRAFT_CREATION_AUTHORIZATION_REPORT.md
+?? docs/research/functional-enhancements/SANAD_WAVE_4_NOTIFICATION_ACTIONABILITY_REPORT.md
+?? docs/research/master-synthesis/SANAD_APPROVED_SCOPE_CANDIDATE_AND_IMPLEMENTATION_ROADMAP.md
+?? docs/research/master-synthesis/SANAD_CLINICAL_CONTENT_AND_VALIDATION_REGISTER.md
+?? docs/research/master-synthesis/SANAD_MASTER_EVIDENCE_AND_SOURCE_REGISTER.md
+?? docs/research/master-synthesis/SANAD_MASTER_REQUIREMENTS_AND_DECISION_REGISTER.md
+?? docs/research/master-synthesis/SANAD_MASTER_RESEARCH_FILE_INVENTORY.md
+?? docs/research/master-synthesis/SANAD_MASTER_RESEARCH_SYNTHESIS_AND_PROJECT_REFERENCE.md
+?? docs/research/master-synthesis/SANAD_REPOSITORY_REALITY_AND_ARCHITECTURE_AUDIT.md
+?? docs/research/master-synthesis/SANAD_RESEARCH_CONSOLIDATION_EXECUTIVE_HANDOVER.md
+?? docs/research/open-source/SANAD_ARCHITECTURAL_ADAPTATION_NEXT_INTEGRATION_REPORT.md
+?? docs/research/open-source/SANAD_COMPONENT_INTEGRATION_AUDIT_SUMMARY.md
+?? docs/research/open-source/SANAD_COMPONENT_INTEGRATION_CLOSURE_AUDIT.md
+?? docs/research/open-source/SANAD_COMPONENT_INTEGRATION_MASTER_ROADMAP.md
+?? docs/research/open-source/SANAD_COMPONENT_INTEGRATION_RECONCILIATION.md
+?? docs/research/open-source/SANAD_COMPONENT_LIBRARY_MASTER_INVENTORY.md
+?? docs/research/open-source/SANAD_DATE_PICKER_INTEGRATION_REPORT.md
+?? docs/research/open-source/SANAD_DEPARTMENT_CODE_DOMAIN_CONTRACT.md
+?? docs/research/open-source/SANAD_REMAINING_COMPONENT_OPPORTUNITIES_REPORT.md
+?? docs/research/open-source/SANAD_SEARCH_BAR_INTEGRATION_REPORT.md
+?? docs/research/open-source/SANAD_WAVE_3_NEXT_INTEGRATION_REPORT.md
+?? docs/research/open-source/SANAD_WAVE_3_REMAINING_OPPORTUNITIES_REPORT.md
+?? docs/research/open-source/batch-05/BATCH_05_FULL_REPORT.md
+?? docs/research/open-source/batch-05/FEATURE_GAP_MAPPING.md
+?? docs/research/open-source/batch-05/FINAL_REPORT.md
+?? docs/research/open-source/batch-05/INTEGRATION_OPPORTUNITIES.md
+?? docs/research/open-source/batch-05/NEW_CANDIDATE_CATALOGUE.md
+?? docs/research/open-source/batch-05/NEXT_IMPLEMENTATION_BATCHES.md
+?? docs/research/open-source/batch-05/PREVIOUS_BATCH_RECONCILIATION.md
+?? docs/research/open-source/batch-05/README.md
+?? docs/research/open-source/batch-05/REJECTED_AND_DEFERRED.md
+?? "docs/research/research programmes 2, 3 and master synthesis.zip"
+?? docs/research/research-programme-ii/SANAD_Research_Programme_II_Batch1.md
+?? docs/research/research-programme-ii/SANAD_Research_Programme_II_Batch2.md
+?? docs/research/research-programme-ii/SANAD_Research_Programme_II_Batch4_NSI_Epidemiology_Tunisia.md
+?? docs/research/research-programme-ii/SANAD_Research_Programme_II_Batch_3_Gamification_Serious_Games.md
+?? docs/research/research-programme-ii/SANAD_Research_Programme_II_Batch_4_React_Native_Architecture_Offline_Implementation.md
+?? docs/research/research-programme-ii/SANAD_Research_Programme_II_Batch_5_Final_Integrated_Specification.md
+?? docs/research/research-programme-iii/SANAD_Research_Programme_III_Batch_1_Tunisian_Clinical_Validation.md
+?? docs/research/research-programme-iii/SANAD_Research_Programme_III_Batch_2_PFE_Questionnaire_and_Evaluation_Methodology.md
+?? docs/research/research-programme-iii/SANAD_Research_Programme_III_Batch_3_Nursing_Needs_UCD.md
+?? docs/research/research-programme-iii/SANAD_Research_Programme_III_Batch_4_Bilingual_Medical_Content_Validation.md
+?? docs/research/research-programme-iii/SANAD_Research_Programme_III_Batch_5_Privacy_Ethics_and_Institutional_Feasibility.md
+?? docs/research/research-programme-iii/SANAD_Research_Programme_III_Batch_6_Integrated_Technical_and_Product_Audit.md
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/01_welcome_fr.png
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/01_welcome_fr.xml
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/02_welcome_after_wait_fr.png
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/03_welcome_ar.png
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/03_welcome_ar.xml
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/04_access_ar.png
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/04_access_ar.xml
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/05_demo_roles_ar.png
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/05_demo_roles_ar.xml
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/06_workspace_ar.png
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/06_workspace_ar.xml
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/07_declaration_list_ar.png
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/07_declaration_list_ar.xml
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/08_declaration_detail_ar.png
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/08_declaration_detail_ar.xml
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/09_declaration_detail_ar_corrected.png
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/10_welcome_restored_fr.png
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/listdump.xml
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/00-current-launch.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/02-after-welcome.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/03-demo-role-picker.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/04-exposed-arabic-home.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/05-exposed-arabic-declaration.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/06-exposed-arabic-followup.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/07-quality-arabic-home.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/08-quality-arabic-surveillance.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/09-quality-arabic-prevention.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/10-admin-arabic-home.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/11-admin-arabic-review.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/12-admin-arabic-prevention.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/13-oh-arabic-home.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/14-oh-arabic-followup.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/15-tech-arabic-home.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/16-tech-arabic-profile.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/17-tech-profile-fr.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/19-tech-home-fr.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/22-tech-profile-fr-scrolled.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/23-tech-profile-en.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/24-tech-home-en.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/25-exposed-en-home.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/26-exposed-en-declaration.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/27-android-back.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/28-small-screen-exposed.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/29-welcome-ar-final.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/30-final-arabic-home.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/31-keyboard-open.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/32-installed-build-arabic-home.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/33-followup-selection-loading.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/34-followup-destination-settled.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/admin-review-queue.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/admin-review-queue.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/admin-reviewer-workspace.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/admin-reviewer-workspace.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/after-android-back-from-notifications.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/after-android-back-from-notifications.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/after-welcome.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/back-reproduction-exposed-workspace.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/back-transition-access.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/back-transition-current.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/background-foreground-state.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/background-foreground-state.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/baseline-home.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/demo-picker-after-back.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/demo-role-picker-selected.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/demo-role-picker.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/demo-role-picker.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/exposed-declaration-action.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/exposed-declaration-action.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/exposed-notification-centre.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/exposed-notification-centre.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/exposed-workspace-english.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/exposed-workspace-english.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/exposed-workspace-large-font-1.3-02.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/exposed-workspace-large-font-1.3.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/exposed-workspace-large-font.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/exposed-workspace.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/exposed-workspace.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/final-french-workspace.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/final-french-workspace.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/final-post-scale-screen.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/final-post-scale-screen.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/installed-com.sanad-after-install.apk
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/installed-com.sanad-before-install.apk
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/logcat-after-launch.txt
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/logcat-prelaunch.txt
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/logcat-runtime-final.txt
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/notification-centre-back-test.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/oh-coordination-queue.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/oh-coordination-queue.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/oh-professional-workspace.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/oh-professional-workspace.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/prevention-overview-arabic.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/prevention-overview-arabic.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/prevention-overview-bottom.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/prevention-overview-fr.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/prevention-overview-fr.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/prevention-register-quality.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/prevention-register-quality.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/profile-arabic-locale-selector.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/profile-languages-scrolled.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/quality-staff-workspace-arabic.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/quality-staff-workspace-arabic.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/quality-staff-workspace-english-02.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/quality-staff-workspace-english.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/quality-staff-workspace-english.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/quality-staff-workspace.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/quality-staff-workspace.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-after-keyboard-cancel.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-after-reset-tap.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-after-reset-tap.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-dashboard-arabic.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-dashboard-arabic.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-dashboard-english-02.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-dashboard-english.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-dashboard-english.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-dashboard-fr.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-dashboard-fr.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-distributions-bottom.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-distributions-bottom.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-filters-cleared.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-filters-scrolled.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-indicators-and-charts.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-indicators-and-charts.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-invalid-calendar-date.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-invalid-calendar-date.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-invalid-date.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-invalid-filter-visible.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-invalid-filter-visible.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-oh-summary.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-oh-summary.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-reset-confirmed.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-returned.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-start-date-after-keyboard.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-start-date-entered.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-start-date-valid.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-status-filtered.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-tech-unauthorized-ar.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-tech-unauthorized-ar.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/tech-admin-profile-arabic.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/tech-admin-profile-arabic.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/tech-admin-profile-english.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/tech-admin-profile-english.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/tech-admin-profile-settings.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/tech-admin-profile-settings.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/tech-admin-workspace.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/tech-admin-workspace.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/uiautomator-baseline.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/welcome-fr.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/workspace-arabic-tech.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/workspace-large-font-1.3.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/workspace-role-selector-before-tech.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/workspace-role-selector-scrolled.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/workspace-role-selector-tech-visible.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/arabic-prevention-normal.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/arabic-prevention-normal.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/arabic-profile-locale.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/arabic-workspace-normal.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/arabic-workspace-normal.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/baseline-hierarchy.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/baseline-home-hierarchy.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/baseline-home-screen.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/baseline-screen.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-prevention-ar.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-prevention-ar.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-prevention-fr.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-prevention-fr.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-prevention-start.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-prevention-start.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-prevention-statuses-ar.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-prevention-statuses-ar.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-prevention-statuses-fr.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-prevention-statuses-fr.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-surveillance-ar.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-surveillance-ar.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-surveillance-fr.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-surveillance-fr.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-workspace-ar-verified.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-workspace-ar-verified.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-workspace-ar.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-workspace-ar.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-workspace-fr.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-workspace-fr.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-prevention-clean.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-prevention-clean.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-prevention-start-clean.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-prevention-start-clean.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-prevention.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-prevention.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-profile-current.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-profile-current.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-surveillance-clean.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-surveillance-clean.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-surveillance-kpis-charts.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-surveillance-kpis-charts.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-surveillance-summary-charts.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-surveillance-summary-charts.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-surveillance-top-clean.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-surveillance-top-clean.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-surveillance.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-workspace-clean.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-workspace-clean.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-workspace.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-workspace.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-clear-probe.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-exact-probe.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-incomplete-iso.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-incomplete-iso.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-invalid-calendar-exact.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-invalid-calendar-exact.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-invalid-calendar.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-invalid-calendar.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-probe-start.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-reset.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-reversed-range.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-reversed-range.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-valid-empty-range.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-valid-empty-range.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-valid-range-confirmed.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-valid-range.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-valid-range.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-visible.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/device-final-state.txt
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/final-before-home.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/final-exposed-workspace.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/final-exposed-workspace.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/final-quality-home.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/git-status-final-post-report.txt
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/git-status-final-pre-report.txt
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/git-status-initial-full.txt
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/installed-com.sanad-baseline.apk
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/locale-restored-french.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/logcat-after-clean-relaunch.txt
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/logcat-before-clean-relaunch.txt
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/logcat-runtime-final-relevant.txt
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/post-metro-quality-workspace.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/post-relaunch-demo-picker.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/post-relaunch-hierarchy.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/post-relaunch-welcome-next.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/profile-locale-controls.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/quality-workspace.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/reduced-motion-surveillance.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/reduced-motion-surveillance.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/reduced-motion-workspace.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/reduced-motion-workspace.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/restore-locale-controls.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/restore-locale-start.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/role-selector-visible.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/rotation-surveillance-landscape.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/rotation-surveillance-landscape.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/rotation-workspace-landscape.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/rotation-workspace-landscape.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/surveillance-initial.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/talkback-enabled-accessibility-dump.txt
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/talkback-permission-prompt.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/talkback-permission-prompt.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/talkback-relevant-logcat.txt
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/talkback-workspace-hierarchy.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/talkback-workspace.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/accessibility-settings.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/current-screen-check.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/dark-initial-state.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-end-focused-fr-baseline.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-end-focused-fr-baseline.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-entry-keyboard-dismissed-fr-compact.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-entry-keyboard-dismissed-fr-compact.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-filter-reset-current.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-incomplete-retention-fr.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-incomplete-retention-fr.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-invalid-calendar-retention-fr.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-invalid-calendar-retention-fr.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-iso-ltr-ar-baseline.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-iso-ltr-ar-baseline.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-reset-after-invalid-fr.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-reset-after-invalid-fr.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-reversed-retention-fr-verified.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-reversed-retention-fr-verified.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-reversed-retention-fr.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-reversed-retention-fr.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-start-entered-fr-compact.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-start-entered-fr-compact.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-start-partial-current.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-valid-empty-range-fr.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-valid-empty-range-fr.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-valid-range-fr.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-valid-range-fr.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/demo-entry.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/demo-entry.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/demo-login-ar-compact-font-1_3.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/demo-login-ar-compact-font-1_3.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/final-restored-workspace-fr-exposed.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/final-restored-workspace-fr-exposed.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/font-1_3-demo-roles-scrolled.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/font-1_3-demo-roles-scrolled2.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/font-1_3-demo-roles.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/font15-demo-accounts.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/font15-demo-accounts2.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/font15-demo-accounts3.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/font15-demo-accounts4.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/font15-initial-state.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/font15-login-state.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/landscape-initial-state.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/onboarding-ar-compact-font-1_3.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/onboarding-ar-compact-font-1_3.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/onboarding-next.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/onboarding-next.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/phase3h-accessibility-availability.txt
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/phase3h-apk-identity.txt
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/phase3h-copy-manifest-exclusions.txt
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/phase3h-copy-manifest.csv
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/phase3h-emulator-baseline.txt
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/phase3h-install-logcat-summary.txt
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/phase3h-installed-package.txt
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/phase3h-logcat-after-install.txt
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/phase3h-logcat-before-install.txt
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/phase3h-react-native-config.json
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/post-install-splash-fr.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/post-install-splash-fr.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/prevention-fr-baseline.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/prevention-fr-baseline.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/prevention-fr-dark-baseline.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/prevention-fr-dark-baseline.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/prevention-fr-dark-landscape.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/prevention-fr-dark-landscape.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/prevention-quality-fr-compact-top.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/prevention-quality-fr-compact-top.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/profile-font13-locale.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/profile-font13-locale2.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/profile-font15-locale.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/profile-font15-locale2.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/profile-font15-locale3.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/profile-locale-current.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/profile-quality-ar-compact-locale.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/profile-quality-ar-compact.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/profile-quality-ar-compact.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/profile-quality-fr-bottom.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/profile-quality-fr-bottom.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/profile-quality-fr.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/profile-quality-fr.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/restored-app-state.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/restored-app-state2.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/restored-demo-accounts.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/sanad-phase3h-debug.apk
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/sanad-phase3h-final-installed-base.apk
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/sanad-phase3h-installed-base.apk
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-ar-baseline.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-ar-baseline.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-ar-compact-font-1_3-accepted.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-ar-compact-font-1_3-accepted.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-ar-compact-font-1_5-accepted.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-ar-compact-font-1_5-accepted.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-fr-compact-date-focused.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-fr-compact-date-focused.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-fr-compact-font-1_3-accepted.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-fr-compact-font-1_3-accepted.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-fr-compact-font-1_5-accepted.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-fr-compact-font-1_5-accepted.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-fr-dark-baseline.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-fr-dark-baseline.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-fr-dark-landscape.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-fr-dark-landscape.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-quality-ar-compact-top.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-quality-ar-compact-top.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-quality-fr-baseline-bottom.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-quality-fr-baseline-bottom.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-quality-fr-baseline.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-quality-fr-baseline.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-quality-fr-compact.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-quality-fr-compact.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/talkback-app-start.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/talkback-app-start.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/talkback-detail.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/talkback-enabled-state.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/talkback-focus-step1.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/talkback-warning.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-ar-compact-font-1_3-accepted.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-ar-compact-font-1_3-accepted.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-ar-compact-font-1_5-accepted.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-ar-compact-font-1_5-accepted.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-fr-compact-font-1_3-accepted.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-fr-compact-font-1_3-accepted.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-fr-compact-font-1_5-accepted.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-fr-compact-font-1_5-accepted.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-fr-dark-baseline.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-fr-dark-baseline.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-fr-dark-landscape.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-fr-dark-landscape.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-quality-ar-compact-role-scroll-left.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-quality-ar-compact-role-scroll-left.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-quality-ar-compact-scrolled.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-quality-ar-compact-scrolled.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-quality-ar-compact.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-quality-ar-compact.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-quality-fr-baseline.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-quality-fr-baseline.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-quality-fr-compact.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-quality-fr-compact.xml
+?? evidence/SANAD_final_acceptance_20261127T080432_0100_debug.apk
+?? evidence/SANAD_final_acceptance_20261127T080432_0100_initial.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_admin.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_after_wait.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_arabic_welcome.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_arabic_workspace.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_english_welcome.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_english_workspace.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_font13_welcome.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_font13_workspace.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_font20_welcome.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_font20_workspace.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_font20_workspace_scrolled.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_initial.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_keyboard_dismissed.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_mark_all_complete.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_mark_all_dialog.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_notifications.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_offline_draft_saved.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_offline_restart.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_oh.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_quality.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_tech.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_tech_verified.png
+?? evidence/SANAD_final_acceptance_20261127T0825_emulator_after_wait.png
+?? evidence/SANAD_font_scaling_remediation_20261127T0910_debug.apk
+?? evidence/SANAD_font_scaling_remediation_after_2p0_current.png
+?? evidence/SANAD_font_scaling_remediation_after_ar_1p0_scrolled.png
+?? evidence/SANAD_font_scaling_remediation_after_ar_1p0_top.png
+?? evidence/SANAD_font_scaling_remediation_after_ar_1p3_scrolled.png
+?? evidence/SANAD_font_scaling_remediation_after_ar_1p3_top.png
+?? evidence/SANAD_font_scaling_remediation_after_ar_2p0_position_candidate.png
+?? evidence/SANAD_font_scaling_remediation_after_ar_2p0_scrolled.png
+?? evidence/SANAD_font_scaling_remediation_after_ar_2p0_scrolled_candidate.png
+?? evidence/SANAD_font_scaling_remediation_after_ar_2p0_scrolled_verified.png
+?? evidence/SANAD_font_scaling_remediation_after_ar_2p0_scrolled_verified_v2.png
+?? evidence/SANAD_font_scaling_remediation_after_ar_2p0_top.png
+?? evidence/SANAD_font_scaling_remediation_after_ar_2p0_top_verified.png
+?? evidence/SANAD_font_scaling_remediation_after_en_1.0_top.png
+?? evidence/SANAD_font_scaling_remediation_after_en_1p0_scrolled.png
+?? evidence/SANAD_font_scaling_remediation_after_en_1p0_top.png
+?? evidence/SANAD_font_scaling_remediation_after_en_1p3_scrolled.png
+?? evidence/SANAD_font_scaling_remediation_after_en_1p3_top.png
+?? evidence/SANAD_font_scaling_remediation_after_en_2p0_scrolled.png
+?? evidence/SANAD_font_scaling_remediation_after_en_2p0_scrolled_verified.png
+?? evidence/SANAD_font_scaling_remediation_after_en_2p0_top.png
+?? evidence/SANAD_font_scaling_remediation_after_en_2p0_top_verified.png
+?? evidence/SANAD_font_scaling_remediation_after_fr_1p0_scrolled.png
+?? evidence/SANAD_font_scaling_remediation_after_fr_1p0_top.png
+?? evidence/SANAD_font_scaling_remediation_after_fr_1p3_scrolled.png
+?? evidence/SANAD_font_scaling_remediation_after_fr_1p3_top.png
+?? evidence/SANAD_font_scaling_remediation_after_fr_2p0_scrolled.png
+?? evidence/SANAD_font_scaling_remediation_after_fr_2p0_scrolled_verified.png
+?? evidence/SANAD_font_scaling_remediation_after_fr_2p0_top.png
+?? evidence/SANAD_font_scaling_remediation_after_fr_2p0_top_verified.png
+?? evidence/SANAD_phase4_batch1_e2e_blocker_device_unavailable.txt
+?? evidence/SANAD_phase4_batch1_run2_access_fr.png
+?? evidence/SANAD_phase4_batch1_run2_access_fr.xml
+?? evidence/SANAD_phase4_batch1_run2_admin_action_bottom.png
+?? evidence/SANAD_phase4_batch1_run2_admin_action_bottom.xml
+?? evidence/SANAD_phase4_batch1_run2_admin_home.xml
+?? evidence/SANAD_phase4_batch1_run2_admin_notification_opened.png
+?? evidence/SANAD_phase4_batch1_run2_admin_notification_opened.xml
+?? evidence/SANAD_phase4_batch1_run2_admin_notifications.png
+?? evidence/SANAD_phase4_batch1_run2_admin_notifications.xml
+?? evidence/SANAD_phase4_batch1_run2_admin_workspace.xml
+?? evidence/SANAD_phase4_batch1_run2_after_correction.xml
+?? evidence/SANAD_phase4_batch1_run2_after_list_back.png
+?? evidence/SANAD_phase4_batch1_run2_after_list_back.xml
+?? evidence/SANAD_phase4_batch1_run2_after_submission_list.png
+?? evidence/SANAD_phase4_batch1_run2_after_submission_list.xml
+?? evidence/SANAD_phase4_batch1_run2_after_wait.xml
+?? evidence/SANAD_phase4_batch1_run2_correction_check.xml
+?? evidence/SANAD_phase4_batch1_run2_correction_done.png
+?? evidence/SANAD_phase4_batch1_run2_correction_done.xml
+?? evidence/SANAD_phase4_batch1_run2_correction_final.png
+?? evidence/SANAD_phase4_batch1_run2_correction_final.xml
+?? evidence/SANAD_phase4_batch1_run2_correction_ready.xml
+?? evidence/SANAD_phase4_batch1_run2_correction_result.png
+?? evidence/SANAD_phase4_batch1_run2_correction_result.xml
+?? evidence/SANAD_phase4_batch1_run2_declaration_attestation_checked.png
+?? evidence/SANAD_phase4_batch1_run2_declaration_attestation_checked.xml
+?? evidence/SANAD_phase4_batch1_run2_declaration_draft_edited.png
+?? evidence/SANAD_phase4_batch1_run2_declaration_draft_edited.xml
+?? evidence/SANAD_phase4_batch1_run2_declaration_draft_saved.png
+?? evidence/SANAD_phase4_batch1_run2_declaration_draft_saved.xml
+?? evidence/SANAD_phase4_batch1_run2_declaration_edit_open.png
+?? evidence/SANAD_phase4_batch1_run2_declaration_edit_open.xml
+?? evidence/SANAD_phase4_batch1_run2_declaration_edit_verify.png
+?? evidence/SANAD_phase4_batch1_run2_declaration_edit_verify.xml
+?? evidence/SANAD_phase4_batch1_run2_declaration_form_step1_filled.png
+?? evidence/SANAD_phase4_batch1_run2_declaration_form_step1_filled.xml
+?? evidence/SANAD_phase4_batch1_run2_declaration_form_step1_initial.png
+?? evidence/SANAD_phase4_batch1_run2_declaration_form_step1_initial.xml
+?? evidence/SANAD_phase4_batch1_run2_declaration_form_step2.png
+?? evidence/SANAD_phase4_batch1_run2_declaration_form_step2.xml
+?? evidence/SANAD_phase4_batch1_run2_declaration_form_step3.png
+?? evidence/SANAD_phase4_batch1_run2_declaration_form_step3.xml
+?? evidence/SANAD_phase4_batch1_run2_declaration_form_step4.png
+?? evidence/SANAD_phase4_batch1_run2_declaration_form_step4.xml
+?? evidence/SANAD_phase4_batch1_run2_declaration_form_step5_review.png
+?? evidence/SANAD_phase4_batch1_run2_declaration_form_step5_review.xml
+?? evidence/SANAD_phase4_batch1_run2_declaration_list_fr.png
+?? evidence/SANAD_phase4_batch1_run2_declaration_list_fr.xml
+?? evidence/SANAD_phase4_batch1_run2_declaration_submit_attempt.png
+?? evidence/SANAD_phase4_batch1_run2_declaration_submit_attempt.xml
+?? evidence/SANAD_phase4_batch1_run2_demo_picker_fr.png
+?? evidence/SANAD_phase4_batch1_run2_demo_picker_fr.xml
+?? evidence/SANAD_phase4_batch1_run2_final_device_state.txt
+?? evidence/SANAD_phase4_batch1_run2_final_git_status.txt
+?? evidence/SANAD_phase4_batch1_run2_followup_tab_exposed.png
+?? evidence/SANAD_phase4_batch1_run2_followup_tab_exposed.xml
+?? evidence/SANAD_phase4_batch1_run2_launch.png
+?? evidence/SANAD_phase4_batch1_run2_launch.xml
+?? evidence/SANAD_phase4_batch1_run2_logcat_scan.txt
+?? evidence/SANAD_phase4_batch1_run2_new_declaration_details_draft.png
+?? evidence/SANAD_phase4_batch1_run2_new_declaration_details_draft.xml
+?? evidence/SANAD_phase4_batch1_run2_prechange_device_home.png
+?? evidence/SANAD_phase4_batch1_run2_prechange_device_home.xml
+?? evidence/SANAD_phase4_batch1_run2_profile.xml
+?? evidence/SANAD_phase4_batch1_run2_restart.png
+?? evidence/SANAD_phase4_batch1_run2_restart.xml
+?? evidence/SANAD_phase4_batch1_run2_restart_persistence.xml
+?? evidence/SANAD_phase4_batch1_run2_restart_role_picker.xml
+?? evidence/SANAD_phase4_batch1_run2_restart_role_picker2.xml
+?? evidence/SANAD_phase4_batch1_run2_restart_welcome.xml
+?? evidence/SANAD_phase4_batch1_run2_splash_fr.png
+?? evidence/SANAD_phase4_batch1_run2_splash_fr.xml
+?? evidence/SANAD_phase4_batch1_run2_systemui_anr.png
+?? evidence/SANAD_phase4_batch1_run2_systemui_anr.xml
+?? evidence/SANAD_phase4_batch1_run2_workspace_exposed_fr_offline.png
+?? evidence/SANAD_phase4_batch1_run2_workspace_exposed_fr_offline.xml
+?? evidence/SANAD_phase4_batch1_run2_workspace_return.xml
+?? evidence/SANAD_phase4_batch1b_access_oh.xml
+?? evidence/SANAD_phase4_batch1b_admin_declaration_reviewed.png
+?? evidence/SANAD_phase4_batch1b_admin_declaration_reviewed.xml
+?? evidence/SANAD_phase4_batch1b_admin_followup.png
+?? evidence/SANAD_phase4_batch1b_admin_followup.xml
+?? evidence/SANAD_phase4_batch1b_admin_offline_start.png
+?? evidence/SANAD_phase4_batch1b_admin_offline_start.xml
+?? evidence/SANAD_phase4_batch1b_admin_resubmission_actions.png
+?? evidence/SANAD_phase4_batch1b_admin_resubmission_actions.xml
+?? evidence/SANAD_phase4_batch1b_admin_resubmission_confirm.png
+?? evidence/SANAD_phase4_batch1b_admin_resubmission_confirm.xml
+?? evidence/SANAD_phase4_batch1b_admin_resubmission_notification.png
+?? evidence/SANAD_phase4_batch1b_admin_resubmission_notification.xml
+?? evidence/SANAD_phase4_batch1b_admin_resubmission_open.png
+?? evidence/SANAD_phase4_batch1b_admin_resubmission_open.xml
+?? evidence/SANAD_phase4_batch1b_admin_review_state.png
+?? evidence/SANAD_phase4_batch1b_admin_review_state.xml
+?? evidence/SANAD_phase4_batch1b_admin_reviewdetail_bottom.png
+?? evidence/SANAD_phase4_batch1b_admin_reviewdetail_bottom.xml
+?? evidence/SANAD_phase4_batch1b_admin_under_review.png
+?? evidence/SANAD_phase4_batch1b_admin_under_review.xml
+?? evidence/SANAD_phase4_batch1b_admin_workspace_after_review.png
+?? evidence/SANAD_phase4_batch1b_admin_workspace_after_review.xml
+?? evidence/SANAD_phase4_batch1b_admin_workspace_for_role_switch.png
+?? evidence/SANAD_phase4_batch1b_admin_workspace_for_role_switch.xml
+?? evidence/SANAD_phase4_batch1b_capa_create_form.png
+?? evidence/SANAD_phase4_batch1b_capa_create_form.xml
+?? evidence/SANAD_phase4_batch1b_capa_creation_result.png
+?? evidence/SANAD_phase4_batch1b_capa_creation_result.xml
+?? evidence/SANAD_phase4_batch1b_capa_error_logcat.txt
+?? evidence/SANAD_phase4_batch1b_capa_form_bottom.png
+?? evidence/SANAD_phase4_batch1b_capa_form_bottom.xml
+?? evidence/SANAD_phase4_batch1b_capa_form_filled.png
+?? evidence/SANAD_phase4_batch1b_capa_form_filled.xml
+?? evidence/SANAD_phase4_batch1b_capa_form_title_check.xml
+?? evidence/SANAD_phase4_batch1b_capa_form_top_check.png
+?? evidence/SANAD_phase4_batch1b_capa_form_top_check.xml
+?? evidence/SANAD_phase4_batch1b_capa_rationale_entered.png
+?? evidence/SANAD_phase4_batch1b_capa_rationale_entered.xml
+?? evidence/SANAD_phase4_batch1b_capa_ready_final.xml
+?? evidence/SANAD_phase4_batch1b_capa_ready_to_create.png
+?? evidence/SANAD_phase4_batch1b_capa_ready_to_create.xml
+?? evidence/SANAD_phase4_batch1b_capa_recovery_after_restart.png
+?? evidence/SANAD_phase4_batch1b_capa_recovery_after_restart.xml
+?? evidence/SANAD_phase4_batch1b_capa_retry.png
+?? evidence/SANAD_phase4_batch1b_capa_retry.xml
+?? evidence/SANAD_phase4_batch1b_capa_retry_actual.xml
+?? evidence/SANAD_phase4_batch1b_capa_second_bottom.xml
+?? evidence/SANAD_phase4_batch1b_capa_second_check.xml
+?? evidence/SANAD_phase4_batch1b_capa_second_form.png
+?? evidence/SANAD_phase4_batch1b_capa_second_form.xml
+?? evidence/SANAD_phase4_batch1b_capa_second_ready.xml
+?? evidence/SANAD_phase4_batch1b_capa_second_ready2.xml
+?? evidence/SANAD_phase4_batch1b_capa_second_result.png
+?? evidence/SANAD_phase4_batch1b_capa_second_result.xml
+?? evidence/SANAD_phase4_batch1b_capa_title_corrected.xml
+?? evidence/SANAD_phase4_batch1b_correction_filled.png
+?? evidence/SANAD_phase4_batch1b_correction_filled.xml
+?? evidence/SANAD_phase4_batch1b_correction_open.png
+?? evidence/SANAD_phase4_batch1b_correction_open.xml
+?? evidence/SANAD_phase4_batch1b_correction_resubmitted.png
+?? evidence/SANAD_phase4_batch1b_correction_resubmitted.xml
+?? evidence/SANAD_phase4_batch1b_correction_submit_dialog.png
+?? evidence/SANAD_phase4_batch1b_correction_submit_dialog.xml
+?? evidence/SANAD_phase4_batch1b_declaration_resubmission_list.png
+?? evidence/SANAD_phase4_batch1b_declaration_resubmission_list.xml
+?? evidence/SANAD_phase4_batch1b_demo_role_picker.png
+?? evidence/SANAD_phase4_batch1b_demo_role_picker.xml
+?? evidence/SANAD_phase4_batch1b_exposed_after_response.png
+?? evidence/SANAD_phase4_batch1b_exposed_after_response.xml
+?? evidence/SANAD_phase4_batch1b_exposed_declaration_detail_postrestart.png
+?? evidence/SANAD_phase4_batch1b_exposed_declaration_detail_postrestart.xml
+?? evidence/SANAD_phase4_batch1b_exposed_declaration_list_postrestart.png
+?? evidence/SANAD_phase4_batch1b_exposed_declaration_list_postrestart.xml
+?? evidence/SANAD_phase4_batch1b_exposed_followup_postrestart.png
+?? evidence/SANAD_phase4_batch1b_exposed_followup_postrestart.xml
+?? evidence/SANAD_phase4_batch1b_exposed_home_postrestart.png
+?? evidence/SANAD_phase4_batch1b_exposed_home_postrestart.xml
+?? evidence/SANAD_phase4_batch1b_exposed_notifications.png
+?? evidence/SANAD_phase4_batch1b_exposed_notifications.xml
+?? evidence/SANAD_phase4_batch1b_exposed_postrestart.png
+?? evidence/SANAD_phase4_batch1b_exposed_postrestart.xml
+?? evidence/SANAD_phase4_batch1b_exposed_privacy_postrestart.png
+?? evidence/SANAD_phase4_batch1b_exposed_privacy_postrestart.xml
+?? evidence/SANAD_phase4_batch1b_exposed_workspace.xml
+?? evidence/SANAD_phase4_batch1b_initial_state.txt
+?? evidence/SANAD_phase4_batch1b_initial_ui.xml
+?? evidence/SANAD_phase4_batch1b_oh_completed.png
+?? evidence/SANAD_phase4_batch1b_oh_completed.xml
+?? evidence/SANAD_phase4_batch1b_oh_completed_postrestart.png
+?? evidence/SANAD_phase4_batch1b_oh_completed_postrestart.xml
+?? evidence/SANAD_phase4_batch1b_oh_completion_confirm.png
+?? evidence/SANAD_phase4_batch1b_oh_completion_confirm.xml
+?? evidence/SANAD_phase4_batch1b_oh_detail_existing.png
+?? evidence/SANAD_phase4_batch1b_oh_detail_existing.xml
+?? evidence/SANAD_phase4_batch1b_oh_detail_postrestart.png
+?? evidence/SANAD_phase4_batch1b_oh_detail_postrestart.xml
+?? evidence/SANAD_phase4_batch1b_oh_event_saved.png
+?? evidence/SANAD_phase4_batch1b_oh_event_saved.xml
+?? evidence/SANAD_phase4_batch1b_oh_followup_form.png
+?? evidence/SANAD_phase4_batch1b_oh_followup_form.xml
+?? evidence/SANAD_phase4_batch1b_oh_followup_form_bottom.png
+?? evidence/SANAD_phase4_batch1b_oh_followup_form_bottom.xml
+?? evidence/SANAD_phase4_batch1b_oh_inprogress_queue.png
+?? evidence/SANAD_phase4_batch1b_oh_inprogress_queue.xml
+?? evidence/SANAD_phase4_batch1b_oh_postrestart.png
+?? evidence/SANAD_phase4_batch1b_oh_postrestart.xml
+?? evidence/SANAD_phase4_batch1b_oh_private_note_entered.png
+?? evidence/SANAD_phase4_batch1b_oh_private_note_entered.xml
+?? evidence/SANAD_phase4_batch1b_oh_queue.png
+?? evidence/SANAD_phase4_batch1b_oh_queue.xml
+?? evidence/SANAD_phase4_batch1b_oh_queue_postrestart.png
+?? evidence/SANAD_phase4_batch1b_oh_queue_postrestart.xml
+?? evidence/SANAD_phase4_batch1b_oh_workspace.png
+?? evidence/SANAD_phase4_batch1b_oh_workspace.xml
+?? evidence/SANAD_phase4_batch1b_profile_role_switch.png
+?? evidence/SANAD_phase4_batch1b_profile_role_switch.xml
+?? evidence/SANAD_phase4_batch1b_profile_role_switch_swipe.xml
+?? evidence/SANAD_phase4_batch1b_profile_role_switch_swipe2.xml
+?? evidence/SANAD_phase4_batch1b_quality_access.xml
+?? evidence/SANAD_phase4_batch1b_quality_overview_after_retry.png
+?? evidence/SANAD_phase4_batch1b_quality_overview_after_retry.xml
+?? evidence/SANAD_phase4_batch1b_quality_overview_bottom.png
+?? evidence/SANAD_phase4_batch1b_quality_overview_bottom.xml
+?? evidence/SANAD_phase4_batch1b_quality_postrestart.xml
+?? evidence/SANAD_phase4_batch1b_quality_postrestart2.png
+?? evidence/SANAD_phase4_batch1b_quality_postrestart2.xml
+?? evidence/SANAD_phase4_batch1b_quality_postrestart3.png
+?? evidence/SANAD_phase4_batch1b_quality_postrestart3.xml
+?? evidence/SANAD_phase4_batch1b_quality_postrestart4.png
+?? evidence/SANAD_phase4_batch1b_quality_postrestart4.xml
+?? evidence/SANAD_phase4_batch1b_quality_prevention.png
+?? evidence/SANAD_phase4_batch1b_quality_prevention.xml
+?? evidence/SANAD_phase4_batch1b_quality_surveillance.png
+?? evidence/SANAD_phase4_batch1b_quality_surveillance.xml
+?? evidence/SANAD_phase4_batch1b_quality_surveillance_afterstart.xml
+?? evidence/SANAD_phase4_batch1b_quality_surveillance_reopen.xml
+?? evidence/SANAD_phase4_batch1b_quality_surveillance_reopen_scroll.xml
+?? evidence/SANAD_phase4_batch1b_quality_surveillance_reset.png
+?? evidence/SANAD_phase4_batch1b_quality_surveillance_reset.xml
+?? evidence/SANAD_phase4_batch1b_quality_surveillance_reversed.png
+?? evidence/SANAD_phase4_batch1b_quality_surveillance_reversed.xml
+?? evidence/SANAD_phase4_batch1b_quality_surveillance_scroll.xml
+?? evidence/SANAD_phase4_batch1b_quality_surveillance_scroll2.xml
+?? evidence/SANAD_phase4_batch1b_quality_surveillance_valid.png
+?? evidence/SANAD_phase4_batch1b_quality_surveillance_valid.xml
+?? evidence/SANAD_phase4_batch1b_quality_workspace.png
+?? evidence/SANAD_phase4_batch1b_quality_workspace.xml
+?? evidence/SANAD_phase4_batch1b_reenter_access.png
+?? evidence/SANAD_phase4_batch1b_reenter_access.xml
+?? evidence/SANAD_phase4_batch1b_reenter_for_roles.png
+?? evidence/SANAD_phase4_batch1b_reenter_for_roles.xml
+?? evidence/SANAD_phase4_batch1b_role_picker.png
+?? evidence/SANAD_phase4_batch1b_role_picker.xml
+?? evidence/SANAD_phase4_batch1b_role_picker_oh.png
+?? evidence/SANAD_phase4_batch1b_role_picker_oh.xml
+?? evidence/SANAD_phase4_batch1b_tech_admin_boundary.png
+?? evidence/SANAD_phase4_batch1b_tech_admin_boundary.xml
+?? evidence/SANAD_phase4_batch1b_tech_admin_selected.xml
+?? evidence/SANAD_phase4_batch1b_workspace_after_resubmit.png
+?? evidence/SANAD_phase4_batch1b_workspace_after_resubmit.xml
+?? evidence/SANAD_phase4_batch1c_A1_workspace_dark.png
+?? evidence/SANAD_phase4_batch1c_A2_declaration_list_dark.png
+?? evidence/SANAD_phase4_batch1c_A3_new_declaration_form_dark.png
+?? evidence/SANAD_phase4_batch1c_r_A2_declaration_list_dark.png
+?? evidence/SANAD_phase4_batch1c_r_A3_declaration_form_dark.png
+?? evidence/SANAD_phase4_batch1c_r_A5_admin_review_queue_dark.png
+?? evidence/SANAD_phase4_batch1c_r_A6_admin_review_action_dark.png
+?? evidence/SANAD_phase4_batch1c_r_A7_oh_coordination_detail_dark.png
+?? evidence/SANAD_phase4_batch1c_r_A9_prevention_register_dark.png
+?? evidence/SANAD_phase4_batch1c_remediation_debug.apk
+?? evidence/SANAD_phase4_batch1c_run2_A10_prevention_detail_dark.png
+?? evidence/SANAD_phase4_batch1c_run2_A1_workspace_dark.png
+?? evidence/SANAD_phase4_batch1c_run2_A2_declaration_list_dark.png
+?? evidence/SANAD_phase4_batch1c_run2_A3_declaration_form_dark.png
+?? evidence/SANAD_phase4_batch1c_run2_A4_notification_centre_dark.png
+?? evidence/SANAD_phase4_batch1c_run2_A5_admin_review_queue_dark.png
+?? evidence/SANAD_phase4_batch1c_run2_A6_admin_review_action_dark.png
+?? evidence/SANAD_phase4_batch1c_run2_A7_oh_coordination_detail_dark.png
+?? evidence/SANAD_phase4_batch1c_run2_A8_surveillance_dashboard_dark.png
+?? evidence/SANAD_phase4_batch1c_run2_A8_surveillance_dashboard_metrics_dark.png
+?? evidence/SANAD_phase4_batch1c_run2_A9_prevention_register_dark.png
+?? evidence/SANAD_phase4_batch1c_run2_B10_admin_review_queue_ar.png
+?? evidence/SANAD_phase4_batch1c_run2_B1_workspace_ar.png
+?? evidence/SANAD_phase4_batch1c_run2_B2_declaration_list_ar.png
+?? evidence/SANAD_phase4_batch1c_run2_B3_declaration_form_ar.png
+?? evidence/SANAD_phase4_batch1c_run2_B4_admin_review_action_ar.png
+?? evidence/SANAD_phase4_batch1c_run2_B5_oh_coordination_detail_ar.png
+?? evidence/SANAD_phase4_batch1c_run2_B6_surveillance_dashboard_ar.png
+?? evidence/SANAD_phase4_batch1c_run2_B6_surveillance_metrics_ar.png
+?? evidence/SANAD_phase4_batch1c_run2_B7_prevention_register_ar.png
+?? evidence/SANAD_phase4_batch1c_run2_B8_prevention_detail_ar.png
+?? evidence/SANAD_phase4_batch1c_run2_B9_notification_centre_ar.png
+?? evidence/SANAD_phase4_batch2_admin_access.png
+?? evidence/SANAD_phase4_batch2_admin_access.xml
+?? evidence/SANAD_phase4_batch2_admin_access2.xml
+?? evidence/SANAD_phase4_batch2_admin_after_accept.xml
+?? evidence/SANAD_phase4_batch2_admin_backed.xml
+?? evidence/SANAD_phase4_batch2_admin_coordination_confirm.xml
+?? evidence/SANAD_phase4_batch2_admin_coordination_created.png
+?? evidence/SANAD_phase4_batch2_admin_coordination_created.xml
+?? evidence/SANAD_phase4_batch2_admin_create_coordination.png
+?? evidence/SANAD_phase4_batch2_admin_create_coordination.xml
+?? evidence/SANAD_phase4_batch2_admin_create_coordination_bottom.xml
+?? evidence/SANAD_phase4_batch2_admin_home3.xml
+?? evidence/SANAD_phase4_batch2_admin_home_after_coordination.xml
+?? evidence/SANAD_phase4_batch2_admin_notifications.png
+?? evidence/SANAD_phase4_batch2_admin_notifications.xml
+?? evidence/SANAD_phase4_batch2_admin_review_action.png
+?? evidence/SANAD_phase4_batch2_admin_review_action.xml
+?? evidence/SANAD_phase4_batch2_admin_review_action_bottom.png
+?? evidence/SANAD_phase4_batch2_admin_review_action_bottom.xml
+?? evidence/SANAD_phase4_batch2_admin_role_picker.png
+?? evidence/SANAD_phase4_batch2_admin_role_picker.xml
+?? evidence/SANAD_phase4_batch2_admin_workspace.png
+?? evidence/SANAD_phase4_batch2_admin_workspace.xml
+?? evidence/SANAD_phase4_batch2_capa_complete_form.xml
+?? evidence/SANAD_phase4_batch2_capa_confirmed.xml
+?? evidence/SANAD_phase4_batch2_capa_detail_completed.png
+?? evidence/SANAD_phase4_batch2_capa_detail_completed.xml
+?? evidence/SANAD_phase4_batch2_capa_detail_in_progress.png
+?? evidence/SANAD_phase4_batch2_capa_detail_in_progress.xml
+?? evidence/SANAD_phase4_batch2_capa_detail_postrestart.png
+?? evidence/SANAD_phase4_batch2_capa_detail_postrestart.xml
+?? evidence/SANAD_phase4_batch2_capa_detail_proposed.png
+?? evidence/SANAD_phase4_batch2_capa_detail_proposed.xml
+?? evidence/SANAD_phase4_batch2_capa_filled.xml
+?? evidence/SANAD_phase4_batch2_capa_form.xml
+?? evidence/SANAD_phase4_batch2_capa_overview_completed.png
+?? evidence/SANAD_phase4_batch2_capa_overview_completed.xml
+?? evidence/SANAD_phase4_batch2_capa_rationale.xml
+?? evidence/SANAD_phase4_batch2_capa_rationale_entered.xml
+?? evidence/SANAD_phase4_batch2_capa_ready.png
+?? evidence/SANAD_phase4_batch2_capa_ready.xml
+?? evidence/SANAD_phase4_batch2_capa_register.xml
+?? evidence/SANAD_phase4_batch2_capa_register_completed.png
+?? evidence/SANAD_phase4_batch2_capa_register_completed.xml
+?? evidence/SANAD_phase4_batch2_capa_register_postrestart.png
+?? evidence/SANAD_phase4_batch2_capa_register_postrestart.xml
+?? evidence/SANAD_phase4_batch2_capa_result.png
+?? evidence/SANAD_phase4_batch2_capa_result.xml
+?? evidence/SANAD_phase4_batch2_debug.apk
+?? evidence/SANAD_phase4_batch2_exposed_declaration_detail.xml
+?? evidence/SANAD_phase4_batch2_exposed_followup.xml
+?? evidence/SANAD_phase4_batch2_exposed_privacy.png
+?? evidence/SANAD_phase4_batch2_exposed_privacy.xml
+?? evidence/SANAD_phase4_batch2_oh_acknowledged.xml
+?? evidence/SANAD_phase4_batch2_oh_backed.xml
+?? evidence/SANAD_phase4_batch2_oh_completed.png
+?? evidence/SANAD_phase4_batch2_oh_completed.xml
+?? evidence/SANAD_phase4_batch2_oh_completed_postrestart.png
+?? evidence/SANAD_phase4_batch2_oh_completed_postrestart.xml
+?? evidence/SANAD_phase4_batch2_oh_detail_pending.xml
+?? evidence/SANAD_phase4_batch2_oh_detail_postrestart.png
+?? evidence/SANAD_phase4_batch2_oh_detail_postrestart.xml
+?? evidence/SANAD_phase4_batch2_oh_followup_form.xml
+?? evidence/SANAD_phase4_batch2_oh_followup_submit.xml
+?? evidence/SANAD_phase4_batch2_oh_private_note_entered.png
+?? evidence/SANAD_phase4_batch2_oh_private_note_entered.xml
+?? evidence/SANAD_phase4_batch2_oh_queue.png
+?? evidence/SANAD_phase4_batch2_oh_queue.xml
+?? evidence/SANAD_phase4_batch2_oh_restart_picker.xml
+?? evidence/SANAD_phase4_batch2_oh_role_picker_postrestart.xml
+?? evidence/SANAD_phase4_batch2_oh_workspace.png
+?? evidence/SANAD_phase4_batch2_oh_workspace.xml
+?? evidence/SANAD_phase4_batch2_quality_access.xml
+?? evidence/SANAD_phase4_batch2_quality_launch.xml
+?? evidence/SANAD_phase4_batch2_quality_prevention.xml
+?? evidence/SANAD_phase4_batch2_quality_prevention_bottom.png
+?? evidence/SANAD_phase4_batch2_quality_prevention_bottom.xml
+?? evidence/SANAD_phase4_batch2_quality_prevention_bottom2.xml
+?? evidence/SANAD_phase4_batch2_quality_restart_picker.xml
+?? evidence/SANAD_phase4_batch2_quality_role_picker.xml
+?? evidence/SANAD_phase4_batch2_quality_role_picker_postrestart.xml
+?? extract_loi2004.py
+?? extract_pdfs.py
+?? src/components/AnimatedAppIcon.tsx
+?? src/components/__tests__/AnimatedAppIcon.test.tsx
+?? src/components/__tests__/aes-confirm-dialog.test.tsx
+?? src/components/__tests__/aes-date-picker.test.tsx
+?? src/components/__tests__/aes-event-timeline.test.tsx
+?? src/components/__tests__/aes-form-control.test.tsx
+?? src/components/__tests__/aes-pagination.test.tsx
+?? src/components/__tests__/aes-toast.test.tsx
+?? src/components/saved/AesCalendar.tsx
+?? src/components/saved/AesConfirmDialog.tsx
+?? src/components/saved/AesDatePicker.tsx
+?? src/components/saved/AesEventTimeline.tsx
+?? src/components/saved/AesFormControl.tsx
+?? src/components/saved/AesPagination.tsx
+?? src/components/saved/AesSearchBar.tsx
+?? src/components/saved/AesToast.tsx
+?? src/components/saved/dateOnly.ts
+?? src/core/auth/academy-access.ts
+?? src/core/database/__tests__/database-service.test.ts
+?? src/core/database/__tests__/file-backed-workflow-persistence-wave9.test.ts
+?? src/core/database/__tests__/migration11-nurse-incidents.test.ts
+?? src/core/database/__tests__/migration12-care-plans.test.ts
+?? src/core/database/__tests__/workflow-integration-wave8.test.ts
+?? src/features/academy/__tests__/academy-content.test.ts
+?? src/features/academy/__tests__/learner-progress.test.ts
+?? src/features/academy/__tests__/missions.test.ts
+?? src/features/academy/__tests__/search-index.test.ts
+?? src/features/academy/activities.ts
+?? src/features/academy/activities/AcademyActivityRenderer.tsx
+?? src/features/academy/activities/ActivityChoice.tsx
+?? src/features/academy/activities/ActivityOptionFeedback.tsx
+?? src/features/academy/activities/ActivityShell.tsx
+?? src/features/academy/activities/MatchingActivityRenderer.tsx
+?? src/features/academy/activities/McqActivityRenderer.tsx
+?? src/features/academy/activities/MultiSelectActivityRenderer.tsx
+?? src/features/academy/activities/OrderingActivityRenderer.tsx
+?? src/features/academy/activities/ScenarioBranchActivityRenderer.tsx
+?? src/features/academy/activities/TrueFalseActivityRenderer.tsx
+?? src/features/academy/activities/activity-utils.ts
+?? src/features/academy/index.ts
+?? src/features/academy/learner-progress.ts
+?? src/features/academy/loader.ts
+?? src/features/academy/missions.ts
+?? src/features/academy/modules.ts
+?? src/features/academy/screens/AcademyGlossaryScreen.tsx
+?? src/features/academy/screens/AcademyLessonReaderScreen.tsx
+?? src/features/academy/screens/AcademyLoadStateView.tsx
+?? src/features/academy/screens/AcademyMissionsScreen.tsx
+?? src/features/academy/screens/AcademyModuleScreen.tsx
+?? src/features/academy/screens/AcademyProgressScreen.tsx
+?? src/features/academy/screens/AcademySearchScreen.tsx
+?? src/features/academy/screens/__tests__/academy-screens.test.tsx
+?? src/features/academy/search-index.ts
+?? src/features/academy/search-utils.ts
+?? src/features/academy/types.ts
+?? src/features/academy/usePublishedAcademy.ts
+?? src/features/academy/validation.ts
+?? src/features/aes-guardian/__tests__/care-follow-up-phase3.test.ts
+?? src/features/aes-guardian/__tests__/nurse-phase2.test.tsx
+?? src/features/aes-guardian/__tests__/wave1b-workflow-continuity.test.tsx
+?? src/features/aes-guardian/__tests__/wave2-date-and-register-search.test.tsx
+?? src/features/aes-guardian/__tests__/wave3-draft-continuity-ownership.test.tsx
+?? src/features/aes-guardian/care-follow-up-reminders.ts
+?? src/features/aes-guardian/config/clinicalProtocolConfig.ts
+?? src/features/aes-guardian/screens/AcademyLandingScreen.tsx
+?? src/features/aes-guardian/screens/ClinicianCarePlanScreens.tsx
+?? src/features/aes-guardian/screens/NurseIncidentCaptureScreen.tsx
+?? src/features/aes-guardian/screens/NurseJourneyScreens.tsx
+?? src/features/aes-guardian/screens/PersonalCareScreen.tsx
+?? src/features/aes-guardian/test-support/ThemeTestControls.tsx
+?? src/hooks/__tests__/useTriggerOnRisingEdge.test.tsx
+?? src/hooks/useTriggerOnRisingEdge.ts
+?? src/localization/search.ts
+?? src/navigation/__tests__/AppNavigator.academy-security.test.tsx
+?? src/navigation/__tests__/academy-navigation-foundation.test.ts
+?? src/navigation/academy-access.ts
+?? src/theme/useAesThemePalette.ts
+```
+```
+</details>
+
+<details>
+<summary>Complete final status manifest (porcelain v1, untracked files expanded)</summary>
+
+```text
+```text
+ M App.test.tsx
+ M App.tsx
+ M android/.gradle/8.11.1/executionHistory/executionHistory.bin
+ M android/.gradle/8.11.1/executionHistory/executionHistory.lock
+ M android/.gradle/8.11.1/fileHashes/fileHashes.bin
+ M android/.gradle/8.11.1/fileHashes/fileHashes.lock
+ M android/.gradle/8.11.1/fileHashes/resourceHashesCache.bin
+ M android/.gradle/buildOutputCleanup/buildOutputCleanup.lock
+ M android/.gradle/buildOutputCleanup/outputFiles.bin
+ M android/.gradle/file-system.probe
+ M android/app/src/main/java/com/sanad/MainApplication.java
+ M package-lock.json
+ M package.json
+ M src/components/AppButton.tsx
+ M src/components/AppInput.tsx
+ M src/components/AppText.tsx
+ M src/components/AppTextInput.tsx
+ D src/components/RespiBadge.tsx
+ M src/components/index.ts
+ M src/core/audit/AuditLogger.ts
+ M src/core/auth/__tests__/boundaries.test.ts
+ M src/core/auth/boundaries.ts
+ M src/core/auth/index.ts
+ M src/core/auth/use-demo-role.ts
+ M src/core/database/AesGuardianDatabase.ts
+ M src/core/database/DatabaseService.ts
+ M src/core/database/NativeSQLiteAdapter.ts
+ M src/core/database/__tests__/audit-repair.test.ts
+ M src/core/database/__tests__/capa-operation-entropy.test.ts
+ M src/core/database/__tests__/database.test.ts
+ M src/core/database/__tests__/migration8.test.ts
+ M src/core/database/__tests__/migration9.test.ts
+ M src/core/database/__tests__/notification-workflow-hardening.test.ts
+ M src/core/database/__tests__/notification-workflow.test.ts
+ M src/core/database/capa-operation-utils.ts
+ M src/core/database/index.ts
+ M src/core/database/types.ts
+ M src/core/index.ts
+ M src/features/aes-guardian/__tests__/admin-review-batch5-acceptance.test.tsx
+ M src/features/aes-guardian/__tests__/admin-review-workflow.test.tsx
+ M src/features/aes-guardian/__tests__/correction-workflow.test.tsx
+ M src/features/aes-guardian/__tests__/declaration-coordination-status.test.tsx
+ M src/features/aes-guardian/__tests__/declaration-list-details-batch4.test.tsx
+ M src/features/aes-guardian/__tests__/declaration-list-migration.test.tsx
+ M src/features/aes-guardian/__tests__/declaration-workflow.test.tsx
+ M src/features/aes-guardian/__tests__/help-glossary-profile.test.tsx
+ M src/features/aes-guardian/__tests__/notification-centre.test.tsx
+ M src/features/aes-guardian/__tests__/notification-e2e-journeys.test.ts
+ M src/features/aes-guardian/__tests__/notification-navigation.test.ts
+ M src/features/aes-guardian/__tests__/oh-coordination-batch6-acceptance.test.tsx
+ M src/features/aes-guardian/__tests__/oh-coordination-detail-screen.test.tsx
+ M src/features/aes-guardian/__tests__/oh-coordination-workflow.test.ts
+ M src/features/aes-guardian/__tests__/onboarding-demo-entry.test.tsx
+ M src/features/aes-guardian/__tests__/prevention-action-register-ui.test.tsx
+ M src/features/aes-guardian/__tests__/prevention-action-workflow.test.ts
+ M src/features/aes-guardian/__tests__/surveillance-dashboard-ui.test.tsx
+ M src/features/aes-guardian/__tests__/surveillance-dashboard.test.ts
+ M src/features/aes-guardian/__tests__/theme-aware-components.test.tsx
+ M src/features/aes-guardian/__tests__/workspace-integration.test.ts
+ M src/features/aes-guardian/__tests__/workspace-screen.test.tsx
+ M src/features/aes-guardian/components/AesButton.tsx
+ M src/features/aes-guardian/components/AesCard.tsx
+ M src/features/aes-guardian/components/AesOptionCard.tsx
+ M src/features/aes-guardian/components/AesRoundArrowButton.tsx
+ M src/features/aes-guardian/components/AesScreenContainer.tsx
+ M src/features/aes-guardian/components/AesScreenHeader.tsx
+ M src/features/aes-guardian/index.ts
+ M src/features/aes-guardian/navigation/notification-navigation-resolver.ts
+ M src/features/aes-guardian/prevention-date-format.ts
+ M src/features/aes-guardian/screens/AccessScreen.tsx
+ M src/features/aes-guardian/screens/AdminReviewActionScreen.tsx
+ M src/features/aes-guardian/screens/AdminReviewQueueScreen.tsx
+ M src/features/aes-guardian/screens/AesGuardianProfileScreen.tsx
+ M src/features/aes-guardian/screens/AesGuardianWorkspaceScreen.tsx
+ M src/features/aes-guardian/screens/CorrectionResponseScreen.tsx
+ M src/features/aes-guardian/screens/CreateCoordinationScreen.tsx
+ M src/features/aes-guardian/screens/DeclarationCoordinationStatusScreen.tsx
+ M src/features/aes-guardian/screens/DeclarationDetailsScreen.tsx
+ M src/features/aes-guardian/screens/DeclarationFormScreen.tsx
+ M src/features/aes-guardian/screens/DeclarationListScreen.tsx
+ M src/features/aes-guardian/screens/DemoAccountPickerScreen.tsx
+ M src/features/aes-guardian/screens/HelpGlossaryScreen.tsx
+ M src/features/aes-guardian/screens/NotificationCentreScreen.tsx
+ M src/features/aes-guardian/screens/OhCoordinationDetailScreen.tsx
+ M src/features/aes-guardian/screens/OhCoordinationQueueScreen.tsx
+ M src/features/aes-guardian/screens/OhFollowUpEventScreen.tsx
+ M src/features/aes-guardian/screens/PreventionActionCreateScreen.tsx
+ M src/features/aes-guardian/screens/PreventionActionDetailScreen.tsx
+ M src/features/aes-guardian/screens/PreventionActionRegisterScreen.tsx
+ M src/features/aes-guardian/screens/PrototypeDisclaimerScreen.tsx
+ M src/features/aes-guardian/screens/SplashScreen.tsx
+ M src/features/aes-guardian/screens/SubmissionConfirmationScreen.tsx
+ M src/features/aes-guardian/screens/SurveillanceDashboardScreen.tsx
+ M src/localization/index.ts
+ M src/navigation/AesGuardianTabNavigator.tsx
+ M src/navigation/AppNavigator.tsx
+ M src/navigation/DirectionalStackBackButton.tsx
+ M src/navigation/LiquidGlassNavigation.tsx
+ M src/navigation/__tests__/AesGuardianTabNavigator.test.tsx
+ M src/navigation/__tests__/LiquidGlassNavigation.test.tsx
+ M src/navigation/routes.ts
+ M src/theme/__tests__/SanadUiKittenProvider.test.tsx
+ M src/theme/tokens/colors.ts
+?? .kilo/plans/1796166260929-batch-05d-legal-reconstruction.md
+?? Decret_loi_2023_17.pdf
+?? Decret_loi_2023_17.txt
+?? Loi_2004_63.pdf
+?? Loi_2004_63.txt
+?? Loi_2004_63_pymupdf.txt
+?? android/app/src/main/java/com/sanad/SanadSecureRandomModule.java
+?? android/app/src/main/java/com/sanad/SanadSecureRandomPackage.java
+?? android/compat-pointer-events/build/generated/source/buildConfig/debug/com/sanad/compat/pointerevents/BuildConfig.java
+?? android/compat-pointer-events/build/generated/source/buildConfig/release/com/sanad/compat/pointerevents/BuildConfig.java
+?? android/compat-pointer-events/build/intermediates/aapt_friendly_merged_manifests/debug/processDebugManifest/aapt/AndroidManifest.xml
+?? android/compat-pointer-events/build/intermediates/aapt_friendly_merged_manifests/debug/processDebugManifest/aapt/output-metadata.json
+?? android/compat-pointer-events/build/intermediates/aapt_friendly_merged_manifests/release/processReleaseManifest/aapt/AndroidManifest.xml
+?? android/compat-pointer-events/build/intermediates/aapt_friendly_merged_manifests/release/processReleaseManifest/aapt/output-metadata.json
+?? android/compat-pointer-events/build/intermediates/aar_main_jar/debug/syncDebugLibJars/classes.jar
+?? android/compat-pointer-events/build/intermediates/aar_main_jar/release/syncReleaseLibJars/classes.jar
+?? android/compat-pointer-events/build/intermediates/aar_metadata/debug/writeDebugAarMetadata/aar-metadata.properties
+?? android/compat-pointer-events/build/intermediates/aar_metadata/release/writeReleaseAarMetadata/aar-metadata.properties
+?? android/compat-pointer-events/build/intermediates/annotation_processor_list/debug/javaPreCompileDebug/annotationProcessors.json
+?? android/compat-pointer-events/build/intermediates/annotation_processor_list/release/javaPreCompileRelease/annotationProcessors.json
+?? android/compat-pointer-events/build/intermediates/annotations_typedef_file/debug/extractDebugAnnotations/typedefs.txt
+?? android/compat-pointer-events/build/intermediates/annotations_typedef_file/release/extractReleaseAnnotations/typedefs.txt
+?? android/compat-pointer-events/build/intermediates/compile_library_classes_jar/debug/bundleLibCompileToJarDebug/classes.jar
+?? android/compat-pointer-events/build/intermediates/compile_library_classes_jar/release/bundleLibCompileToJarRelease/classes.jar
+?? android/compat-pointer-events/build/intermediates/compile_r_class_jar/debug/generateDebugRFile/R.jar
+?? android/compat-pointer-events/build/intermediates/compile_r_class_jar/release/generateReleaseRFile/R.jar
+?? android/compat-pointer-events/build/intermediates/compile_symbol_list/debug/generateDebugRFile/R.txt
+?? android/compat-pointer-events/build/intermediates/compile_symbol_list/release/generateReleaseRFile/R.txt
+?? android/compat-pointer-events/build/intermediates/default_proguard_files/global/proguard-android-optimize.txt-8.6.0
+?? android/compat-pointer-events/build/intermediates/default_proguard_files/global/proguard-android.txt-8.6.0
+?? android/compat-pointer-events/build/intermediates/default_proguard_files/global/proguard-defaults.txt-8.6.0
+?? android/compat-pointer-events/build/intermediates/full_jar/release/createFullJarRelease/full.jar
+?? android/compat-pointer-events/build/intermediates/incremental/debug-mergeJavaRes/merge-state
+?? android/compat-pointer-events/build/intermediates/incremental/debug/packageDebugResources/compile-file-map.properties
+?? android/compat-pointer-events/build/intermediates/incremental/debug/packageDebugResources/merger.xml
+?? android/compat-pointer-events/build/intermediates/incremental/mergeDebugJniLibFolders/merger.xml
+?? android/compat-pointer-events/build/intermediates/incremental/mergeDebugShaders/merger.xml
+?? android/compat-pointer-events/build/intermediates/incremental/mergeReleaseJniLibFolders/merger.xml
+?? android/compat-pointer-events/build/intermediates/incremental/mergeReleaseShaders/merger.xml
+?? android/compat-pointer-events/build/intermediates/incremental/packageDebugAssets/merger.xml
+?? android/compat-pointer-events/build/intermediates/incremental/packageReleaseAssets/merger.xml
+?? android/compat-pointer-events/build/intermediates/incremental/release-mergeJavaRes/merge-state
+?? android/compat-pointer-events/build/intermediates/incremental/release/mergeReleaseResources/compile-file-map.properties
+?? android/compat-pointer-events/build/intermediates/incremental/release/mergeReleaseResources/merger.xml
+?? android/compat-pointer-events/build/intermediates/incremental/release/packageReleaseResources/compile-file-map.properties
+?? android/compat-pointer-events/build/intermediates/incremental/release/packageReleaseResources/merger.xml
+?? android/compat-pointer-events/build/intermediates/java_res/debug/processDebugJavaRes/out/META-INF/compat-pointer-events_debug.kotlin_module
+?? android/compat-pointer-events/build/intermediates/java_res/release/processReleaseJavaRes/out/META-INF/compat-pointer-events_release.kotlin_module
+?? android/compat-pointer-events/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/com/sanad/compat/pointerevents/BuildConfig.class
+?? android/compat-pointer-events/build/intermediates/javac/release/compileReleaseJavaWithJavac/classes/com/sanad/compat/pointerevents/BuildConfig.class
+?? android/compat-pointer-events/build/intermediates/lint_model/release/generateReleaseLintModel/module.xml
+?? android/compat-pointer-events/build/intermediates/lint_model/release/generateReleaseLintModel/release-artifact-dependencies.xml
+?? android/compat-pointer-events/build/intermediates/lint_model/release/generateReleaseLintModel/release-artifact-libraries.xml
+?? android/compat-pointer-events/build/intermediates/lint_model/release/generateReleaseLintModel/release.xml
+?? android/compat-pointer-events/build/intermediates/lint_model_metadata/release/writeReleaseLintModelMetadata/lint-model-metadata.properties
+?? android/compat-pointer-events/build/intermediates/local_aar_for_lint/release/out.aar
+?? android/compat-pointer-events/build/intermediates/local_only_symbol_list/debug/parseDebugLocalResources/R-def.txt
+?? android/compat-pointer-events/build/intermediates/local_only_symbol_list/release/parseReleaseLocalResources/R-def.txt
+?? android/compat-pointer-events/build/intermediates/manifest_merge_blame_file/debug/processDebugManifest/manifest-merger-blame-debug-report.txt
+?? android/compat-pointer-events/build/intermediates/manifest_merge_blame_file/release/processReleaseManifest/manifest-merger-blame-release-report.txt
+?? android/compat-pointer-events/build/intermediates/merged_java_res/debug/mergeDebugJavaResource/feature-compat-pointer-events.jar
+?? android/compat-pointer-events/build/intermediates/merged_java_res/release/mergeReleaseJavaResource/feature-compat-pointer-events.jar
+?? android/compat-pointer-events/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml
+?? android/compat-pointer-events/build/intermediates/merged_manifest/release/processReleaseManifest/AndroidManifest.xml
+?? android/compat-pointer-events/build/intermediates/nested_resources_validation_report/debug/generateDebugResources/nestedResourcesValidationReport.txt
+?? android/compat-pointer-events/build/intermediates/nested_resources_validation_report/release/generateReleaseResources/nestedResourcesValidationReport.txt
+?? android/compat-pointer-events/build/intermediates/runtime_library_classes_jar/release/bundleLibRuntimeToJarRelease/classes.jar
+?? android/compat-pointer-events/build/intermediates/source_set_path_map/release/mapReleaseSourceSetPaths/file-map.txt
+?? android/compat-pointer-events/build/intermediates/symbol_list_with_package_name/debug/generateDebugRFile/package-aware-r.txt
+?? android/compat-pointer-events/build/intermediates/symbol_list_with_package_name/release/generateReleaseRFile/package-aware-r.txt
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab_i
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab_i
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab_i
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab_i
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab_i
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab_i
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/counters.tab
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab_i
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/file-to-id.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/id-to-file.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab_i
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/lookups/lookups.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/cacheable/last-build.bin
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/classpath-snapshot/shrunk-classpath-snapshot.bin
+?? android/compat-pointer-events/build/kotlin/compileDebugKotlin/local-state/build-history.bin
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab_i
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/inputs/source-to-output.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab_i
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab_i
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab_i
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab_i
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab_i
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/counters.tab
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab_i
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/file-to-id.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/id-to-file.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab.keystream
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab.keystream.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab.values.at
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab_i
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/caches-jvm/lookups/lookups.tab_i.len
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/cacheable/last-build.bin
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/classpath-snapshot/shrunk-classpath-snapshot.bin
+?? android/compat-pointer-events/build/kotlin/compileReleaseKotlin/local-state/build-history.bin
+?? android/compat-pointer-events/build/outputs/aar/compat-pointer-events-debug.aar
+?? android/compat-pointer-events/build/outputs/aar/compat-pointer-events-release.aar
+?? android/compat-pointer-events/build/outputs/logs/manifest-merger-debug-report.txt
+?? android/compat-pointer-events/build/outputs/logs/manifest-merger-release-report.txt
+?? android/compat-pointer-events/build/tmp/compileDebugJavaWithJavac/previous-compilation-data.bin
+?? android/compat-pointer-events/build/tmp/compileReleaseJavaWithJavac/previous-compilation-data.bin
+?? android/compat-pointer-events/build/tmp/kotlin-classes/debug/META-INF/compat-pointer-events_debug.kotlin_module
+?? android/compat-pointer-events/build/tmp/kotlin-classes/debug/com/facebook/react/uimanager/ReactPointerEventsView.class
+?? android/compat-pointer-events/build/tmp/kotlin-classes/release/META-INF/compat-pointer-events_release.kotlin_module
+?? android/compat-pointer-events/build/tmp/kotlin-classes/release/com/facebook/react/uimanager/ReactPointerEventsView.class
+?? decode_loi.py
+?? docs/SANAD_ACADEMY_BATCH_10_15_PROGRAMME_REPORT.md
+?? docs/SANAD_ACADEMY_BATCH_10_GLOSSARY_REPORT.md
+?? docs/SANAD_ACADEMY_BATCH_11_REFERENCES_REPORT.md
+?? docs/SANAD_ACADEMY_BATCH_12_LEARNER_PROGRESS_REPORT.md
+?? docs/SANAD_ACADEMY_BATCH_13R_MISSION_SEMANTICS_REPAIR_REPORT.md
+?? docs/SANAD_ACADEMY_BATCH_13_MISSION_LEARNING_REPORT.md
+?? docs/SANAD_ACADEMY_BATCH_14_DISCOVERY_REPORT.md
+?? docs/SANAD_ACADEMY_BATCH_15_INTEGRATION_QA_REPORT.md
+?? docs/SANAD_ACADEMY_BATCH_5_SCHEMA_VALIDATION_REPORT.md
+?? docs/SANAD_ACADEMY_BATCH_6_UI_READER_REPORT.md
+?? docs/SANAD_ACADEMY_BATCH_7_ACTIVITY_RENDERERS_REPORT.md
+?? docs/SANAD_ACADEMY_BATCH_8_ACTIVITY_SEMANTICS_REPORT.md
+?? docs/SANAD_ACADEMY_BATCH_9_SCENARIO_RENDERER_REPORT.md
+?? docs/SANAD_ACADEMY_FINAL_MASTER_AUDIT.md
+?? docs/SANAD_ACADEMY_FINAL_MASTER_AUDIT_QC_REVISION.md
+?? docs/SANAD_ACADEMY_FINAL_MASTER_AUDIT_REVISED.md
+?? docs/SANAD_ACADEMY_RESEARCH_TO_PRODUCT_MASTER_AUDIT.md
+?? docs/SANAD_ACCESSIBILITY_FONT_SCALING_REMEDIATION_REPORT.md
+?? docs/SANAD_ANIMATED_ICON_BATCH_0_COMPATIBILITY_REPORT.md
+?? docs/SANAD_ANIMATED_ICON_BATCH_1_FOUNDATION_REPORT.md
+?? docs/SANAD_ANIMATED_ICON_BATCH_2_BOTTOM_NAVIGATION_REPORT.md
+?? docs/SANAD_ANIMATED_ICON_BATCH_3_NOTIFICATION_BELL_REPORT.md
+?? docs/SANAD_ANIMATED_ICON_BATCH_4_CONTEXTUAL_CHECKMARK_REPORT.md
+?? docs/SANAD_ANIMATED_ICON_BATCH_5_ACCORDION_AND_ARROW_REPORT.md
+?? docs/SANAD_ANIMATED_ICON_BATCH_6_TOAST_DIALOG_REPORT.md
+?? docs/SANAD_BATCH_00_FRESH_BASELINE_AND_PRESERVATION_AUDIT.md
+?? docs/SANAD_BATCH_01_CLINICAL_AND_INSTITUTIONAL_APPROVAL_PACKAGE.md
+?? docs/SANAD_BATCH_01_PRODUCT_DECISION_AND_ARCHITECTURE_REGISTER.md
+?? docs/SANAD_BATCH_02_INDEPENDENT_ACADEMY_ACCESS_IMPLEMENTATION_REPORT.md
+?? docs/SANAD_BATCH_03_ACADEMY_NAVIGATION_SECURITY_AND_ROUTE_GUARDS_REPORT.md
+?? docs/SANAD_BATCH_04_ACADEMY_CONTENT_ARCHITECTURE_REPORT.md
+?? docs/SANAD_FINAL_ANDROID_DEVICE_ACCEPTANCE_REPORT.md
+?? docs/SANAD_MOTION_TACTILE_ANDROID_UX_PHASE_0_ARCHITECTURE_AUDIT.md
+?? docs/SANAD_MOTION_TACTILE_BATCH_A1R_WORKTREE_PRESERVATION_RECONCILIATION.md
+?? docs/SANAD_MOTION_TACTILE_BATCH_A1S_NATIVE_PROVENANCE_AUDIT.md
+?? docs/SANAD_MOTION_TACTILE_BATCH_A1_REANIMATED_COMPATIBILITY.md
+?? docs/SANAD_MOTION_TACTILE_BATCH_A2_EDGE_TO_EDGE_INSETS_REPORT.md
+?? docs/SANAD_MOTION_TACTILE_BATCH_B_SHARED_PRESS_AND_SUCCESS_MICROINTERACTIONS_REPORT.md
+?? docs/SANAD_NURSE_SPECIALISED_PRODUCT_TRANSITION_AUDIT.md
+?? docs/SANAD_PHASE4_BATCH1B_REMAINING_E2E_WORKFLOWS_REPORT.md
+?? docs/SANAD_PHASE4_BATCH1C_DARK_ARABIC_VISUAL_MATRIX_REPORT.md
+?? docs/SANAD_PHASE4_BATCH1C_RUN2_DARK_ARABIC_VISUAL_MATRIX_REPORT.md
+?? docs/SANAD_PHASE4_BATCH1C_R_DARK_THEME_REMEDIATION_REPORT.md
+?? docs/SANAD_PHASE4_BATCH1_DEVICE_E2E_AND_VISUAL_ACCEPTANCE_REPORT.md
+?? docs/SANAD_PHASE4_BATCH1_DEVICE_E2E_AND_VISUAL_ACCEPTANCE_RUN2_REPORT.md
+?? docs/SANAD_PHASE4_BATCH2_COORDINATION_AND_CAPA_REMEDIATION_REPORT.md
+?? docs/SANAD_TRANSITION_PHASE_1_REPORT.md
+?? docs/SANAD_TRANSITION_PHASE_2_REPORT.md
+?? docs/SANAD_TRANSITION_PHASE_3_REPORT.md
+?? docs/SANAD_UI_ACCESSIBILITY_LOCALIZATION_ACCEPTANCE_REPORT.md
+?? docs/SANAD_UX_REFINEMENT_BATCH_01_HOME_AND_VISUAL_DENSITY.md
+?? docs/SANAD_UX_REFINEMENT_BATCH_02_FORMS_AND_INPUT_EXPERIENCE.md
+?? docs/SANAD_UX_REFINEMENT_BATCH_03_NAVIGATION_AND_TRANSITIONS.md
+?? docs/SANAD_UX_REFINEMENT_BATCH_04_DETAIL_RETURN_CONTINUITY.md
+?? docs/SANAD_UX_REFINEMENT_BATCH_05_ACCESSIBILITY_AND_SMALL_SCREEN_RESILIENCE.md
+?? docs/SANAD_UX_REFINEMENT_BATCH_06_CROSS_WORKFLOW_ACCEPTANCE.md
+?? docs/SANAD_WAVE_1_BATCH_1_TOAST_INTEGRATION_REPORT.md
+?? docs/SANAD_WAVE_1_BATCH_2_ALERT_DIALOG_BASELINE_STATUS.txt
+?? docs/SANAD_WAVE_1_BATCH_2_ALERT_DIALOG_FINAL_STATUS.txt
+?? docs/SANAD_WAVE_1_BATCH_2_ALERT_DIALOG_REPORT.md
+?? docs/SANAD_WAVE_1_BATCH_2_PROGRESS_COMPONENTS_REPORT.md
+?? docs/SANAD_WAVE_5_OH_CAPA_WORKFLOW_INTEGRITY_REPORT.md
+?? docs/SANAD_WAVE_6_OFFLINE_RESILIENCE_REPORT.md
+?? docs/SANAD_WAVE_7_SURVEILLANCE_DATA_INTEGRITY_REPORT.md
+?? docs/SANAD_WAVE_8_WORKFLOW_INTEGRATION_REPORT.md
+?? docs/SANAD_WAVE_9_INTEGRATION_CLOSURE_REPORT.md
+?? docs/SANAD_WHOLE_APP_RESEARCH_BATCH_01_GAP_AUDIT.md
+?? docs/SANAD_WHOLE_APP_RESEARCH_BATCH_02_TUNISIAN_SOURCE_RECONCILIATION.md
+?? docs/SANAD_WHOLE_APP_RESEARCH_BATCH_03_CLINICAL_GOVERNANCE_AND_BILINGUAL_VALIDATION.md
+?? docs/SANAD_WHOLE_APP_RESEARCH_BATCH_04_TUNISIAN_LEGAL_AND_REGULATORY_VERIFICATION.md
+?? docs/SANAD_WHOLE_APP_RESEARCH_BATCH_05B_LEGAL_SOURCE_INTEGRITY_AND_DECISION_RECONSTRUCTION.md
+?? docs/SANAD_WHOLE_APP_RESEARCH_BATCH_05C_PRIMARY_TEXT_LEGAL_RECONSTRUCTION.md
+?? docs/SANAD_WHOLE_APP_RESEARCH_BATCH_05_PRIMARY_SOURCE_COMPLETION_AND_CLAIM_CORRECTION.md
+?? docs/research/functional-enhancements/SANAD_FUNCTIONAL_ENHANCEMENT_WAVE_1B_REPORT.md
+?? docs/research/functional-enhancements/SANAD_FUNCTIONAL_ENHANCEMENT_WAVE_1_REPORT.md
+?? docs/research/functional-enhancements/SANAD_FUNCTIONAL_ENHANCEMENT_WAVE_2_REPORT.md
+?? docs/research/functional-enhancements/SANAD_FUNCTIONAL_ENHANCEMENT_WAVE_3_REPORT.md
+?? docs/research/functional-enhancements/SANAD_WAVE_3B_SUBMISSION_AUTHORIZATION_REPORT.md
+?? docs/research/functional-enhancements/SANAD_WAVE_3C_DRAFT_CREATION_AUTHORIZATION_REPORT.md
+?? docs/research/functional-enhancements/SANAD_WAVE_4_NOTIFICATION_ACTIONABILITY_REPORT.md
+?? docs/research/master-synthesis/SANAD_APPROVED_SCOPE_CANDIDATE_AND_IMPLEMENTATION_ROADMAP.md
+?? docs/research/master-synthesis/SANAD_CLINICAL_CONTENT_AND_VALIDATION_REGISTER.md
+?? docs/research/master-synthesis/SANAD_MASTER_EVIDENCE_AND_SOURCE_REGISTER.md
+?? docs/research/master-synthesis/SANAD_MASTER_REQUIREMENTS_AND_DECISION_REGISTER.md
+?? docs/research/master-synthesis/SANAD_MASTER_RESEARCH_FILE_INVENTORY.md
+?? docs/research/master-synthesis/SANAD_MASTER_RESEARCH_SYNTHESIS_AND_PROJECT_REFERENCE.md
+?? docs/research/master-synthesis/SANAD_REPOSITORY_REALITY_AND_ARCHITECTURE_AUDIT.md
+?? docs/research/master-synthesis/SANAD_RESEARCH_CONSOLIDATION_EXECUTIVE_HANDOVER.md
+?? docs/research/open-source/SANAD_ARCHITECTURAL_ADAPTATION_NEXT_INTEGRATION_REPORT.md
+?? docs/research/open-source/SANAD_COMPONENT_INTEGRATION_AUDIT_SUMMARY.md
+?? docs/research/open-source/SANAD_COMPONENT_INTEGRATION_CLOSURE_AUDIT.md
+?? docs/research/open-source/SANAD_COMPONENT_INTEGRATION_MASTER_ROADMAP.md
+?? docs/research/open-source/SANAD_COMPONENT_INTEGRATION_RECONCILIATION.md
+?? docs/research/open-source/SANAD_COMPONENT_LIBRARY_MASTER_INVENTORY.md
+?? docs/research/open-source/SANAD_DATE_PICKER_INTEGRATION_REPORT.md
+?? docs/research/open-source/SANAD_DEPARTMENT_CODE_DOMAIN_CONTRACT.md
+?? docs/research/open-source/SANAD_REMAINING_COMPONENT_OPPORTUNITIES_REPORT.md
+?? docs/research/open-source/SANAD_SEARCH_BAR_INTEGRATION_REPORT.md
+?? docs/research/open-source/SANAD_WAVE_3_NEXT_INTEGRATION_REPORT.md
+?? docs/research/open-source/SANAD_WAVE_3_REMAINING_OPPORTUNITIES_REPORT.md
+?? docs/research/open-source/batch-05/BATCH_05_FULL_REPORT.md
+?? docs/research/open-source/batch-05/FEATURE_GAP_MAPPING.md
+?? docs/research/open-source/batch-05/FINAL_REPORT.md
+?? docs/research/open-source/batch-05/INTEGRATION_OPPORTUNITIES.md
+?? docs/research/open-source/batch-05/NEW_CANDIDATE_CATALOGUE.md
+?? docs/research/open-source/batch-05/NEXT_IMPLEMENTATION_BATCHES.md
+?? docs/research/open-source/batch-05/PREVIOUS_BATCH_RECONCILIATION.md
+?? docs/research/open-source/batch-05/README.md
+?? docs/research/open-source/batch-05/REJECTED_AND_DEFERRED.md
+?? "docs/research/research programmes 2, 3 and master synthesis.zip"
+?? docs/research/research-programme-ii/SANAD_Research_Programme_II_Batch1.md
+?? docs/research/research-programme-ii/SANAD_Research_Programme_II_Batch2.md
+?? docs/research/research-programme-ii/SANAD_Research_Programme_II_Batch4_NSI_Epidemiology_Tunisia.md
+?? docs/research/research-programme-ii/SANAD_Research_Programme_II_Batch_3_Gamification_Serious_Games.md
+?? docs/research/research-programme-ii/SANAD_Research_Programme_II_Batch_4_React_Native_Architecture_Offline_Implementation.md
+?? docs/research/research-programme-ii/SANAD_Research_Programme_II_Batch_5_Final_Integrated_Specification.md
+?? docs/research/research-programme-iii/SANAD_Research_Programme_III_Batch_1_Tunisian_Clinical_Validation.md
+?? docs/research/research-programme-iii/SANAD_Research_Programme_III_Batch_2_PFE_Questionnaire_and_Evaluation_Methodology.md
+?? docs/research/research-programme-iii/SANAD_Research_Programme_III_Batch_3_Nursing_Needs_UCD.md
+?? docs/research/research-programme-iii/SANAD_Research_Programme_III_Batch_4_Bilingual_Medical_Content_Validation.md
+?? docs/research/research-programme-iii/SANAD_Research_Programme_III_Batch_5_Privacy_Ethics_and_Institutional_Feasibility.md
+?? docs/research/research-programme-iii/SANAD_Research_Programme_III_Batch_6_Integrated_Technical_and_Product_Audit.md
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/01_welcome_fr.png
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/01_welcome_fr.xml
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/02_welcome_after_wait_fr.png
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/03_welcome_ar.png
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/03_welcome_ar.xml
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/04_access_ar.png
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/04_access_ar.xml
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/05_demo_roles_ar.png
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/05_demo_roles_ar.xml
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/06_workspace_ar.png
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/06_workspace_ar.xml
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/07_declaration_list_ar.png
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/07_declaration_list_ar.xml
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/08_declaration_detail_ar.png
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/08_declaration_detail_ar.xml
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/09_declaration_detail_ar_corrected.png
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/10_welcome_restored_fr.png
+?? docs/screenshots/SANAD_ARABIC_RTL_REMEDIATION/listdump.xml
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/00-current-launch.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/02-after-welcome.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/03-demo-role-picker.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/04-exposed-arabic-home.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/05-exposed-arabic-declaration.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/06-exposed-arabic-followup.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/07-quality-arabic-home.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/08-quality-arabic-surveillance.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/09-quality-arabic-prevention.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/10-admin-arabic-home.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/11-admin-arabic-review.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/12-admin-arabic-prevention.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/13-oh-arabic-home.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/14-oh-arabic-followup.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/15-tech-arabic-home.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/16-tech-arabic-profile.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/17-tech-profile-fr.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/19-tech-home-fr.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/22-tech-profile-fr-scrolled.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/23-tech-profile-en.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/24-tech-home-en.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/25-exposed-en-home.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/26-exposed-en-declaration.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/27-android-back.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/28-small-screen-exposed.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/29-welcome-ar-final.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/30-final-arabic-home.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/31-keyboard-open.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/32-installed-build-arabic-home.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/33-followup-selection-loading.png
+?? docs/screenshots/SANAD_LIQUID_GLASS_NAVIGATION_INTEGRATION/34-followup-destination-settled.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/admin-review-queue.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/admin-review-queue.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/admin-reviewer-workspace.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/admin-reviewer-workspace.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/after-android-back-from-notifications.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/after-android-back-from-notifications.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/after-welcome.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/back-reproduction-exposed-workspace.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/back-transition-access.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/back-transition-current.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/background-foreground-state.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/background-foreground-state.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/baseline-home.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/demo-picker-after-back.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/demo-role-picker-selected.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/demo-role-picker.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/demo-role-picker.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/exposed-declaration-action.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/exposed-declaration-action.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/exposed-notification-centre.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/exposed-notification-centre.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/exposed-workspace-english.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/exposed-workspace-english.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/exposed-workspace-large-font-1.3-02.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/exposed-workspace-large-font-1.3.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/exposed-workspace-large-font.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/exposed-workspace.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/exposed-workspace.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/final-french-workspace.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/final-french-workspace.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/final-post-scale-screen.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/final-post-scale-screen.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/installed-com.sanad-after-install.apk
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/installed-com.sanad-before-install.apk
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/logcat-after-launch.txt
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/logcat-prelaunch.txt
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/logcat-runtime-final.txt
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/notification-centre-back-test.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/oh-coordination-queue.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/oh-coordination-queue.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/oh-professional-workspace.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/oh-professional-workspace.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/prevention-overview-arabic.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/prevention-overview-arabic.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/prevention-overview-bottom.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/prevention-overview-fr.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/prevention-overview-fr.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/prevention-register-quality.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/prevention-register-quality.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/profile-arabic-locale-selector.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/profile-languages-scrolled.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/quality-staff-workspace-arabic.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/quality-staff-workspace-arabic.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/quality-staff-workspace-english-02.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/quality-staff-workspace-english.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/quality-staff-workspace-english.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/quality-staff-workspace.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/quality-staff-workspace.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-after-keyboard-cancel.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-after-reset-tap.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-after-reset-tap.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-dashboard-arabic.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-dashboard-arabic.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-dashboard-english-02.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-dashboard-english.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-dashboard-english.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-dashboard-fr.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-dashboard-fr.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-distributions-bottom.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-distributions-bottom.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-filters-cleared.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-filters-scrolled.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-indicators-and-charts.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-indicators-and-charts.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-invalid-calendar-date.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-invalid-calendar-date.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-invalid-date.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-invalid-filter-visible.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-invalid-filter-visible.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-oh-summary.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-oh-summary.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-reset-confirmed.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-returned.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-start-date-after-keyboard.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-start-date-entered.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-start-date-valid.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-status-filtered.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-tech-unauthorized-ar.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/surveillance-tech-unauthorized-ar.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/tech-admin-profile-arabic.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/tech-admin-profile-arabic.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/tech-admin-profile-english.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/tech-admin-profile-english.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/tech-admin-profile-settings.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/tech-admin-profile-settings.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/tech-admin-workspace.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/tech-admin-workspace.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/uiautomator-baseline.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/welcome-fr.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/workspace-arabic-tech.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/workspace-large-font-1.3.png
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/workspace-role-selector-before-tech.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/workspace-role-selector-scrolled.xml
+?? docs/screenshots/SANAD_PHASE3D_DEVICE_ACCEPTANCE/workspace-role-selector-tech-visible.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/arabic-prevention-normal.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/arabic-prevention-normal.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/arabic-profile-locale.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/arabic-workspace-normal.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/arabic-workspace-normal.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/baseline-hierarchy.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/baseline-home-hierarchy.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/baseline-home-screen.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/baseline-screen.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-prevention-ar.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-prevention-ar.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-prevention-fr.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-prevention-fr.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-prevention-start.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-prevention-start.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-prevention-statuses-ar.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-prevention-statuses-ar.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-prevention-statuses-fr.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-prevention-statuses-fr.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-surveillance-ar.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-surveillance-ar.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-surveillance-fr.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-surveillance-fr.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-workspace-ar-verified.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-workspace-ar-verified.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-workspace-ar.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-workspace-ar.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-workspace-fr.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/compact-workspace-fr.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-prevention-clean.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-prevention-clean.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-prevention-start-clean.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-prevention-start-clean.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-prevention.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-prevention.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-profile-current.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-profile-current.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-surveillance-clean.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-surveillance-clean.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-surveillance-kpis-charts.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-surveillance-kpis-charts.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-surveillance-summary-charts.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-surveillance-summary-charts.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-surveillance-top-clean.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-surveillance-top-clean.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-surveillance.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-workspace-clean.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-workspace-clean.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-workspace.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/dark-workspace.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-clear-probe.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-exact-probe.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-incomplete-iso.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-incomplete-iso.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-invalid-calendar-exact.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-invalid-calendar-exact.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-invalid-calendar.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-invalid-calendar.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-probe-start.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-reset.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-reversed-range.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-reversed-range.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-valid-empty-range.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-valid-empty-range.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-valid-range-confirmed.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-valid-range.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-valid-range.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/date-visible.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/device-final-state.txt
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/final-before-home.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/final-exposed-workspace.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/final-exposed-workspace.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/final-quality-home.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/git-status-final-post-report.txt
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/git-status-final-pre-report.txt
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/git-status-initial-full.txt
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/installed-com.sanad-baseline.apk
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/locale-restored-french.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/logcat-after-clean-relaunch.txt
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/logcat-before-clean-relaunch.txt
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/logcat-runtime-final-relevant.txt
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/post-metro-quality-workspace.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/post-relaunch-demo-picker.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/post-relaunch-hierarchy.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/post-relaunch-welcome-next.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/profile-locale-controls.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/quality-workspace.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/reduced-motion-surveillance.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/reduced-motion-surveillance.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/reduced-motion-workspace.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/reduced-motion-workspace.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/restore-locale-controls.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/restore-locale-start.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/role-selector-visible.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/rotation-surveillance-landscape.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/rotation-surveillance-landscape.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/rotation-workspace-landscape.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/rotation-workspace-landscape.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/surveillance-initial.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/talkback-enabled-accessibility-dump.txt
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/talkback-permission-prompt.png
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/talkback-permission-prompt.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/talkback-relevant-logcat.txt
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/talkback-workspace-hierarchy.xml
+?? docs/screenshots/SANAD_PHASE3E_RUNTIME_GAP_CLOSURE/talkback-workspace.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/accessibility-settings.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/current-screen-check.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/dark-initial-state.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-end-focused-fr-baseline.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-end-focused-fr-baseline.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-entry-keyboard-dismissed-fr-compact.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-entry-keyboard-dismissed-fr-compact.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-filter-reset-current.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-incomplete-retention-fr.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-incomplete-retention-fr.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-invalid-calendar-retention-fr.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-invalid-calendar-retention-fr.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-iso-ltr-ar-baseline.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-iso-ltr-ar-baseline.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-reset-after-invalid-fr.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-reset-after-invalid-fr.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-reversed-retention-fr-verified.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-reversed-retention-fr-verified.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-reversed-retention-fr.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-reversed-retention-fr.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-start-entered-fr-compact.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-start-entered-fr-compact.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-start-partial-current.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-valid-empty-range-fr.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-valid-empty-range-fr.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-valid-range-fr.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/date-valid-range-fr.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/demo-entry.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/demo-entry.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/demo-login-ar-compact-font-1_3.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/demo-login-ar-compact-font-1_3.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/final-restored-workspace-fr-exposed.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/final-restored-workspace-fr-exposed.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/font-1_3-demo-roles-scrolled.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/font-1_3-demo-roles-scrolled2.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/font-1_3-demo-roles.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/font15-demo-accounts.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/font15-demo-accounts2.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/font15-demo-accounts3.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/font15-demo-accounts4.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/font15-initial-state.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/font15-login-state.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/landscape-initial-state.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/onboarding-ar-compact-font-1_3.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/onboarding-ar-compact-font-1_3.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/onboarding-next.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/onboarding-next.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/phase3h-accessibility-availability.txt
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/phase3h-apk-identity.txt
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/phase3h-copy-manifest-exclusions.txt
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/phase3h-copy-manifest.csv
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/phase3h-emulator-baseline.txt
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/phase3h-install-logcat-summary.txt
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/phase3h-installed-package.txt
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/phase3h-logcat-after-install.txt
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/phase3h-logcat-before-install.txt
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/phase3h-react-native-config.json
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/post-install-splash-fr.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/post-install-splash-fr.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/prevention-fr-baseline.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/prevention-fr-baseline.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/prevention-fr-dark-baseline.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/prevention-fr-dark-baseline.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/prevention-fr-dark-landscape.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/prevention-fr-dark-landscape.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/prevention-quality-fr-compact-top.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/prevention-quality-fr-compact-top.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/profile-font13-locale.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/profile-font13-locale2.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/profile-font15-locale.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/profile-font15-locale2.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/profile-font15-locale3.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/profile-locale-current.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/profile-quality-ar-compact-locale.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/profile-quality-ar-compact.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/profile-quality-ar-compact.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/profile-quality-fr-bottom.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/profile-quality-fr-bottom.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/profile-quality-fr.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/profile-quality-fr.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/restored-app-state.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/restored-app-state2.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/restored-demo-accounts.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/sanad-phase3h-debug.apk
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/sanad-phase3h-final-installed-base.apk
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/sanad-phase3h-installed-base.apk
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-ar-baseline.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-ar-baseline.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-ar-compact-font-1_3-accepted.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-ar-compact-font-1_3-accepted.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-ar-compact-font-1_5-accepted.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-ar-compact-font-1_5-accepted.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-fr-compact-date-focused.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-fr-compact-date-focused.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-fr-compact-font-1_3-accepted.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-fr-compact-font-1_3-accepted.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-fr-compact-font-1_5-accepted.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-fr-compact-font-1_5-accepted.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-fr-dark-baseline.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-fr-dark-baseline.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-fr-dark-landscape.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-fr-dark-landscape.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-quality-ar-compact-top.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-quality-ar-compact-top.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-quality-fr-baseline-bottom.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-quality-fr-baseline-bottom.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-quality-fr-baseline.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-quality-fr-baseline.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-quality-fr-compact.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/surveillance-quality-fr-compact.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/talkback-app-start.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/talkback-app-start.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/talkback-detail.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/talkback-enabled-state.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/talkback-focus-step1.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/talkback-warning.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-ar-compact-font-1_3-accepted.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-ar-compact-font-1_3-accepted.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-ar-compact-font-1_5-accepted.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-ar-compact-font-1_5-accepted.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-fr-compact-font-1_3-accepted.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-fr-compact-font-1_3-accepted.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-fr-compact-font-1_5-accepted.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-fr-compact-font-1_5-accepted.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-fr-dark-baseline.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-fr-dark-baseline.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-fr-dark-landscape.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-fr-dark-landscape.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-quality-ar-compact-role-scroll-left.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-quality-ar-compact-role-scroll-left.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-quality-ar-compact-scrolled.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-quality-ar-compact-scrolled.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-quality-ar-compact.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-quality-ar-compact.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-quality-fr-baseline.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-quality-fr-baseline.xml
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-quality-fr-compact.png
+?? docs/screenshots/SANAD_PHASE3H_DEVICE_ACCEPTANCE/workspace-quality-fr-compact.xml
+?? evidence/SANAD_final_acceptance_20261127T080432_0100_debug.apk
+?? evidence/SANAD_final_acceptance_20261127T080432_0100_initial.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_admin.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_after_wait.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_arabic_welcome.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_arabic_workspace.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_english_welcome.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_english_workspace.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_font13_welcome.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_font13_workspace.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_font20_welcome.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_font20_workspace.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_font20_workspace_scrolled.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_initial.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_keyboard_dismissed.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_mark_all_complete.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_mark_all_dialog.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_notifications.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_offline_draft_saved.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_offline_restart.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_oh.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_quality.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_tech.png
+?? evidence/SANAD_final_acceptance_20261127T0822_emulator_tech_verified.png
+?? evidence/SANAD_final_acceptance_20261127T0825_emulator_after_wait.png
+?? evidence/SANAD_font_scaling_remediation_20261127T0910_debug.apk
+?? evidence/SANAD_font_scaling_remediation_after_2p0_current.png
+?? evidence/SANAD_font_scaling_remediation_after_ar_1p0_scrolled.png
+?? evidence/SANAD_font_scaling_remediation_after_ar_1p0_top.png
+?? evidence/SANAD_font_scaling_remediation_after_ar_1p3_scrolled.png
+?? evidence/SANAD_font_scaling_remediation_after_ar_1p3_top.png
+?? evidence/SANAD_font_scaling_remediation_after_ar_2p0_position_candidate.png
+?? evidence/SANAD_font_scaling_remediation_after_ar_2p0_scrolled.png
+?? evidence/SANAD_font_scaling_remediation_after_ar_2p0_scrolled_candidate.png
+?? evidence/SANAD_font_scaling_remediation_after_ar_2p0_scrolled_verified.png
+?? evidence/SANAD_font_scaling_remediation_after_ar_2p0_scrolled_verified_v2.png
+?? evidence/SANAD_font_scaling_remediation_after_ar_2p0_top.png
+?? evidence/SANAD_font_scaling_remediation_after_ar_2p0_top_verified.png
+?? evidence/SANAD_font_scaling_remediation_after_en_1.0_top.png
+?? evidence/SANAD_font_scaling_remediation_after_en_1p0_scrolled.png
+?? evidence/SANAD_font_scaling_remediation_after_en_1p0_top.png
+?? evidence/SANAD_font_scaling_remediation_after_en_1p3_scrolled.png
+?? evidence/SANAD_font_scaling_remediation_after_en_1p3_top.png
+?? evidence/SANAD_font_scaling_remediation_after_en_2p0_scrolled.png
+?? evidence/SANAD_font_scaling_remediation_after_en_2p0_scrolled_verified.png
+?? evidence/SANAD_font_scaling_remediation_after_en_2p0_top.png
+?? evidence/SANAD_font_scaling_remediation_after_en_2p0_top_verified.png
+?? evidence/SANAD_font_scaling_remediation_after_fr_1p0_scrolled.png
+?? evidence/SANAD_font_scaling_remediation_after_fr_1p0_top.png
+?? evidence/SANAD_font_scaling_remediation_after_fr_1p3_scrolled.png
+?? evidence/SANAD_font_scaling_remediation_after_fr_1p3_top.png
+?? evidence/SANAD_font_scaling_remediation_after_fr_2p0_scrolled.png
+?? evidence/SANAD_font_scaling_remediation_after_fr_2p0_scrolled_verified.png
+?? evidence/SANAD_font_scaling_remediation_after_fr_2p0_top.png
+?? evidence/SANAD_font_scaling_remediation_after_fr_2p0_top_verified.png
+?? evidence/SANAD_phase4_batch1_e2e_blocker_device_unavailable.txt
+?? evidence/SANAD_phase4_batch1_run2_access_fr.png
+?? evidence/SANAD_phase4_batch1_run2_access_fr.xml
+?? evidence/SANAD_phase4_batch1_run2_admin_action_bottom.png
+?? evidence/SANAD_phase4_batch1_run2_admin_action_bottom.xml
+?? evidence/SANAD_phase4_batch1_run2_admin_home.xml
+?? evidence/SANAD_phase4_batch1_run2_admin_notification_opened.png
+?? evidence/SANAD_phase4_batch1_run2_admin_notification_opened.xml
+?? evidence/SANAD_phase4_batch1_run2_admin_notifications.png
+?? evidence/SANAD_phase4_batch1_run2_admin_notifications.xml
+?? evidence/SANAD_phase4_batch1_run2_admin_workspace.xml
+?? evidence/SANAD_phase4_batch1_run2_after_correction.xml
+?? evidence/SANAD_phase4_batch1_run2_after_list_back.png
+?? evidence/SANAD_phase4_batch1_run2_after_list_back.xml
+?? evidence/SANAD_phase4_batch1_run2_after_submission_list.png
+?? evidence/SANAD_phase4_batch1_run2_after_submission_list.xml
+?? evidence/SANAD_phase4_batch1_run2_after_wait.xml
+?? evidence/SANAD_phase4_batch1_run2_correction_check.xml
+?? evidence/SANAD_phase4_batch1_run2_correction_done.png
+?? evidence/SANAD_phase4_batch1_run2_correction_done.xml
+?? evidence/SANAD_phase4_batch1_run2_correction_final.png
+?? evidence/SANAD_phase4_batch1_run2_correction_final.xml
+?? evidence/SANAD_phase4_batch1_run2_correction_ready.xml
+?? evidence/SANAD_phase4_batch1_run2_correction_result.png
+?? evidence/SANAD_phase4_batch1_run2_correction_result.xml
+?? evidence/SANAD_phase4_batch1_run2_declaration_attestation_checked.png
+?? evidence/SANAD_phase4_batch1_run2_declaration_attestation_checked.xml
+?? evidence/SANAD_phase4_batch1_run2_declaration_draft_edited.png
+?? evidence/SANAD_phase4_batch1_run2_declaration_draft_edited.xml
+?? evidence/SANAD_phase4_batch1_run2_declaration_draft_saved.png
+?? evidence/SANAD_phase4_batch1_run2_declaration_draft_saved.xml
+?? evidence/SANAD_phase4_batch1_run2_declaration_edit_open.png
+?? evidence/SANAD_phase4_batch1_run2_declaration_edit_open.xml
+?? evidence/SANAD_phase4_batch1_run2_declaration_edit_verify.png
+?? evidence/SANAD_phase4_batch1_run2_declaration_edit_verify.xml
+?? evidence/SANAD_phase4_batch1_run2_declaration_form_step1_filled.png
+?? evidence/SANAD_phase4_batch1_run2_declaration_form_step1_filled.xml
+?? evidence/SANAD_phase4_batch1_run2_declaration_form_step1_initial.png
+?? evidence/SANAD_phase4_batch1_run2_declaration_form_step1_initial.xml
+?? evidence/SANAD_phase4_batch1_run2_declaration_form_step2.png
+?? evidence/SANAD_phase4_batch1_run2_declaration_form_step2.xml
+?? evidence/SANAD_phase4_batch1_run2_declaration_form_step3.png
+?? evidence/SANAD_phase4_batch1_run2_declaration_form_step3.xml
+?? evidence/SANAD_phase4_batch1_run2_declaration_form_step4.png
+?? evidence/SANAD_phase4_batch1_run2_declaration_form_step4.xml
+?? evidence/SANAD_phase4_batch1_run2_declaration_form_step5_review.png
+?? evidence/SANAD_phase4_batch1_run2_declaration_form_step5_review.xml
+?? evidence/SANAD_phase4_batch1_run2_declaration_list_fr.png
+?? evidence/SANAD_phase4_batch1_run2_declaration_list_fr.xml
+?? evidence/SANAD_phase4_batch1_run2_declaration_submit_attempt.png
+?? evidence/SANAD_phase4_batch1_run2_declaration_submit_attempt.xml
+?? evidence/SANAD_phase4_batch1_run2_demo_picker_fr.png
+?? evidence/SANAD_phase4_batch1_run2_demo_picker_fr.xml
+?? evidence/SANAD_phase4_batch1_run2_final_device_state.txt
+?? evidence/SANAD_phase4_batch1_run2_final_git_status.txt
+?? evidence/SANAD_phase4_batch1_run2_followup_tab_exposed.png
+?? evidence/SANAD_phase4_batch1_run2_followup_tab_exposed.xml
+?? evidence/SANAD_phase4_batch1_run2_launch.png
+?? evidence/SANAD_phase4_batch1_run2_launch.xml
+?? evidence/SANAD_phase4_batch1_run2_logcat_scan.txt
+?? evidence/SANAD_phase4_batch1_run2_new_declaration_details_draft.png
+?? evidence/SANAD_phase4_batch1_run2_new_declaration_details_draft.xml
+?? evidence/SANAD_phase4_batch1_run2_prechange_device_home.png
+?? evidence/SANAD_phase4_batch1_run2_prechange_device_home.xml
+?? evidence/SANAD_phase4_batch1_run2_profile.xml
+?? evidence/SANAD_phase4_batch1_run2_restart.png
+?? evidence/SANAD_phase4_batch1_run2_restart.xml
+?? evidence/SANAD_phase4_batch1_run2_restart_persistence.xml
+?? evidence/SANAD_phase4_batch1_run2_restart_role_picker.xml
+?? evidence/SANAD_phase4_batch1_run2_restart_role_picker2.xml
+?? evidence/SANAD_phase4_batch1_run2_restart_welcome.xml
+?? evidence/SANAD_phase4_batch1_run2_splash_fr.png
+?? evidence/SANAD_phase4_batch1_run2_splash_fr.xml
+?? evidence/SANAD_phase4_batch1_run2_systemui_anr.png
+?? evidence/SANAD_phase4_batch1_run2_systemui_anr.xml
+?? evidence/SANAD_phase4_batch1_run2_workspace_exposed_fr_offline.png
+?? evidence/SANAD_phase4_batch1_run2_workspace_exposed_fr_offline.xml
+?? evidence/SANAD_phase4_batch1_run2_workspace_return.xml
+?? evidence/SANAD_phase4_batch1b_access_oh.xml
+?? evidence/SANAD_phase4_batch1b_admin_declaration_reviewed.png
+?? evidence/SANAD_phase4_batch1b_admin_declaration_reviewed.xml
+?? evidence/SANAD_phase4_batch1b_admin_followup.png
+?? evidence/SANAD_phase4_batch1b_admin_followup.xml
+?? evidence/SANAD_phase4_batch1b_admin_offline_start.png
+?? evidence/SANAD_phase4_batch1b_admin_offline_start.xml
+?? evidence/SANAD_phase4_batch1b_admin_resubmission_actions.png
+?? evidence/SANAD_phase4_batch1b_admin_resubmission_actions.xml
+?? evidence/SANAD_phase4_batch1b_admin_resubmission_confirm.png
+?? evidence/SANAD_phase4_batch1b_admin_resubmission_confirm.xml
+?? evidence/SANAD_phase4_batch1b_admin_resubmission_notification.png
+?? evidence/SANAD_phase4_batch1b_admin_resubmission_notification.xml
+?? evidence/SANAD_phase4_batch1b_admin_resubmission_open.png
+?? evidence/SANAD_phase4_batch1b_admin_resubmission_open.xml
+?? evidence/SANAD_phase4_batch1b_admin_review_state.png
+?? evidence/SANAD_phase4_batch1b_admin_review_state.xml
+?? evidence/SANAD_phase4_batch1b_admin_reviewdetail_bottom.png
+?? evidence/SANAD_phase4_batch1b_admin_reviewdetail_bottom.xml
+?? evidence/SANAD_phase4_batch1b_admin_under_review.png
+?? evidence/SANAD_phase4_batch1b_admin_under_review.xml
+?? evidence/SANAD_phase4_batch1b_admin_workspace_after_review.png
+?? evidence/SANAD_phase4_batch1b_admin_workspace_after_review.xml
+?? evidence/SANAD_phase4_batch1b_admin_workspace_for_role_switch.png
+?? evidence/SANAD_phase4_batch1b_admin_workspace_for_role_switch.xml
+?? evidence/SANAD_phase4_batch1b_capa_create_form.png
+?? evidence/SANAD_phase4_batch1b_capa_create_form.xml
+?? evidence/SANAD_phase4_batch1b_capa_creation_result.png
+?? evidence/SANAD_phase4_batch1b_capa_creation_result.xml
+?? evidence/SANAD_phase4_batch1b_capa_error_logcat.txt
+?? evidence/SANAD_phase4_batch1b_capa_form_bottom.png
+?? evidence/SANAD_phase4_batch1b_capa_form_bottom.xml
+?? evidence/SANAD_phase4_batch1b_capa_form_filled.png
+?? evidence/SANAD_phase4_batch1b_capa_form_filled.xml
+?? evidence/SANAD_phase4_batch1b_capa_form_title_check.xml
+?? evidence/SANAD_phase4_batch1b_capa_form_top_check.png
+?? evidence/SANAD_phase4_batch1b_capa_form_top_check.xml
+?? evidence/SANAD_phase4_batch1b_capa_rationale_entered.png
+?? evidence/SANAD_phase4_batch1b_capa_rationale_entered.xml
+?? evidence/SANAD_phase4_batch1b_capa_ready_final.xml
+?? evidence/SANAD_phase4_batch1b_capa_ready_to_create.png
+?? evidence/SANAD_phase4_batch1b_capa_ready_to_create.xml
+?? evidence/SANAD_phase4_batch1b_capa_recovery_after_restart.png
+?? evidence/SANAD_phase4_batch1b_capa_recovery_after_restart.xml
+?? evidence/SANAD_phase4_batch1b_capa_retry.png
+?? evidence/SANAD_phase4_batch1b_capa_retry.xml
+?? evidence/SANAD_phase4_batch1b_capa_retry_actual.xml
+?? evidence/SANAD_phase4_batch1b_capa_second_bottom.xml
+?? evidence/SANAD_phase4_batch1b_capa_second_check.xml
+?? evidence/SANAD_phase4_batch1b_capa_second_form.png
+?? evidence/SANAD_phase4_batch1b_capa_second_form.xml
+?? evidence/SANAD_phase4_batch1b_capa_second_ready.xml
+?? evidence/SANAD_phase4_batch1b_capa_second_ready2.xml
+?? evidence/SANAD_phase4_batch1b_capa_second_result.png
+?? evidence/SANAD_phase4_batch1b_capa_second_result.xml
+?? evidence/SANAD_phase4_batch1b_capa_title_corrected.xml
+?? evidence/SANAD_phase4_batch1b_correction_filled.png
+?? evidence/SANAD_phase4_batch1b_correction_filled.xml
+?? evidence/SANAD_phase4_batch1b_correction_open.png
+?? evidence/SANAD_phase4_batch1b_correction_open.xml
+?? evidence/SANAD_phase4_batch1b_correction_resubmitted.png
+?? evidence/SANAD_phase4_batch1b_correction_resubmitted.xml
+?? evidence/SANAD_phase4_batch1b_correction_submit_dialog.png
+?? evidence/SANAD_phase4_batch1b_correction_submit_dialog.xml
+?? evidence/SANAD_phase4_batch1b_declaration_resubmission_list.png
+?? evidence/SANAD_phase4_batch1b_declaration_resubmission_list.xml
+?? evidence/SANAD_phase4_batch1b_demo_role_picker.png
+?? evidence/SANAD_phase4_batch1b_demo_role_picker.xml
+?? evidence/SANAD_phase4_batch1b_exposed_after_response.png
+?? evidence/SANAD_phase4_batch1b_exposed_after_response.xml
+?? evidence/SANAD_phase4_batch1b_exposed_declaration_detail_postrestart.png
+?? evidence/SANAD_phase4_batch1b_exposed_declaration_detail_postrestart.xml
+?? evidence/SANAD_phase4_batch1b_exposed_declaration_list_postrestart.png
+?? evidence/SANAD_phase4_batch1b_exposed_declaration_list_postrestart.xml
+?? evidence/SANAD_phase4_batch1b_exposed_followup_postrestart.png
+?? evidence/SANAD_phase4_batch1b_exposed_followup_postrestart.xml
+?? evidence/SANAD_phase4_batch1b_exposed_home_postrestart.png
+?? evidence/SANAD_phase4_batch1b_exposed_home_postrestart.xml
+?? evidence/SANAD_phase4_batch1b_exposed_notifications.png
+?? evidence/SANAD_phase4_batch1b_exposed_notifications.xml
+?? evidence/SANAD_phase4_batch1b_exposed_postrestart.png
+?? evidence/SANAD_phase4_batch1b_exposed_postrestart.xml
+?? evidence/SANAD_phase4_batch1b_exposed_privacy_postrestart.png
+?? evidence/SANAD_phase4_batch1b_exposed_privacy_postrestart.xml
+?? evidence/SANAD_phase4_batch1b_exposed_workspace.xml
+?? evidence/SANAD_phase4_batch1b_initial_state.txt
+?? evidence/SANAD_phase4_batch1b_initial_ui.xml
+?? evidence/SANAD_phase4_batch1b_oh_completed.png
+?? evidence/SANAD_phase4_batch1b_oh_completed.xml
+?? evidence/SANAD_phase4_batch1b_oh_completed_postrestart.png
+?? evidence/SANAD_phase4_batch1b_oh_completed_postrestart.xml
+?? evidence/SANAD_phase4_batch1b_oh_completion_confirm.png
+?? evidence/SANAD_phase4_batch1b_oh_completion_confirm.xml
+?? evidence/SANAD_phase4_batch1b_oh_detail_existing.png
+?? evidence/SANAD_phase4_batch1b_oh_detail_existing.xml
+?? evidence/SANAD_phase4_batch1b_oh_detail_postrestart.png
+?? evidence/SANAD_phase4_batch1b_oh_detail_postrestart.xml
+?? evidence/SANAD_phase4_batch1b_oh_event_saved.png
+?? evidence/SANAD_phase4_batch1b_oh_event_saved.xml
+?? evidence/SANAD_phase4_batch1b_oh_followup_form.png
+?? evidence/SANAD_phase4_batch1b_oh_followup_form.xml
+?? evidence/SANAD_phase4_batch1b_oh_followup_form_bottom.png
+?? evidence/SANAD_phase4_batch1b_oh_followup_form_bottom.xml
+?? evidence/SANAD_phase4_batch1b_oh_inprogress_queue.png
+?? evidence/SANAD_phase4_batch1b_oh_inprogress_queue.xml
+?? evidence/SANAD_phase4_batch1b_oh_postrestart.png
+?? evidence/SANAD_phase4_batch1b_oh_postrestart.xml
+?? evidence/SANAD_phase4_batch1b_oh_private_note_entered.png
+?? evidence/SANAD_phase4_batch1b_oh_private_note_entered.xml
+?? evidence/SANAD_phase4_batch1b_oh_queue.png
+?? evidence/SANAD_phase4_batch1b_oh_queue.xml
+?? evidence/SANAD_phase4_batch1b_oh_queue_postrestart.png
+?? evidence/SANAD_phase4_batch1b_oh_queue_postrestart.xml
+?? evidence/SANAD_phase4_batch1b_oh_workspace.png
+?? evidence/SANAD_phase4_batch1b_oh_workspace.xml
+?? evidence/SANAD_phase4_batch1b_profile_role_switch.png
+?? evidence/SANAD_phase4_batch1b_profile_role_switch.xml
+?? evidence/SANAD_phase4_batch1b_profile_role_switch_swipe.xml
+?? evidence/SANAD_phase4_batch1b_profile_role_switch_swipe2.xml
+?? evidence/SANAD_phase4_batch1b_quality_access.xml
+?? evidence/SANAD_phase4_batch1b_quality_overview_after_retry.png
+?? evidence/SANAD_phase4_batch1b_quality_overview_after_retry.xml
+?? evidence/SANAD_phase4_batch1b_quality_overview_bottom.png
+?? evidence/SANAD_phase4_batch1b_quality_overview_bottom.xml
+?? evidence/SANAD_phase4_batch1b_quality_postrestart.xml
+?? evidence/SANAD_phase4_batch1b_quality_postrestart2.png
+?? evidence/SANAD_phase4_batch1b_quality_postrestart2.xml
+?? evidence/SANAD_phase4_batch1b_quality_postrestart3.png
+?? evidence/SANAD_phase4_batch1b_quality_postrestart3.xml
+?? evidence/SANAD_phase4_batch1b_quality_postrestart4.png
+?? evidence/SANAD_phase4_batch1b_quality_postrestart4.xml
+?? evidence/SANAD_phase4_batch1b_quality_prevention.png
+?? evidence/SANAD_phase4_batch1b_quality_prevention.xml
+?? evidence/SANAD_phase4_batch1b_quality_surveillance.png
+?? evidence/SANAD_phase4_batch1b_quality_surveillance.xml
+?? evidence/SANAD_phase4_batch1b_quality_surveillance_afterstart.xml
+?? evidence/SANAD_phase4_batch1b_quality_surveillance_reopen.xml
+?? evidence/SANAD_phase4_batch1b_quality_surveillance_reopen_scroll.xml
+?? evidence/SANAD_phase4_batch1b_quality_surveillance_reset.png
+?? evidence/SANAD_phase4_batch1b_quality_surveillance_reset.xml
+?? evidence/SANAD_phase4_batch1b_quality_surveillance_reversed.png
+?? evidence/SANAD_phase4_batch1b_quality_surveillance_reversed.xml
+?? evidence/SANAD_phase4_batch1b_quality_surveillance_scroll.xml
+?? evidence/SANAD_phase4_batch1b_quality_surveillance_scroll2.xml
+?? evidence/SANAD_phase4_batch1b_quality_surveillance_valid.png
+?? evidence/SANAD_phase4_batch1b_quality_surveillance_valid.xml
+?? evidence/SANAD_phase4_batch1b_quality_workspace.png
+?? evidence/SANAD_phase4_batch1b_quality_workspace.xml
+?? evidence/SANAD_phase4_batch1b_reenter_access.png
+?? evidence/SANAD_phase4_batch1b_reenter_access.xml
+?? evidence/SANAD_phase4_batch1b_reenter_for_roles.png
+?? evidence/SANAD_phase4_batch1b_reenter_for_roles.xml
+?? evidence/SANAD_phase4_batch1b_role_picker.png
+?? evidence/SANAD_phase4_batch1b_role_picker.xml
+?? evidence/SANAD_phase4_batch1b_role_picker_oh.png
+?? evidence/SANAD_phase4_batch1b_role_picker_oh.xml
+?? evidence/SANAD_phase4_batch1b_tech_admin_boundary.png
+?? evidence/SANAD_phase4_batch1b_tech_admin_boundary.xml
+?? evidence/SANAD_phase4_batch1b_tech_admin_selected.xml
+?? evidence/SANAD_phase4_batch1b_workspace_after_resubmit.png
+?? evidence/SANAD_phase4_batch1b_workspace_after_resubmit.xml
+?? evidence/SANAD_phase4_batch1c_A1_workspace_dark.png
+?? evidence/SANAD_phase4_batch1c_A2_declaration_list_dark.png
+?? evidence/SANAD_phase4_batch1c_A3_new_declaration_form_dark.png
+?? evidence/SANAD_phase4_batch1c_r_A2_declaration_list_dark.png
+?? evidence/SANAD_phase4_batch1c_r_A3_declaration_form_dark.png
+?? evidence/SANAD_phase4_batch1c_r_A5_admin_review_queue_dark.png
+?? evidence/SANAD_phase4_batch1c_r_A6_admin_review_action_dark.png
+?? evidence/SANAD_phase4_batch1c_r_A7_oh_coordination_detail_dark.png
+?? evidence/SANAD_phase4_batch1c_r_A9_prevention_register_dark.png
+?? evidence/SANAD_phase4_batch1c_remediation_debug.apk
+?? evidence/SANAD_phase4_batch1c_run2_A10_prevention_detail_dark.png
+?? evidence/SANAD_phase4_batch1c_run2_A1_workspace_dark.png
+?? evidence/SANAD_phase4_batch1c_run2_A2_declaration_list_dark.png
+?? evidence/SANAD_phase4_batch1c_run2_A3_declaration_form_dark.png
+?? evidence/SANAD_phase4_batch1c_run2_A4_notification_centre_dark.png
+?? evidence/SANAD_phase4_batch1c_run2_A5_admin_review_queue_dark.png
+?? evidence/SANAD_phase4_batch1c_run2_A6_admin_review_action_dark.png
+?? evidence/SANAD_phase4_batch1c_run2_A7_oh_coordination_detail_dark.png
+?? evidence/SANAD_phase4_batch1c_run2_A8_surveillance_dashboard_dark.png
+?? evidence/SANAD_phase4_batch1c_run2_A8_surveillance_dashboard_metrics_dark.png
+?? evidence/SANAD_phase4_batch1c_run2_A9_prevention_register_dark.png
+?? evidence/SANAD_phase4_batch1c_run2_B10_admin_review_queue_ar.png
+?? evidence/SANAD_phase4_batch1c_run2_B1_workspace_ar.png
+?? evidence/SANAD_phase4_batch1c_run2_B2_declaration_list_ar.png
+?? evidence/SANAD_phase4_batch1c_run2_B3_declaration_form_ar.png
+?? evidence/SANAD_phase4_batch1c_run2_B4_admin_review_action_ar.png
+?? evidence/SANAD_phase4_batch1c_run2_B5_oh_coordination_detail_ar.png
+?? evidence/SANAD_phase4_batch1c_run2_B6_surveillance_dashboard_ar.png
+?? evidence/SANAD_phase4_batch1c_run2_B6_surveillance_metrics_ar.png
+?? evidence/SANAD_phase4_batch1c_run2_B7_prevention_register_ar.png
+?? evidence/SANAD_phase4_batch1c_run2_B8_prevention_detail_ar.png
+?? evidence/SANAD_phase4_batch1c_run2_B9_notification_centre_ar.png
+?? evidence/SANAD_phase4_batch2_admin_access.png
+?? evidence/SANAD_phase4_batch2_admin_access.xml
+?? evidence/SANAD_phase4_batch2_admin_access2.xml
+?? evidence/SANAD_phase4_batch2_admin_after_accept.xml
+?? evidence/SANAD_phase4_batch2_admin_backed.xml
+?? evidence/SANAD_phase4_batch2_admin_coordination_confirm.xml
+?? evidence/SANAD_phase4_batch2_admin_coordination_created.png
+?? evidence/SANAD_phase4_batch2_admin_coordination_created.xml
+?? evidence/SANAD_phase4_batch2_admin_create_coordination.png
+?? evidence/SANAD_phase4_batch2_admin_create_coordination.xml
+?? evidence/SANAD_phase4_batch2_admin_create_coordination_bottom.xml
+?? evidence/SANAD_phase4_batch2_admin_home3.xml
+?? evidence/SANAD_phase4_batch2_admin_home_after_coordination.xml
+?? evidence/SANAD_phase4_batch2_admin_notifications.png
+?? evidence/SANAD_phase4_batch2_admin_notifications.xml
+?? evidence/SANAD_phase4_batch2_admin_review_action.png
+?? evidence/SANAD_phase4_batch2_admin_review_action.xml
+?? evidence/SANAD_phase4_batch2_admin_review_action_bottom.png
+?? evidence/SANAD_phase4_batch2_admin_review_action_bottom.xml
+?? evidence/SANAD_phase4_batch2_admin_role_picker.png
+?? evidence/SANAD_phase4_batch2_admin_role_picker.xml
+?? evidence/SANAD_phase4_batch2_admin_workspace.png
+?? evidence/SANAD_phase4_batch2_admin_workspace.xml
+?? evidence/SANAD_phase4_batch2_capa_complete_form.xml
+?? evidence/SANAD_phase4_batch2_capa_confirmed.xml
+?? evidence/SANAD_phase4_batch2_capa_detail_completed.png
+?? evidence/SANAD_phase4_batch2_capa_detail_completed.xml
+?? evidence/SANAD_phase4_batch2_capa_detail_in_progress.png
+?? evidence/SANAD_phase4_batch2_capa_detail_in_progress.xml
+?? evidence/SANAD_phase4_batch2_capa_detail_postrestart.png
+?? evidence/SANAD_phase4_batch2_capa_detail_postrestart.xml
+?? evidence/SANAD_phase4_batch2_capa_detail_proposed.png
+?? evidence/SANAD_phase4_batch2_capa_detail_proposed.xml
+?? evidence/SANAD_phase4_batch2_capa_filled.xml
+?? evidence/SANAD_phase4_batch2_capa_form.xml
+?? evidence/SANAD_phase4_batch2_capa_overview_completed.png
+?? evidence/SANAD_phase4_batch2_capa_overview_completed.xml
+?? evidence/SANAD_phase4_batch2_capa_rationale.xml
+?? evidence/SANAD_phase4_batch2_capa_rationale_entered.xml
+?? evidence/SANAD_phase4_batch2_capa_ready.png
+?? evidence/SANAD_phase4_batch2_capa_ready.xml
+?? evidence/SANAD_phase4_batch2_capa_register.xml
+?? evidence/SANAD_phase4_batch2_capa_register_completed.png
+?? evidence/SANAD_phase4_batch2_capa_register_completed.xml
+?? evidence/SANAD_phase4_batch2_capa_register_postrestart.png
+?? evidence/SANAD_phase4_batch2_capa_register_postrestart.xml
+?? evidence/SANAD_phase4_batch2_capa_result.png
+?? evidence/SANAD_phase4_batch2_capa_result.xml
+?? evidence/SANAD_phase4_batch2_debug.apk
+?? evidence/SANAD_phase4_batch2_exposed_declaration_detail.xml
+?? evidence/SANAD_phase4_batch2_exposed_followup.xml
+?? evidence/SANAD_phase4_batch2_exposed_privacy.png
+?? evidence/SANAD_phase4_batch2_exposed_privacy.xml
+?? evidence/SANAD_phase4_batch2_oh_acknowledged.xml
+?? evidence/SANAD_phase4_batch2_oh_backed.xml
+?? evidence/SANAD_phase4_batch2_oh_completed.png
+?? evidence/SANAD_phase4_batch2_oh_completed.xml
+?? evidence/SANAD_phase4_batch2_oh_completed_postrestart.png
+?? evidence/SANAD_phase4_batch2_oh_completed_postrestart.xml
+?? evidence/SANAD_phase4_batch2_oh_detail_pending.xml
+?? evidence/SANAD_phase4_batch2_oh_detail_postrestart.png
+?? evidence/SANAD_phase4_batch2_oh_detail_postrestart.xml
+?? evidence/SANAD_phase4_batch2_oh_followup_form.xml
+?? evidence/SANAD_phase4_batch2_oh_followup_submit.xml
+?? evidence/SANAD_phase4_batch2_oh_private_note_entered.png
+?? evidence/SANAD_phase4_batch2_oh_private_note_entered.xml
+?? evidence/SANAD_phase4_batch2_oh_queue.png
+?? evidence/SANAD_phase4_batch2_oh_queue.xml
+?? evidence/SANAD_phase4_batch2_oh_restart_picker.xml
+?? evidence/SANAD_phase4_batch2_oh_role_picker_postrestart.xml
+?? evidence/SANAD_phase4_batch2_oh_workspace.png
+?? evidence/SANAD_phase4_batch2_oh_workspace.xml
+?? evidence/SANAD_phase4_batch2_quality_access.xml
+?? evidence/SANAD_phase4_batch2_quality_launch.xml
+?? evidence/SANAD_phase4_batch2_quality_prevention.xml
+?? evidence/SANAD_phase4_batch2_quality_prevention_bottom.png
+?? evidence/SANAD_phase4_batch2_quality_prevention_bottom.xml
+?? evidence/SANAD_phase4_batch2_quality_prevention_bottom2.xml
+?? evidence/SANAD_phase4_batch2_quality_restart_picker.xml
+?? evidence/SANAD_phase4_batch2_quality_role_picker.xml
+?? evidence/SANAD_phase4_batch2_quality_role_picker_postrestart.xml
+?? extract_loi2004.py
+?? extract_pdfs.py
+?? src/components/AnimatedAppIcon.tsx
+?? src/components/__tests__/AnimatedAppIcon.test.tsx
+?? src/components/__tests__/aes-confirm-dialog.test.tsx
+?? src/components/__tests__/aes-date-picker.test.tsx
+?? src/components/__tests__/aes-event-timeline.test.tsx
+?? src/components/__tests__/aes-form-control.test.tsx
+?? src/components/__tests__/aes-pagination.test.tsx
+?? src/components/__tests__/aes-toast.test.tsx
+?? src/components/saved/AesCalendar.tsx
+?? src/components/saved/AesConfirmDialog.tsx
+?? src/components/saved/AesDatePicker.tsx
+?? src/components/saved/AesEventTimeline.tsx
+?? src/components/saved/AesFormControl.tsx
+?? src/components/saved/AesPagination.tsx
+?? src/components/saved/AesSearchBar.tsx
+?? src/components/saved/AesToast.tsx
+?? src/components/saved/dateOnly.ts
+?? src/core/auth/academy-access.ts
+?? src/core/database/__tests__/database-service.test.ts
+?? src/core/database/__tests__/file-backed-workflow-persistence-wave9.test.ts
+?? src/core/database/__tests__/migration11-nurse-incidents.test.ts
+?? src/core/database/__tests__/migration12-care-plans.test.ts
+?? src/core/database/__tests__/workflow-integration-wave8.test.ts
+?? src/features/academy/__tests__/academy-content.test.ts
+?? src/features/academy/__tests__/learner-progress.test.ts
+?? src/features/academy/__tests__/missions.test.ts
+?? src/features/academy/__tests__/search-index.test.ts
+?? src/features/academy/activities.ts
+?? src/features/academy/activities/AcademyActivityRenderer.tsx
+?? src/features/academy/activities/ActivityChoice.tsx
+?? src/features/academy/activities/ActivityOptionFeedback.tsx
+?? src/features/academy/activities/ActivityShell.tsx
+?? src/features/academy/activities/MatchingActivityRenderer.tsx
+?? src/features/academy/activities/McqActivityRenderer.tsx
+?? src/features/academy/activities/MultiSelectActivityRenderer.tsx
+?? src/features/academy/activities/OrderingActivityRenderer.tsx
+?? src/features/academy/activities/ScenarioBranchActivityRenderer.tsx
+?? src/features/academy/activities/TrueFalseActivityRenderer.tsx
+?? src/features/academy/activities/activity-utils.ts
+?? src/features/academy/index.ts
+?? src/features/academy/learner-progress.ts
+?? src/features/academy/loader.ts
+?? src/features/academy/missions.ts
+?? src/features/academy/modules.ts
+?? src/features/academy/screens/AcademyGlossaryScreen.tsx
+?? src/features/academy/screens/AcademyLessonReaderScreen.tsx
+?? src/features/academy/screens/AcademyLoadStateView.tsx
+?? src/features/academy/screens/AcademyMissionsScreen.tsx
+?? src/features/academy/screens/AcademyModuleScreen.tsx
+?? src/features/academy/screens/AcademyProgressScreen.tsx
+?? src/features/academy/screens/AcademySearchScreen.tsx
+?? src/features/academy/screens/__tests__/academy-screens.test.tsx
+?? src/features/academy/search-index.ts
+?? src/features/academy/search-utils.ts
+?? src/features/academy/types.ts
+?? src/features/academy/usePublishedAcademy.ts
+?? src/features/academy/validation.ts
+?? src/features/aes-guardian/__tests__/care-follow-up-phase3.test.ts
+?? src/features/aes-guardian/__tests__/nurse-phase2.test.tsx
+?? src/features/aes-guardian/__tests__/wave1b-workflow-continuity.test.tsx
+?? src/features/aes-guardian/__tests__/wave2-date-and-register-search.test.tsx
+?? src/features/aes-guardian/__tests__/wave3-draft-continuity-ownership.test.tsx
+?? src/features/aes-guardian/care-follow-up-reminders.ts
+?? src/features/aes-guardian/config/clinicalProtocolConfig.ts
+?? src/features/aes-guardian/screens/AcademyLandingScreen.tsx
+?? src/features/aes-guardian/screens/ClinicianCarePlanScreens.tsx
+?? src/features/aes-guardian/screens/NurseIncidentCaptureScreen.tsx
+?? src/features/aes-guardian/screens/NurseJourneyScreens.tsx
+?? src/features/aes-guardian/screens/PersonalCareScreen.tsx
+?? src/features/aes-guardian/test-support/ThemeTestControls.tsx
+?? src/hooks/__tests__/useTriggerOnRisingEdge.test.tsx
+?? src/hooks/usePressFeedback.ts
+?? src/hooks/useTriggerOnRisingEdge.ts
+?? src/localization/search.ts
+?? src/navigation/__tests__/AppNavigator.academy-security.test.tsx
+?? src/navigation/__tests__/academy-navigation-foundation.test.ts
+?? src/navigation/academy-access.ts
+?? src/theme/useAesThemePalette.ts
+```
+```
+</details>

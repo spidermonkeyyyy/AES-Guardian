@@ -25,6 +25,8 @@
  */
 
 import { DatabaseService } from './DatabaseService';
+import { formatLocalIsoDate, parseIsoDate } from '../../components/saved/dateOnly';
+import { evaluateFollowUpReminders } from '../../features/aes-guardian/care-follow-up-reminders';
 import type {
   AdministrativeReview,
   AesDeclaration,
@@ -35,6 +37,20 @@ import type {
   DeclarationStatus,
   DemoUser,
   MutationResult,
+  NurseIncident,
+  NurseIncidentDraft,
+  NurseFirstAidStepRecord,
+  CarePlanDraft,
+  CareMilestoneCode,
+  CareMilestoneStatus,
+  ClinicianCarePlanProjection,
+  ConsultationProvenance,
+  ClinicianUnassignedIncident,
+  ConsultationOccurred,
+  FollowUpMilestone,
+  FollowUpReminder,
+  J0SerologyStatus,
+  NurseCarePlanProjection,
   OhCoordination,
   ExposedOhCoordinationSummary,
   AdminOhCoordinationSummary,
@@ -91,7 +107,7 @@ import {
 } from './types';
 
 /** Current schema version. Increment when migrations are added. */
-const CURRENT_SCHEMA_VERSION = 10;
+const CURRENT_SCHEMA_VERSION = 12;
 
 /**
  * Ordered list of migrations.
@@ -474,6 +490,125 @@ export const MIGRATIONS: Array<{
        ON capa_creation_operations(created_by_user_id, status, acknowledged_at)`,
     ],
   },
+  {
+    version: 11,
+    description: 'Add owner-scoped nurse incident capture and first-aid checklist records',
+    up: [
+      `CREATE TABLE IF NOT EXISTS nurse_incidents (
+        id                       INTEGER PRIMARY KEY AUTOINCREMENT,
+        owner_user_id            INTEGER NOT NULL REFERENCES demo_users(id) ON DELETE CASCADE,
+        idempotency_key          TEXT NOT NULL,
+        incident_date            TEXT,
+        incident_time            TEXT,
+        timezone_id              TEXT NOT NULL,
+        timezone_offset_minutes  INTEGER NOT NULL,
+        exposure_type            TEXT CHECK (exposure_type IN (
+                                   'percutaneous_exposure',
+                                   'mucocutaneous_exposure',
+                                   'other'
+                                 )),
+        anatomical_location      TEXT,
+        device_or_mechanism      TEXT,
+        nursing_activity         TEXT,
+        circumstances            TEXT,
+        source_context_status    TEXT NOT NULL DEFAULT 'not_recorded'
+                                 CHECK (source_context_status IN ('not_recorded', 'unknown', 'context_only')),
+        source_context_ref       TEXT,
+        first_aid_steps_json     TEXT NOT NULL DEFAULT '[]',
+        status                   TEXT NOT NULL DEFAULT 'draft'
+                                 CHECK (status IN ('draft', 'recorded')),
+        created_at               TEXT NOT NULL,
+        updated_at               TEXT NOT NULL,
+        UNIQUE (owner_user_id, idempotency_key)
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_nurse_incidents_owner_updated
+       ON nurse_incidents(owner_user_id, updated_at DESC)`,
+    ],
+  },
+  {
+    version: 12,
+    description: 'Add confidential care plans, follow-up milestones, and local reminder feed',
+    up: [
+      `ALTER TABLE nurse_incidents ADD COLUMN is_synthetic INTEGER NOT NULL DEFAULT 0
+       CHECK (is_synthetic IN (0, 1))`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS idx_nurse_incidents_owner_id
+       ON nurse_incidents(owner_user_id, id)`,
+      `CREATE TABLE IF NOT EXISTS care_plans (
+        id                          INTEGER PRIMARY KEY AUTOINCREMENT,
+        incident_id                 INTEGER NOT NULL UNIQUE,
+        owner_user_id               INTEGER NOT NULL REFERENCES demo_users(id) ON DELETE CASCADE,
+        assigned_clinician_user_id  INTEGER NOT NULL REFERENCES demo_users(id),
+        plan_version                TEXT NOT NULL,
+        referent_type               TEXT NOT NULL CHECK (referent_type IN (
+                                      'occupational_health_physician',
+                                      'designated_medical_referent'
+                                    )),
+        orientation_status          TEXT NOT NULL DEFAULT 'pending'
+                                      CHECK (orientation_status IN ('pending', 'provided')),
+        consultation_occurred      TEXT NOT NULL DEFAULT 'pending'
+                                      CHECK (consultation_occurred IN ('pending', 'yes', 'no')),
+        consultation_date          TEXT,
+        consultation_provenance    TEXT
+                                      CHECK (consultation_provenance IN ('nurse', 'clinician')),
+        j0_serology_status          TEXT NOT NULL DEFAULT 'pending'
+                                      CHECK (j0_serology_status IN ('pending', 'completed', 'not_applicable')),
+        j0_completed_at             TEXT,
+        j0_provenance               TEXT CHECK (j0_provenance IN ('nurse', 'clinician')),
+        j15_indicated               INTEGER NOT NULL DEFAULT 0 CHECK (j15_indicated IN (0, 1)),
+        j15_condition_note          TEXT,
+        clinician_private_note      TEXT,
+        is_synthetic                INTEGER NOT NULL DEFAULT 0 CHECK (is_synthetic IN (0, 1)),
+        created_at                  TEXT NOT NULL,
+        updated_at                  TEXT NOT NULL,
+        FOREIGN KEY (owner_user_id, incident_id)
+          REFERENCES nurse_incidents(owner_user_id, id) ON DELETE CASCADE,
+        CHECK (
+          (consultation_occurred = 'pending' AND consultation_provenance IS NULL)
+          OR (consultation_occurred IN ('yes', 'no') AND consultation_provenance IS NOT NULL)
+        ),
+        CHECK (
+          (j0_serology_status = 'completed' AND j0_completed_at IS NOT NULL AND j0_provenance IS NOT NULL)
+          OR (j0_serology_status != 'completed' AND j0_completed_at IS NULL AND j0_provenance IS NULL)
+        )
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_care_plans_owner_updated
+       ON care_plans(owner_user_id, updated_at DESC)`,
+      `CREATE INDEX IF NOT EXISTS idx_care_plans_clinician_updated
+       ON care_plans(assigned_clinician_user_id, updated_at DESC)`,
+      `CREATE TABLE IF NOT EXISTS follow_up_milestones (
+        id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+        care_plan_id        INTEGER NOT NULL REFERENCES care_plans(id) ON DELETE CASCADE,
+        milestone_code      TEXT NOT NULL CHECK (milestone_code IN ('J0', 'J15', 'M1_5', 'M3')),
+        target_date         TEXT,
+        status              TEXT NOT NULL CHECK (status IN ('planned', 'completed', 'not_applicable', 'deferred')),
+        completed_at        TEXT,
+        updated_by_role     TEXT CHECK (updated_by_role IN ('nurse', 'clinician')),
+        updated_by_user_id  INTEGER REFERENCES demo_users(id),
+        created_at          TEXT NOT NULL,
+        updated_at          TEXT NOT NULL,
+        UNIQUE (care_plan_id, milestone_code),
+        CHECK ((status = 'planned' AND target_date IS NOT NULL) OR status != 'planned'),
+        CHECK ((status = 'completed' AND completed_at IS NOT NULL) OR status != 'completed')
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_follow_up_milestones_plan_status_date
+       ON follow_up_milestones(care_plan_id, status, target_date)`,
+      `CREATE TABLE IF NOT EXISTS care_follow_up_reminders (
+        id                INTEGER PRIMARY KEY AUTOINCREMENT,
+        owner_user_id     INTEGER NOT NULL REFERENCES demo_users(id) ON DELETE CASCADE,
+        milestone_id      INTEGER NOT NULL REFERENCES follow_up_milestones(id) ON DELETE CASCADE,
+        category          TEXT NOT NULL CHECK (category IN ('upcoming_soon', 'due_today', 'overdue')),
+        target_date       TEXT NOT NULL,
+        title_key         TEXT NOT NULL,
+        message_key       TEXT NOT NULL,
+        is_read           INTEGER NOT NULL DEFAULT 0 CHECK (is_read IN (0, 1)),
+        created_at        TEXT NOT NULL,
+        read_at           TEXT,
+        idempotency_key   TEXT NOT NULL UNIQUE
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_care_reminders_owner_unread
+       ON care_follow_up_reminders(owner_user_id, is_read, created_at DESC)`,
+    ],
+  },
 ];
 
 function generateReferenceNumber(): string {
@@ -563,6 +698,7 @@ export class PreventionActionCreationUncertainError extends Error {
 
 export class AesGuardianDatabase {
   private readonly db: DatabaseService;
+  private initialization: Promise<void> | null = null;
 
   constructor(db: DatabaseService) {
     this.db = db;
@@ -629,44 +765,50 @@ export class AesGuardianDatabase {
   // ────────────────────────────────────────────────────────────
 
   async initialize(): Promise<void> {
+    if (this.initialization) {
+      return this.initialization;
+    }
+
+    const initialization = this.runInitialization();
+    this.initialization = initialization;
+    try {
+      await initialization;
+    } finally {
+      if (this.initialization === initialization) {
+        this.initialization = null;
+      }
+    }
+  }
+
+  private async runInitialization(): Promise<void> {
     const currentVersion = await this.getSchemaVersion();
 
     const migrationsToRun = (this as any).MIGRATIONS || MIGRATIONS;
     for (const migration of migrationsToRun) {
       if (migration.version > currentVersion) {
+        await this.db.execute('PRAGMA foreign_keys = OFF;');
         try {
-          await this.db.execute('PRAGMA foreign_keys = OFF;');
-        } catch {
-          // ignore pragma failure in mock environment
-        }
-        await this.db.transaction(async tx => {
-          for (const sql of migration.up) {
-            await tx.execute(sql);
-          }
-          await tx.execute(
-            `INSERT INTO schema_versions (version, description) VALUES (?, ?)`,
-            [migration.version, migration.description],
-          );
-        });
-        try {
+          await this.db.transaction(async tx => {
+            for (const sql of migration.up) {
+              await tx.execute(sql);
+            }
+            await tx.execute(
+              `INSERT INTO schema_versions (version, description) VALUES (?, ?)`,
+              [migration.version, migration.description],
+            );
+          });
+        } finally {
           await this.db.execute('PRAGMA foreign_keys = ON;');
-        } catch {
-          // ignore pragma failure in mock environment
         }
       }
     }
 
-    // Repair legacy dangling foreign key on audit_events if present
-    try {
-      const checkResult = await this.db.query<{ sql: string }>(
-        `SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'audit_events'`,
-      );
-      if (checkResult.rows[0]?.sql?.includes('demo_users_v1')) {
-        try {
-          await this.db.execute('PRAGMA foreign_keys = OFF;');
-        } catch {
-          // Migration remains best-effort when the adapter does not support this pragma.
-        }
+    const checkResult = await this.db.query<{ sql: string }>(
+      `SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'audit_events'`,
+    );
+    if (checkResult.rows[0]?.sql?.includes('demo_users_v1')) {
+      await this.db.execute('PRAGMA foreign_keys = OFF;');
+      try {
         await this.db.transaction(async tx => {
           await tx.execute(`DROP TABLE IF EXISTS audit_events_fixed`);
           await tx.execute(`CREATE TABLE audit_events_fixed (
@@ -686,14 +828,9 @@ export class AesGuardianDatabase {
           await tx.execute(`DROP TABLE audit_events`);
           await tx.execute(`ALTER TABLE audit_events_fixed RENAME TO audit_events`);
         });
-        try {
-          await this.db.execute('PRAGMA foreign_keys = ON;');
-        } catch {
-          // Migration remains best-effort when the adapter does not support this pragma.
-        }
+      } finally {
+        await this.db.execute('PRAGMA foreign_keys = ON;');
       }
-    } catch {
-      // ignore in test/mock environment
     }
   }
 
@@ -703,8 +840,18 @@ export class AesGuardianDatabase {
         `SELECT version FROM schema_versions ORDER BY version DESC LIMIT 1`,
       );
       return result.rows.length > 0 ? (result.rows[0].version as number) : 0;
-    } catch {
-      return 0;
+    } catch (error) {
+      const errorMessage =
+        typeof error === 'object' &&
+        error !== null &&
+        'message' in error &&
+        typeof error.message === 'string'
+          ? error.message
+          : '';
+      if (/no such table:\s*schema_versions/i.test(errorMessage)) {
+        return 0;
+      }
+      throw error;
     }
   }
 
@@ -749,6 +896,704 @@ export class AesGuardianDatabase {
       [username],
     );
     return result.rows[0] ?? null;
+  }
+
+  private async requireNurseIncidentOwner(requestingUserId: number): Promise<void> {
+    if (!Number.isSafeInteger(requestingUserId) || requestingUserId <= 0) {
+      throw new Error('Unauthorized: nurse incident access requires an authenticated user.');
+    }
+    const user = await this.getDemoUser(requestingUserId);
+    if (!user || user.role !== 'exposed_professional') {
+      throw new Error('Unauthorized: nurse incidents are restricted to their nurse owner.');
+    }
+  }
+
+  private validateNurseIncidentDraft(draft: NurseIncidentDraft): void {
+    if (
+      draft.incident_date != null &&
+      !parseIsoDate(draft.incident_date)
+    ) {
+      throw new Error('Nurse incident date must use YYYY-MM-DD.');
+    }
+    if (
+      draft.incident_time != null &&
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(draft.incident_time)
+    ) {
+      throw new Error('Nurse incident time must use HH:MM.');
+    }
+    if (
+      draft.exposure_type != null &&
+      !['percutaneous_exposure', 'mucocutaneous_exposure', 'other'].includes(draft.exposure_type)
+    ) {
+      throw new Error('Unsupported nurse exposure type.');
+    }
+    if (
+      draft.source_context_status != null &&
+      !['not_recorded', 'unknown', 'context_only'].includes(draft.source_context_status)
+    ) {
+      throw new Error('Unsupported source context status.');
+    }
+    if (draft.source_context_ref != null) {
+      throw new Error('Source context references are disabled until an opaque token source is approved.');
+    }
+    if (draft.first_aid_steps_json != null) {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(draft.first_aid_steps_json);
+      } catch {
+        throw new Error('First-aid checklist data is malformed.');
+      }
+      if (!Array.isArray(parsed) || parsed.some((step: NurseFirstAidStepRecord) =>
+        !step ||
+        !['wash', 'rinse', 'antiseptic'].includes(step.step) ||
+        !['completed', 'not_completed'].includes(step.status) ||
+        typeof step.recordedAt !== 'string' ||
+        Number.isNaN(Date.parse(step.recordedAt))
+      )) {
+        throw new Error('First-aid checklist data is malformed.');
+      }
+    }
+    for (const field of [
+      draft.timezone_id,
+      draft.anatomical_location,
+      draft.device_or_mechanism,
+      draft.nursing_activity,
+      draft.circumstances,
+    ]) {
+      if (field != null && typeof field !== 'string') {
+        throw new Error('Nurse incident fields must be text.');
+      }
+    }
+    if (
+      draft.timezone_offset_minutes != null &&
+      (!Number.isInteger(draft.timezone_offset_minutes) ||
+        draft.timezone_offset_minutes < -840 ||
+        draft.timezone_offset_minutes > 840)
+    ) {
+      throw new Error('Timezone offset must be a valid minute offset.');
+    }
+  }
+
+  async createNurseIncident(
+    requestingUserId: number,
+    draft: NurseIncidentDraft,
+    idempotencyKey: string,
+  ): Promise<number> {
+    await this.requireNurseIncidentOwner(requestingUserId);
+    this.validateNurseIncidentDraft(draft);
+    if (!idempotencyKey.trim() || idempotencyKey.length > 128) {
+      throw new Error('A valid nurse incident idempotency key is required.');
+    }
+    const existing = await this.db.query<{ id: number }>(
+      `SELECT id FROM nurse_incidents WHERE owner_user_id = ? AND idempotency_key = ?`,
+      [requestingUserId, idempotencyKey],
+    );
+    if (existing.rows[0]) return existing.rows[0].id;
+
+    const now = new Date().toISOString();
+    const result = await this.db.execute(
+      `INSERT INTO nurse_incidents (
+        owner_user_id, idempotency_key, incident_date, incident_time,
+        timezone_id, timezone_offset_minutes, exposure_type, anatomical_location,
+        device_or_mechanism, nursing_activity, circumstances, source_context_status,
+        source_context_ref, first_aid_steps_json, status, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?)`,
+      [
+        requestingUserId,
+        idempotencyKey,
+        draft.incident_date ?? null,
+        draft.incident_time ?? null,
+        draft.timezone_id ?? 'UTC',
+        draft.timezone_offset_minutes ?? 0,
+        draft.exposure_type ?? null,
+        draft.anatomical_location ?? null,
+        draft.device_or_mechanism ?? null,
+        draft.nursing_activity ?? null,
+        draft.circumstances ?? null,
+        draft.source_context_status ?? 'not_recorded',
+        draft.source_context_ref ?? null,
+        draft.first_aid_steps_json ?? '[]',
+        now,
+        now,
+      ],
+    );
+    return result.insertId!;
+  }
+
+  async updateNurseIncident(
+    incidentId: number,
+    requestingUserId: number,
+    draft: NurseIncidentDraft,
+    status?: 'draft' | 'recorded',
+  ): Promise<void> {
+    await this.requireNurseIncidentOwner(requestingUserId);
+    this.validateNurseIncidentDraft(draft);
+    const existing = await this.db.query<NurseIncident>(
+      `SELECT * FROM nurse_incidents WHERE id = ? AND owner_user_id = ?`,
+      [incidentId, requestingUserId],
+    );
+    const current = existing.rows[0];
+    if (!current) throw new Error('Nurse incident was not found or is inaccessible.');
+    if (current.status === 'recorded' && status === 'draft') {
+      throw new Error('A recorded nurse incident cannot return to draft.');
+    }
+    if (status === 'recorded' && (
+      !draft.incident_date ||
+      !draft.incident_time ||
+      !draft.exposure_type ||
+      !draft.anatomical_location ||
+      !draft.device_or_mechanism ||
+      !draft.nursing_activity ||
+      !draft.circumstances?.trim()
+    )) {
+      throw new Error('Required nurse incident details are incomplete.');
+    }
+
+    const fields: string[] = [];
+    const values: unknown[] = [];
+    const allowedFields: Array<keyof NurseIncidentDraft> = [
+      'incident_date',
+      'incident_time',
+      'timezone_id',
+      'timezone_offset_minutes',
+      'exposure_type',
+      'anatomical_location',
+      'device_or_mechanism',
+      'nursing_activity',
+      'circumstances',
+      'source_context_status',
+      'source_context_ref',
+      'first_aid_steps_json',
+    ];
+    for (const field of allowedFields) {
+      if (draft[field] !== undefined) {
+        fields.push(`${field} = ?`);
+        values.push(draft[field]);
+      }
+    }
+    fields.push('updated_at = ?', 'status = ?');
+    values.push(new Date().toISOString(), status ?? current.status, incidentId, requestingUserId);
+    await this.db.execute(
+      `UPDATE nurse_incidents SET ${fields.join(', ')}
+       WHERE id = ? AND owner_user_id = ?`,
+      values,
+    );
+  }
+
+  async getNurseIncidentById(
+    incidentId: number,
+    requestingUserId: number,
+  ): Promise<NurseIncident | null> {
+    await this.requireNurseIncidentOwner(requestingUserId);
+    const result = await this.db.query<NurseIncident>(
+      `SELECT * FROM nurse_incidents WHERE id = ? AND owner_user_id = ?`,
+      [incidentId, requestingUserId],
+    );
+    return result.rows[0] ?? null;
+  }
+
+  async listNurseIncidents(requestingUserId: number): Promise<NurseIncident[]> {
+    await this.requireNurseIncidentOwner(requestingUserId);
+    const result = await this.db.query<NurseIncident>(
+      `SELECT * FROM nurse_incidents WHERE owner_user_id = ? ORDER BY updated_at DESC, id DESC`,
+      [requestingUserId],
+    );
+    return result.rows;
+  }
+
+  private async requireCareClinician(userId: number): Promise<DemoUser> {
+    if (!Number.isSafeInteger(userId) || userId <= 0) {
+      throw new Error('Unauthorized: clinician care access requires an authenticated user.');
+    }
+    const user = await this.getDemoUser(userId);
+    if (!user || user.role !== 'oh_professional') {
+      throw new Error('Unauthorized: care plans are restricted to the assigned clinician.');
+    }
+    return user;
+  }
+
+  private validateCareDate(value: string | null | undefined, label: string): void {
+    if (value != null && !parseIsoDate(value)) {
+      throw new Error(`${label} must use a valid YYYY-MM-DD local date.`);
+    }
+  }
+
+  private validateCarePlanDraft(draft: CarePlanDraft): void {
+    if (!draft.plan_version.trim() || draft.plan_version.length > 32) {
+      throw new Error('A care plan version is required.');
+    }
+    this.validateCareDate(draft.consultation_date, 'Consultation date');
+    this.validateCareDate(draft.j0_completed_at?.slice(0, 10), 'J0 completion date');
+    if (draft.clinician_private_note && draft.clinician_private_note.length > 1000) {
+      throw new Error('Clinician-only note is too long.');
+    }
+    const validCodes: CareMilestoneCode[] = ['J0', 'J15', 'M1_5', 'M3'];
+    const seen = new Set<CareMilestoneCode>();
+    for (const milestone of draft.milestones) {
+      if (!validCodes.includes(milestone.milestone_code) || seen.has(milestone.milestone_code)) {
+        throw new Error('Care plan milestones must use each supported code at most once.');
+      }
+      seen.add(milestone.milestone_code);
+      this.validateCareDate(milestone.target_date, 'Milestone date');
+      if (milestone.status === 'planned' && !milestone.target_date) {
+        throw new Error('A planned milestone requires a local target date.');
+      }
+      if (milestone.milestone_code === 'J15' && draft.j15_indicated !== 1 &&
+        milestone.status !== 'not_applicable') {
+        throw new Error('J15 must remain not applicable until a clinician explicitly indicates it.');
+      }
+      if (milestone.milestone_code === 'J15' && draft.j15_indicated === 1 &&
+        milestone.status === 'not_applicable') {
+        throw new Error('An indicated J15 milestone needs an explicit target status.');
+      }
+      if (milestone.status === 'completed') {
+        throw new Error('New milestone plans cannot assert completion without clinician provenance.');
+      }
+    }
+    if (seen.size !== validCodes.length) {
+      throw new Error('Care plan must define J0, J15, M1.5, and M3 milestone states.');
+    }
+  }
+
+  async createCarePlan(
+    requestingClinicianId: number,
+    draft: CarePlanDraft,
+  ): Promise<number> {
+    await this.requireCareClinician(requestingClinicianId);
+    this.validateCarePlanDraft(draft);
+    const incident = await this.db.query<NurseIncident>(
+      `SELECT id, owner_user_id, status FROM nurse_incidents WHERE id = ?`,
+      [draft.incident_id],
+    );
+    if (!incident.rows[0] || incident.rows[0].status !== 'recorded') {
+      throw new Error('Care target is unavailable or not yet recorded.');
+    }
+    const ownerUserId = incident.rows[0].owner_user_id;
+    await this.requireNurseIncidentOwner(ownerUserId);
+    const now = new Date().toISOString();
+    return this.db.transaction(async tx => {
+      const existing = await tx.query<{ id: number }>(
+        `SELECT id FROM care_plans WHERE incident_id = ? AND owner_user_id = ?`,
+        [draft.incident_id, ownerUserId],
+      );
+      if (existing.rows[0]) {
+        throw new Error('A care plan already exists for this incident.');
+      }
+      const inserted = await tx.execute(
+        `INSERT INTO care_plans (
+          incident_id, owner_user_id, assigned_clinician_user_id, plan_version,
+          referent_type, orientation_status, consultation_occurred,
+          consultation_date, consultation_provenance, j0_serology_status,
+          j0_completed_at, j0_provenance, j15_indicated, j15_condition_note,
+          clinician_private_note, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, 'pending', NULL, NULL, 'pending', NULL, NULL, ?, ?, ?, ?, ?)`,
+        [
+          draft.incident_id,
+          ownerUserId,
+          requestingClinicianId,
+          draft.plan_version,
+          draft.referent_type,
+          draft.orientation_status ?? 'provided',
+          draft.j15_indicated ?? 0,
+          draft.j15_indicated === 1
+            ? 'Individual J15 indication explicitly recorded by assigned clinician.'
+            : null,
+          draft.clinician_private_note ?? null,
+          now,
+          now,
+        ],
+      );
+      const carePlanId = inserted.insertId!;
+      for (const milestone of draft.milestones) {
+        await tx.execute(
+          `INSERT INTO follow_up_milestones (
+            care_plan_id, milestone_code, target_date, status, completed_at,
+            updated_by_role, updated_by_user_id, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, NULL, NULL, NULL, ?, ?)`,
+          [
+            carePlanId,
+            milestone.milestone_code,
+            milestone.target_date,
+            milestone.status,
+            now,
+            now,
+          ],
+        );
+      }
+      return carePlanId;
+    });
+  }
+
+  async listUnassignedRecordedIncidentsForClinician(
+    requestingClinicianId: number,
+  ): Promise<ClinicianUnassignedIncident[]> {
+    await this.requireCareClinician(requestingClinicianId);
+    const result = await this.db.query<ClinicianUnassignedIncident>(
+      `SELECT ni.id, ni.incident_date, ni.exposure_type, ni.is_synthetic
+       FROM nurse_incidents ni
+       LEFT JOIN care_plans cp ON cp.incident_id = ni.id
+       WHERE ni.status = 'recorded' AND cp.id IS NULL
+       ORDER BY ni.incident_date DESC, ni.id DESC`,
+    );
+    return result.rows;
+  }
+
+  private async getMilestonesForCarePlan(carePlanId: number): Promise<FollowUpMilestone[]> {
+    const result = await this.db.query<FollowUpMilestone>(
+      `SELECT * FROM follow_up_milestones WHERE care_plan_id = ?
+       ORDER BY CASE milestone_code
+         WHEN 'J0' THEN 0 WHEN 'J15' THEN 1 WHEN 'M1_5' THEN 2 ELSE 3 END`,
+      [carePlanId],
+    );
+    return result.rows;
+  }
+
+  async getNurseCarePlanByIncident(
+    incidentId: number,
+    requestingUserId: number,
+  ): Promise<NurseCarePlanProjection | null> {
+    await this.requireNurseIncidentOwner(requestingUserId);
+    const result = await this.db.query<Omit<NurseCarePlanProjection, 'milestones' | 'clinician_private_note' | 'assigned_clinician_user_id'>>(
+      `SELECT id, incident_id, owner_user_id, plan_version, referent_type,
+        orientation_status, consultation_occurred, consultation_date,
+        consultation_provenance, j0_serology_status, j0_completed_at,
+        j0_provenance, j15_indicated, j15_condition_note
+       FROM care_plans WHERE incident_id = ? AND owner_user_id = ?`,
+      [incidentId, requestingUserId],
+    );
+    const plan = result.rows[0];
+    return plan ? { ...plan, milestones: await this.getMilestonesForCarePlan(plan.id) } : null;
+  }
+
+  async listNurseCarePlans(requestingUserId: number): Promise<NurseCarePlanProjection[]> {
+    await this.requireNurseIncidentOwner(requestingUserId);
+    const result = await this.db.query<Omit<NurseCarePlanProjection, 'milestones' | 'clinician_private_note' | 'assigned_clinician_user_id'>>(
+      `SELECT id, incident_id, owner_user_id, plan_version, referent_type,
+        orientation_status, consultation_occurred, consultation_date,
+        consultation_provenance, j0_serology_status, j0_completed_at,
+        j0_provenance, j15_indicated, j15_condition_note
+       FROM care_plans WHERE owner_user_id = ? ORDER BY updated_at DESC, id DESC`,
+      [requestingUserId],
+    );
+    return Promise.all(result.rows.map(async plan => ({
+      ...plan,
+      milestones: await this.getMilestonesForCarePlan(plan.id),
+    })));
+  }
+
+  async listClinicianCarePlans(
+    requestingClinicianId: number,
+  ): Promise<Array<Pick<ClinicianCarePlanProjection, 'id' | 'incident_id' | 'plan_version' | 'referent_type' | 'orientation_status'>>> {
+    await this.requireCareClinician(requestingClinicianId);
+    const result = await this.db.query<Pick<ClinicianCarePlanProjection, 'id' | 'incident_id' | 'plan_version' | 'referent_type' | 'orientation_status'>>(
+      `SELECT id, incident_id, owner_user_id, plan_version, referent_type, orientation_status
+       FROM care_plans WHERE assigned_clinician_user_id = ?
+       ORDER BY updated_at DESC, id DESC`,
+      [requestingClinicianId],
+    );
+    return result.rows;
+  }
+
+  async getClinicianCarePlan(
+    carePlanId: number,
+    requestingClinicianId: number,
+  ): Promise<ClinicianCarePlanProjection | null> {
+    await this.requireCareClinician(requestingClinicianId);
+    const result = await this.db.query<Omit<ClinicianCarePlanProjection, 'milestones'>>(
+      `SELECT id, incident_id, owner_user_id, assigned_clinician_user_id,
+        plan_version, referent_type, orientation_status, consultation_occurred,
+        consultation_date, consultation_provenance, j0_serology_status,
+        j0_completed_at, j0_provenance, j15_indicated, j15_condition_note,
+        clinician_private_note
+       FROM care_plans WHERE id = ? AND assigned_clinician_user_id = ?`,
+      [carePlanId, requestingClinicianId],
+    );
+    const plan = result.rows[0];
+    return plan ? { ...plan, milestones: await this.getMilestonesForCarePlan(plan.id) } : null;
+  }
+
+  private async requireOwnedCarePlan(
+    carePlanId: number,
+    userId: number,
+    actor: ConsultationProvenance,
+  ): Promise<void> {
+    const clause = actor === 'nurse'
+      ? 'owner_user_id = ?'
+      : 'assigned_clinician_user_id = ?';
+    const result = await this.db.query<{ id: number }>(
+      `SELECT id FROM care_plans WHERE id = ? AND ${clause}`,
+      [carePlanId, userId],
+    );
+    if (!result.rows[0]) {
+      throw new Error('Care plan was not found or is inaccessible.');
+    }
+  }
+
+  async updateConsultationStatus(
+    carePlanId: number,
+    requestingUserId: number,
+    status: ConsultationOccurred,
+    consultationDate?: string | null,
+  ): Promise<void> {
+    await this.requireNurseIncidentOwner(requestingUserId);
+    this.validateCareDate(consultationDate, 'Consultation date');
+    await this.requireOwnedCarePlan(carePlanId, requestingUserId, 'nurse');
+    if (status === 'yes' && !consultationDate) {
+      throw new Error('A consultation date is required when confirmation is yes.');
+    }
+    await this.db.execute(
+      `UPDATE care_plans SET consultation_occurred = ?, consultation_date = ?,
+        consultation_provenance = ?, updated_at = ?
+       WHERE id = ? AND owner_user_id = ?`,
+      [
+        status,
+        status === 'pending' ? null : consultationDate ?? null,
+        status === 'pending' ? null : 'nurse',
+        new Date().toISOString(),
+        carePlanId,
+        requestingUserId,
+      ],
+    );
+  }
+
+  async updateConsultationStatusByClinician(
+    carePlanId: number,
+    requestingClinicianId: number,
+    status: ConsultationOccurred,
+    consultationDate?: string | null,
+  ): Promise<void> {
+    await this.requireCareClinician(requestingClinicianId);
+    this.validateCareDate(consultationDate, 'Consultation date');
+    await this.requireOwnedCarePlan(carePlanId, requestingClinicianId, 'clinician');
+    if (status === 'yes' && !consultationDate) {
+      throw new Error('A consultation date is required when confirmation is yes.');
+    }
+    await this.db.execute(
+      `UPDATE care_plans SET consultation_occurred = ?, consultation_date = ?,
+        consultation_provenance = ?, updated_at = ?
+       WHERE id = ? AND assigned_clinician_user_id = ?`,
+      [
+        status,
+        status === 'pending' ? null : consultationDate ?? null,
+        status === 'pending' ? null : 'clinician',
+        new Date().toISOString(),
+        carePlanId,
+        requestingClinicianId,
+      ],
+    );
+  }
+
+  async updateJ0SerologyStatus(
+    carePlanId: number,
+    requestingUserId: number,
+    status: J0SerologyStatus,
+    actor: ConsultationProvenance = 'nurse',
+    completionDate?: string | null,
+  ): Promise<void> {
+    if (actor === 'nurse') {
+      await this.requireNurseIncidentOwner(requestingUserId);
+    } else {
+      await this.requireCareClinician(requestingUserId);
+    }
+    this.validateCareDate(completionDate, 'J0 completion date');
+    await this.requireOwnedCarePlan(carePlanId, requestingUserId, actor);
+    if (status === 'completed' && !completionDate) {
+      throw new Error('A completion date is required for completed J0 status.');
+    }
+    const now = new Date().toISOString();
+    await this.db.execute(
+      `UPDATE care_plans SET j0_serology_status = ?, j0_completed_at = ?,
+        j0_provenance = ?, updated_at = ? WHERE id = ?`,
+      [
+        status,
+        status === 'completed' ? completionDate : null,
+        status === 'completed' ? actor : null,
+        now,
+        carePlanId,
+      ],
+    );
+    await this.db.execute(
+      `UPDATE follow_up_milestones SET status = ?, target_date = COALESCE(target_date, ?),
+        completed_at = ?, updated_by_role = ?, updated_by_user_id = ?, updated_at = ?
+       WHERE care_plan_id = ? AND milestone_code = 'J0'`,
+      [
+        status === 'completed' ? 'completed' : status === 'not_applicable' ? 'not_applicable' : 'planned',
+        status === 'pending' ? formatLocalIsoDate() : null,
+        status === 'completed' ? now : null,
+        actor,
+        requestingUserId,
+        now,
+        carePlanId,
+      ],
+    );
+  }
+
+  async setJ15Indication(
+    carePlanId: number,
+    requestingClinicianId: number,
+    indicated: boolean,
+    targetDate?: string | null,
+  ): Promise<void> {
+    await this.requireCareClinician(requestingClinicianId);
+    await this.requireOwnedCarePlan(carePlanId, requestingClinicianId, 'clinician');
+    this.validateCareDate(targetDate, 'J15 target date');
+    if (indicated && !targetDate) {
+      throw new Error('A target date is required when J15 is explicitly indicated.');
+    }
+    const now = new Date().toISOString();
+    await this.db.transaction(async tx => {
+      await tx.execute(
+        `UPDATE care_plans SET j15_indicated = ?, j15_condition_note = ?,
+          updated_at = ? WHERE id = ? AND assigned_clinician_user_id = ?`,
+        [
+          indicated ? 1 : 0,
+          indicated ? 'Individual J15 indication explicitly recorded by assigned clinician.' : null,
+          now,
+          carePlanId,
+          requestingClinicianId,
+        ],
+      );
+      await tx.execute(
+        `UPDATE follow_up_milestones SET target_date = ?, status = ?,
+          completed_at = NULL, updated_by_role = 'clinician', updated_by_user_id = ?,
+          updated_at = ? WHERE care_plan_id = ? AND milestone_code = 'J15'`,
+        [indicated ? targetDate : null, indicated ? 'planned' : 'not_applicable', requestingClinicianId, now, carePlanId],
+      );
+    });
+  }
+
+  async updateClinicianMilestone(
+    carePlanId: number,
+    requestingClinicianId: number,
+    code: CareMilestoneCode,
+    status: CareMilestoneStatus,
+    targetDate?: string | null,
+  ): Promise<void> {
+    await this.requireCareClinician(requestingClinicianId);
+    await this.requireOwnedCarePlan(carePlanId, requestingClinicianId, 'clinician');
+    this.validateCareDate(targetDate, 'Milestone date');
+    const plan = await this.getClinicianCarePlan(carePlanId, requestingClinicianId);
+    if (!plan) throw new Error('Care plan was not found or is inaccessible.');
+    if (code === 'J15' && status !== 'not_applicable' && plan.j15_indicated !== 1) {
+      throw new Error('J15 remains conditional until explicitly indicated by the clinician.');
+    }
+    const existing = plan.milestones.find(milestone => milestone.milestone_code === code);
+    const effectiveDate = targetDate ?? existing?.target_date ?? null;
+    if (status === 'planned' && !effectiveDate) {
+      throw new Error('A planned milestone requires a local target date.');
+    }
+    const now = new Date().toISOString();
+    await this.db.execute(
+      `UPDATE follow_up_milestones SET target_date = ?, status = ?, completed_at = ?,
+        updated_by_role = 'clinician', updated_by_user_id = ?, updated_at = ?
+       WHERE care_plan_id = ? AND milestone_code = ?`,
+      [
+        status === 'not_applicable' ? null : effectiveDate,
+        status,
+        status === 'completed' ? now : null,
+        requestingClinicianId,
+        now,
+        carePlanId,
+        code,
+      ],
+    );
+  }
+
+  async updateClinicianPrivateNote(
+    carePlanId: number,
+    requestingClinicianId: number,
+    note: string | null,
+  ): Promise<void> {
+    await this.requireCareClinician(requestingClinicianId);
+    await this.requireOwnedCarePlan(carePlanId, requestingClinicianId, 'clinician');
+    if (note != null && (note.length > 1000 || /(?:\b\d{8,}\b|\b\d{2}[/-]\d{2}[/-]\d{4}\b)/.test(note))) {
+      throw new Error('Clinician note contains a disallowed identifier-like value or exceeds the limit.');
+    }
+    await this.db.execute(
+      `UPDATE care_plans SET clinician_private_note = ?, updated_at = ?
+       WHERE id = ? AND assigned_clinician_user_id = ?`,
+      [note?.trim() || null, new Date().toISOString(), carePlanId, requestingClinicianId],
+    );
+  }
+
+  async refreshFollowUpReminders(
+    requestingUserId: number,
+    referenceIsoDate: string = formatLocalIsoDate(),
+  ): Promise<FollowUpReminder[]> {
+    await this.requireNurseIncidentOwner(requestingUserId);
+    if (!parseIsoDate(referenceIsoDate)) {
+      throw new Error('Reminder reference date must use YYYY-MM-DD.');
+    }
+    const milestones = await this.db.query<FollowUpMilestone>(
+      `SELECT fm.* FROM follow_up_milestones fm
+       JOIN care_plans cp ON cp.id = fm.care_plan_id
+       WHERE cp.owner_user_id = ?`,
+      [requestingUserId],
+    );
+    const evaluations = evaluateFollowUpReminders(milestones.rows, referenceIsoDate)
+      .filter(item => item.category !== 'planned');
+    const activeKeys = new Set<string>();
+    for (const item of evaluations) {
+      const idempotencyKey = `follow-up:${item.milestone.id}:${item.category}:${item.milestone.target_date}`;
+      activeKeys.add(idempotencyKey);
+      await this.db.execute(
+        `INSERT INTO care_follow_up_reminders (
+          owner_user_id, milestone_id, category, target_date, title_key,
+          message_key, created_at, idempotency_key
+        ) VALUES (?, ?, ?, ?, 'care.reminder.title', ?, ?, ?)
+        ON CONFLICT(idempotency_key) DO NOTHING`,
+        [
+          requestingUserId,
+          item.milestone.id,
+          item.category,
+          item.milestone.target_date,
+          `care.reminder.${item.category}`,
+          new Date().toISOString(),
+          idempotencyKey,
+        ],
+      );
+    }
+    const existing = await this.db.query<Pick<FollowUpReminder, 'id' | 'idempotency_key'>>(
+      `SELECT id, idempotency_key FROM care_follow_up_reminders
+       WHERE owner_user_id = ? AND is_read = 0`,
+      [requestingUserId],
+    );
+    for (const reminder of existing.rows) {
+      if (!activeKeys.has(reminder.idempotency_key)) {
+        await this.db.execute(
+          `UPDATE care_follow_up_reminders SET is_read = 1, read_at = ?
+           WHERE id = ? AND owner_user_id = ? AND is_read = 0`,
+          [new Date().toISOString(), reminder.id, requestingUserId],
+        );
+      }
+    }
+    const reminders = await this.db.query<FollowUpReminder>(
+      `SELECT * FROM care_follow_up_reminders
+       WHERE owner_user_id = ? AND is_read = 0 ORDER BY target_date ASC, id ASC`,
+      [requestingUserId],
+    );
+    return reminders.rows;
+  }
+
+  async getFollowUpReminderById(
+    reminderId: number,
+    requestingUserId: number,
+  ): Promise<FollowUpReminder | null> {
+    await this.requireNurseIncidentOwner(requestingUserId);
+    const result = await this.db.query<FollowUpReminder>(
+      `SELECT * FROM care_follow_up_reminders WHERE id = ? AND owner_user_id = ?`,
+      [reminderId, requestingUserId],
+    );
+    return result.rows[0] ?? null;
+  }
+
+  async markFollowUpReminderRead(reminderId: number, requestingUserId: number): Promise<void> {
+    await this.requireNurseIncidentOwner(requestingUserId);
+    await this.db.execute(
+      `UPDATE care_follow_up_reminders SET is_read = 1, read_at = ?
+       WHERE id = ? AND owner_user_id = ? AND is_read = 0`,
+      [new Date().toISOString(), reminderId, requestingUserId],
+    );
   }
 
   async listDemoUsers(): Promise<DemoUser[]> {
@@ -798,9 +1643,37 @@ export class AesGuardianDatabase {
   //  AES declarations — repository operations
   // ────────────────────────────────────────────────────────────
 
+  private async requireExposedProfessionalCaller(
+    requestingUserId: unknown,
+    actionDescription: string,
+  ): Promise<DemoUser> {
+    if (
+      requestingUserId === undefined ||
+      requestingUserId === null ||
+      typeof requestingUserId !== 'number' ||
+      !Number.isSafeInteger(requestingUserId) ||
+      requestingUserId <= 0
+    ) {
+      throw new Error(
+        `Unauthorized: requesting user authentication is required to ${actionDescription}.`,
+      );
+    }
+
+    const user = await this.getDemoUser(requestingUserId);
+    if (!user) {
+      throw new Error('Unauthorized: requesting user account was not found.');
+    }
+    if (user.role !== 'exposed_professional') {
+      throw new Error(
+        `Unauthorized: role "${user.role}" is not permitted to ${actionDescription}.`,
+      );
+    }
+    return user;
+  }
+
   async createDraft(
     input: {
-      declared_by_user_id: number;
+      declared_by_user_id?: number;
       incident_date: string;
       incident_type: AesIncidentType;
       circumstances?: string | null;
@@ -809,7 +1682,21 @@ export class AesGuardianDatabase {
       department_code?: string | null;
       notes?: string | null;
     },
+    requestingUserId: number,
   ): Promise<number> {
+    const user = await this.requireExposedProfessionalCaller(
+      requestingUserId,
+      'create a declaration draft',
+    );
+    if (
+      'declared_by_user_id' in input &&
+      input.declared_by_user_id !== undefined &&
+      input.declared_by_user_id !== user.id
+    ) {
+      throw new Error(
+        'Unauthorized: payload owner does not match the authenticated caller.',
+      );
+    }
     if (!AES_INCIDENT_TYPES.includes(input.incident_type)) {
       throw new Error(
         `createDraft: invalid incident_type "${input.incident_type}". ` +
@@ -825,7 +1712,7 @@ export class AesGuardianDatabase {
        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft')`,
       [
         refNumber,
-        input.declared_by_user_id,
+        user.id,
         input.incident_date,
         input.incident_type,
         input.circumstances ?? null,
@@ -849,14 +1736,25 @@ export class AesGuardianDatabase {
       department_code: string | null;
       notes: string | null;
     }>,
+    requestingUserId?: number | null,
   ): Promise<MutationResult> {
+    const user = await this.requireExposedProfessionalCaller(
+      requestingUserId,
+      'update a declaration draft',
+    );
+
     const existing = await this.getDeclarationByIdInternal(id);
     if (!existing) {
-      throw new Error(`updateDraft: declaration ${id} not found`);
+      throw new Error('updateDraft: declaration draft not found.');
+    }
+    if (existing.declared_by_user_id !== user.id) {
+      throw new Error(
+        'Unauthorized: only the owning exposed_professional may update this declaration draft.',
+      );
     }
     if (existing.status !== 'draft') {
       throw new Error(
-        `updateDraft: declaration ${id} has status "${existing.status}" and cannot be edited. ` +
+        `updateDraft: declaration has status "${existing.status}" and cannot be edited. ` +
           `Only draft declarations may be updated.`,
       );
     }
@@ -890,22 +1788,40 @@ export class AesGuardianDatabase {
     fields.push('updated_at = ?');
     params.push(now);
     params.push(id);
+    params.push(user.id);
 
-    return this.db.execute(
-      `UPDATE aes_declarations SET ${fields.join(', ')} WHERE id = ?`,
+    const result = await this.db.execute(
+      `UPDATE aes_declarations SET ${fields.join(', ')}
+       WHERE id = ? AND declared_by_user_id = ? AND status = 'draft'`,
       params,
     );
+    if (result.rowsAffected === 0) {
+      throw new Error(
+        'updateDraft: declaration draft cannot be edited because its ownership or status changed.',
+      );
+    }
+    return result;
   }
 
-  async submitDeclaration(id: number): Promise<MutationResult> {
+  async submitDeclaration(id: number, requestingUserId: number): Promise<MutationResult> {
+    const user = await this.requireExposedProfessionalCaller(
+      requestingUserId,
+      'submit declarations',
+    );
+
     const existing = await this.getDeclarationByIdInternal(id);
     if (!existing) {
-      throw new Error(`submitDeclaration: declaration ${id} not found`);
+      throw new Error('submitDeclaration: declaration not found.');
+    }
+    if (existing.declared_by_user_id !== user.id) {
+      throw new Error(
+        'Unauthorized: only the owning exposed_professional may submit this declaration.',
+      );
     }
     if (!isValidTransition(existing.status, 'submitted')) {
       throw new Error(
-        `submitDeclaration: cannot submit declaration ${id} with status "${existing.status}". ` +
-          `Only draft declarations can be submitted.`,
+        `submitDeclaration: cannot submit declaration with status "${existing.status}". ` +
+          'Only draft declarations can be submitted.',
       );
     }
 
@@ -917,9 +1833,15 @@ export class AesGuardianDatabase {
       result = await tx.execute(
         `UPDATE aes_declarations
          SET status = 'submitted', submitted_at = ?, updated_at = ?
-         WHERE id = ?`,
-        [now, now, id],
+         WHERE id = ? AND declared_by_user_id = ? AND status = 'draft'`,
+        [now, now, id, user.id],
       );
+
+      if (result.rowsAffected === 0) {
+        throw new Error(
+          'submitDeclaration: cannot submit declaration because status or ownership changed.',
+        );
+      }
 
       await this.insertNotification(
         {
@@ -1468,6 +2390,11 @@ export class AesGuardianDatabase {
         `Unauthorized: quality_staff user ${requestingUserId} is strictly prohibited from accessing correction response content.`,
       );
     }
+    if (user.role === 'oh_professional') {
+      throw new Error(
+        'Unauthorized: oh_professional must access declaration information through an authorized coordination.',
+      );
+    }
     if (user.role === 'exposed_professional') {
       const decl = await this.getDeclarationByIdInternal(declarationId);
       if (!decl || decl.declared_by_user_id !== requestingUserId) {
@@ -1540,6 +2467,11 @@ export class AesGuardianDatabase {
     if (user.role === 'quality_staff') {
       throw new Error(
         `Unauthorized: quality_staff user ${requestingUserId} is strictly prohibited from accessing review history content.`,
+      );
+    }
+    if (user.role === 'oh_professional') {
+      throw new Error(
+        'Unauthorized: oh_professional must access declaration information through an authorized coordination.',
       );
     }
     if (user.role === 'exposed_professional') {
@@ -1620,51 +2552,33 @@ export class AesGuardianDatabase {
     created_by_user_id: number;
     coordination_reason: OhCoordinationReason;
   }): Promise<number> {
-    // Validate coordination_reason
     if (!OH_COORDINATION_REASONS.includes(input.coordination_reason)) {
       throw new Error(`Invalid coordination_reason: ${input.coordination_reason}`);
-    }
-
-    // Verify creator has admin_reviewer role
-    const userResult = await this.db.query<DemoUser>(
-      `SELECT * FROM demo_users WHERE id = ?`,
-      [input.created_by_user_id],
-    );
-    if (userResult.rows.length === 0) {
-      throw new Error('createOhCoordination: creator user not found');
-    }
-    const creator = userResult.rows[0];
-    if (creator.role !== 'admin_reviewer') {
-      throw new Error(
-        `createOhCoordination: unauthorized — requires admin_reviewer, got ${creator.role}`,
-      );
-    }
-
-    // Verify declaration exists
-    const declResult = await this.db.query<AesDeclaration>(
-      `SELECT id, reference_number FROM aes_declarations WHERE id = ?`,
-      [input.declaration_id],
-    );
-    if (declResult.rows.length === 0) {
-      throw new Error(`createOhCoordination: declaration ${input.declaration_id} not found`);
-    }
-    const decl = declResult.rows[0];
-
-    // Check for existing active coordination (domain-level guard; DB also enforces via partial unique index)
-    const activeResult = await this.db.query<{ id: number }>(
-      `SELECT id FROM oh_coordinations WHERE declaration_id = ? AND status IN ('pending_acknowledgement', 'acknowledged')`,
-      [input.declaration_id],
-    );
-    if (activeResult.rows.length > 0) {
-      throw new Error(
-        `createOhCoordination: active coordination already exists for declaration ${input.declaration_id}`,
-      );
     }
 
     let coordId = 0;
     const now = new Date().toISOString();
 
     await this.db.transaction(async tx => {
+      await this.requireWorkflowRole(tx, input.created_by_user_id, 'admin_reviewer', 'createOhCoordination');
+      const declResult = await tx.query<Pick<AesDeclaration, 'id' | 'reference_number' | 'declared_by_user_id'>>(
+        `SELECT id, reference_number, declared_by_user_id FROM aes_declarations WHERE id = ?`,
+        [input.declaration_id],
+      );
+      if (declResult.rows.length !== 1) {
+        throw new Error('createOhCoordination: declaration not found');
+      }
+      const decl = declResult.rows[0];
+
+      const activeResult = await tx.query<{ id: number }>(
+        `SELECT id FROM oh_coordinations
+         WHERE declaration_id = ? AND status IN ('pending_acknowledgement', 'acknowledged')`,
+        [input.declaration_id],
+      );
+      if (activeResult.rows.length > 0) {
+        throw new Error('createOhCoordination: active coordination already exists for this declaration');
+      }
+
       const ohProfessionalId = await this.getRecipientUserIdByRole('oh_professional', tx);
       const result = await tx.execute(
         `INSERT INTO oh_coordinations
@@ -1674,6 +2588,16 @@ export class AesGuardianDatabase {
       );
       coordId = result.insertId!;
 
+      await tx.execute(
+        `INSERT INTO audit_events (event_type, user_id, entity_type, entity_id, description, occurred_at)
+         VALUES ('OH_COORDINATION_CREATED', ?, 'oh_coordination', ?, ?, ?)`,
+        [
+          input.created_by_user_id,
+          coordId,
+          `Coordination record created for declaration ${input.declaration_id}`,
+          now,
+        ],
+      );
       await this.insertNotification(
         {
           recipient_user_id: ohProfessionalId,
@@ -1700,47 +2624,47 @@ export class AesGuardianDatabase {
     coordination_id: number,
     acknowledging_user_id: number,
   ): Promise<void> {
-    const userResult = await this.db.query<DemoUser>(
-      `SELECT * FROM demo_users WHERE id = ?`,
-      [acknowledging_user_id],
-    );
-    if (userResult.rows.length === 0) {
-      throw new Error('acknowledgeOhCoordination: user not found');
-    }
-    if (userResult.rows[0].role !== 'oh_professional') {
-      throw new Error(
-        `acknowledgeOhCoordination: unauthorized — requires oh_professional, got ${userResult.rows[0].role}`,
-      );
-    }
-
-    const coordResult = await this.db.query<OhCoordination>(
-      `SELECT * FROM oh_coordinations WHERE id = ?`,
-      [coordination_id],
-    );
-    if (coordResult.rows.length === 0) {
-      throw new Error(`acknowledgeOhCoordination: coordination ${coordination_id} not found`);
-    }
-    const coord = coordResult.rows[0];
-    if (coord.status !== 'pending_acknowledgement') {
-      throw new Error(
-        `acknowledgeOhCoordination: invalid transition from ${coord.status} — expected pending_acknowledgement`,
-      );
-    }
-
-    const decl = await this.getDeclarationByIdInternal(coord.declaration_id);
-    if (!decl) {
-      throw new Error(`acknowledgeOhCoordination: declaration for coordination ${coordination_id} not found`);
-    }
-
     const now = new Date().toISOString();
     await this.db.transaction(async tx => {
-      await tx.execute(
+      await this.requireWorkflowRole(tx, acknowledging_user_id, 'oh_professional', 'acknowledgeOhCoordination');
+      const coordResult = await tx.query<OhCoordination>(
+        `SELECT * FROM oh_coordinations WHERE id = ?`,
+        [coordination_id],
+      );
+      const coord = coordResult.rows[0];
+      if (!coord) throw new Error('acknowledgeOhCoordination: coordination not found');
+      if (coord.status !== 'pending_acknowledgement') {
+        throw new Error(
+          `acknowledgeOhCoordination: invalid transition from ${coord.status} — expected pending_acknowledgement`,
+        );
+      }
+      const declResult = await tx.query<AesDeclaration>(
+        `SELECT * FROM aes_declarations WHERE id = ?`,
+        [coord.declaration_id],
+      );
+      const decl = declResult.rows[0];
+      if (!decl) throw new Error('acknowledgeOhCoordination: declaration not found');
+
+      const update = await tx.execute(
         `UPDATE oh_coordinations
          SET status = 'acknowledged', acknowledged_by_user_id = ?, acknowledged_at = ?, updated_at = ?
-         WHERE id = ?`,
+         WHERE id = ? AND status = 'pending_acknowledgement'`,
         [acknowledging_user_id, now, now, coordination_id],
       );
+      if (update.rowsAffected !== 1) {
+        throw new Error('acknowledgeOhCoordination: coordination changed before acknowledgement');
+      }
 
+      await tx.execute(
+        `INSERT INTO audit_events (event_type, user_id, entity_type, entity_id, description, occurred_at)
+         VALUES ('OH_COORDINATION_ACKNOWLEDGED', ?, 'oh_coordination', ?, ?, ?)`,
+        [
+          acknowledging_user_id,
+          coordination_id,
+          `Coordination ${coordination_id} acknowledged by oh_professional`,
+          now,
+        ],
+      );
       await this.insertNotification(
         {
           recipient_user_id: decl.declared_by_user_id,
@@ -1765,47 +2689,47 @@ export class AesGuardianDatabase {
     coordination_id: number,
     completing_user_id: number,
   ): Promise<void> {
-    const userResult = await this.db.query<DemoUser>(
-      `SELECT * FROM demo_users WHERE id = ?`,
-      [completing_user_id],
-    );
-    if (userResult.rows.length === 0) {
-      throw new Error('completeOhCoordination: user not found');
-    }
-    if (userResult.rows[0].role !== 'oh_professional') {
-      throw new Error(
-        `completeOhCoordination: unauthorized — requires oh_professional, got ${userResult.rows[0].role}`,
-      );
-    }
-
-    const coordResult = await this.db.query<OhCoordination>(
-      `SELECT * FROM oh_coordinations WHERE id = ?`,
-      [coordination_id],
-    );
-    if (coordResult.rows.length === 0) {
-      throw new Error(`completeOhCoordination: coordination ${coordination_id} not found`);
-    }
-    const coord = coordResult.rows[0];
-    if (coord.status !== 'acknowledged') {
-      throw new Error(
-        `completeOhCoordination: invalid transition from ${coord.status} — expected acknowledged`,
-      );
-    }
-
-    const decl = await this.getDeclarationByIdInternal(coord.declaration_id);
-    if (!decl) {
-      throw new Error(`completeOhCoordination: declaration for coordination ${coordination_id} not found`);
-    }
-
     const now = new Date().toISOString();
     await this.db.transaction(async tx => {
-      await tx.execute(
+      await this.requireWorkflowRole(tx, completing_user_id, 'oh_professional', 'completeOhCoordination');
+      const coordResult = await tx.query<OhCoordination>(
+        `SELECT * FROM oh_coordinations WHERE id = ?`,
+        [coordination_id],
+      );
+      const coord = coordResult.rows[0];
+      if (!coord) throw new Error('completeOhCoordination: coordination not found');
+      if (coord.status !== 'acknowledged') {
+        throw new Error(
+          `completeOhCoordination: invalid transition from ${coord.status} — expected acknowledged`,
+        );
+      }
+      const declResult = await tx.query<AesDeclaration>(
+        `SELECT * FROM aes_declarations WHERE id = ?`,
+        [coord.declaration_id],
+      );
+      const decl = declResult.rows[0];
+      if (!decl) throw new Error('completeOhCoordination: declaration not found');
+
+      const update = await tx.execute(
         `UPDATE oh_coordinations
          SET status = 'completed', completed_by_user_id = ?, completed_at = ?, updated_at = ?
-         WHERE id = ?`,
+         WHERE id = ? AND status = 'acknowledged'`,
         [completing_user_id, now, now, coordination_id],
       );
+      if (update.rowsAffected !== 1) {
+        throw new Error('completeOhCoordination: coordination changed before completion');
+      }
 
+      await tx.execute(
+        `INSERT INTO audit_events (event_type, user_id, entity_type, entity_id, description, occurred_at)
+         VALUES ('OH_COORDINATION_COMPLETED', ?, 'oh_coordination', ?, ?, ?)`,
+        [
+          completing_user_id,
+          coordination_id,
+          `Coordination ${coordination_id} completed by oh_professional`,
+          now,
+        ],
+      );
       await this.insertNotification(
         {
           recipient_user_id: decl.declared_by_user_id,
@@ -1830,38 +2754,61 @@ export class AesGuardianDatabase {
     coordination_id: number,
     cancelling_user_id: number,
   ): Promise<void> {
-    const userResult = await this.db.query<DemoUser>(
-      `SELECT * FROM demo_users WHERE id = ?`,
-      [cancelling_user_id],
-    );
-    if (userResult.rows.length === 0) {
-      throw new Error('cancelOhCoordination: user not found');
-    }
-    if (userResult.rows[0].role !== 'admin_reviewer') {
-      throw new Error(
-        `cancelOhCoordination: unauthorized — requires admin_reviewer, got ${userResult.rows[0].role}`,
-      );
-    }
-
-    const coordResult = await this.db.query<OhCoordination>(
-      `SELECT * FROM oh_coordinations WHERE id = ?`,
-      [coordination_id],
-    );
-    if (coordResult.rows.length === 0) {
-      throw new Error(`cancelOhCoordination: coordination ${coordination_id} not found`);
-    }
-    const coord = coordResult.rows[0];
-    if (coord.status !== 'pending_acknowledgement') {
-      throw new Error(
-        `cancelOhCoordination: can only cancel from pending_acknowledgement, current status: ${coord.status}`,
-      );
-    }
-
     const now = new Date().toISOString();
-    await this.db.execute(
-      `UPDATE oh_coordinations SET status = 'cancelled', updated_at = ? WHERE id = ?`,
-      [now, coordination_id],
+    await this.db.transaction(async tx => {
+      await this.requireWorkflowRole(tx, cancelling_user_id, 'admin_reviewer', 'cancelOhCoordination');
+      const coordination = await tx.query<Pick<OhCoordination, 'created_by_user_id' | 'status'>>(
+        `SELECT created_by_user_id, status FROM oh_coordinations WHERE id = ?`,
+        [coordination_id],
+      );
+      const coord = coordination.rows[0];
+      if (!coord) throw new Error('cancelOhCoordination: coordination not found');
+      if (coord.created_by_user_id !== cancelling_user_id) {
+        throw new Error('cancelOhCoordination: only the creating admin_reviewer may cancel');
+      }
+      if (coord.status !== 'pending_acknowledgement') {
+        throw new Error('cancelOhCoordination: only pending acknowledgement can be cancelled');
+      }
+      const result = await tx.execute(
+        `UPDATE oh_coordinations SET status = 'cancelled', updated_at = ?
+         WHERE id = ? AND status = 'pending_acknowledgement' AND created_by_user_id = ?`,
+        [now, coordination_id, cancelling_user_id],
+      );
+      if (result.rowsAffected !== 1) {
+        throw new Error('cancelOhCoordination: coordination is missing or no longer pending acknowledgement');
+      }
+      await tx.execute(
+        `INSERT INTO audit_events (event_type, user_id, entity_type, entity_id, description, occurred_at)
+         VALUES ('OH_COORDINATION_CANCELLED', ?, 'oh_coordination', ?, ?, ?)`,
+        [cancelling_user_id, coordination_id, 'OH coordination cancelled by admin_reviewer', now],
+      );
+    });
+  }
+
+  private async requireWorkflowRole(
+    executor: SqlQueryExecutor,
+    userId: number,
+    requiredRole: AesGuardianRole,
+    method: string,
+  ): Promise<DemoUser> {
+    if (!Number.isSafeInteger(userId) || userId <= 0) {
+      throw new Error(`${method}: caller identity is invalid`);
+    }
+    const result = await executor.query<DemoUser>(
+      `SELECT * FROM demo_users WHERE id = ?`,
+      [userId],
     );
+    const user = result.rows[0];
+    if (!user || user.role !== requiredRole) {
+      if (method === 'updatePreventionActionStatus') {
+        throw new Error(
+          `UnauthorizedError: role '${user?.role ?? 'unknown'}' is not permitted to update prevention actions. ` +
+            'Only quality_staff may manage prevention actions.',
+        );
+      }
+      throw new Error(`${method}: unauthorized — requires ${requiredRole}`);
+    }
+    return user;
   }
 
   /**
@@ -2199,43 +3146,41 @@ export class AesGuardianDatabase {
     if (!OH_FOLLOW_UP_EVENT_CATEGORIES.includes(input.event_category)) {
       throw new Error(`Invalid event_category: ${input.event_category}`);
     }
-
-    const userResult = await this.db.query<DemoUser>(
-      `SELECT * FROM demo_users WHERE id = ?`,
-      [input.recorded_by_user_id],
-    );
-    if (userResult.rows.length === 0) {
-      throw new Error('createOhFollowUpEvent: recording user not found');
-    }
-    if (userResult.rows[0].role !== 'oh_professional') {
-      throw new Error(
-        `createOhFollowUpEvent: unauthorized — requires oh_professional, got ${userResult.rows[0].role}`,
-      );
-    }
-
-    const coordResult = await this.db.query<OhCoordination>(
-      `SELECT * FROM oh_coordinations WHERE id = ?`,
-      [input.coordination_id],
-    );
-    if (coordResult.rows.length === 0) {
-      throw new Error(`createOhFollowUpEvent: coordination ${input.coordination_id} not found`);
-    }
-    const coord = coordResult.rows[0];
-    if (coord.status === 'completed' || coord.status === 'cancelled') {
-      throw new Error(
-        `createOhFollowUpEvent: cannot record events on a ${coord.status} coordination`,
-      );
-    }
-
-    const decl = await this.getDeclarationByIdInternal(coord.declaration_id);
-    if (!decl) {
-      throw new Error(`createOhFollowUpEvent: declaration for coordination ${input.coordination_id} not found`);
+    const eventDate = input.event_date;
+    const validIsoTimestamp =
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})$/.test(
+        eventDate,
+      ) &&
+      parseIsoDate(eventDate.slice(0, 10)) !== null &&
+      !Number.isNaN(Date.parse(eventDate));
+    if (!parseIsoDate(eventDate) && !validIsoTimestamp) {
+      throw new Error('createOhFollowUpEvent: event_date must be a valid YYYY-MM-DD date');
     }
 
     let eventId = 0;
     const now = new Date().toISOString();
 
     await this.db.transaction(async tx => {
+      await this.requireWorkflowRole(tx, input.recorded_by_user_id, 'oh_professional', 'createOhFollowUpEvent');
+      const coordResult = await tx.query<OhCoordination>(
+        `SELECT * FROM oh_coordinations WHERE id = ?`,
+        [input.coordination_id],
+      );
+      const coord = coordResult.rows[0];
+      if (!coord) throw new Error('createOhFollowUpEvent: coordination not found');
+      if (coord.status === 'completed' || coord.status === 'cancelled') {
+        throw new Error(`createOhFollowUpEvent: cannot record events on a ${coord.status} coordination`);
+      }
+      if (coord.status !== 'acknowledged') {
+        throw new Error('createOhFollowUpEvent: coordination must be acknowledged before recording follow-up');
+      }
+      const declResult = await tx.query<AesDeclaration>(
+        `SELECT * FROM aes_declarations WHERE id = ?`,
+        [coord.declaration_id],
+      );
+      const decl = declResult.rows[0];
+      if (!decl) throw new Error('createOhFollowUpEvent: declaration not found');
+
       const result = await tx.execute(
         `INSERT INTO oh_follow_up_events
            (coordination_id, event_category, event_date, recorded_by_user_id, administrative_note, created_at)
@@ -2249,16 +3194,21 @@ export class AesGuardianDatabase {
           now,
         ],
       );
+      if (result.rowsAffected !== 1) {
+        throw new Error('createOhFollowUpEvent: coordination changed before event recording');
+      }
       eventId = result.insertId!;
 
-      // Auto-complete coordination and notify when follow_up_completed event is recorded
       if (input.event_category === 'follow_up_completed') {
-        await tx.execute(
+        const update = await tx.execute(
           `UPDATE oh_coordinations
            SET status = 'completed', completed_by_user_id = ?, completed_at = ?, updated_at = ?
-           WHERE id = ?`,
+           WHERE id = ? AND status IN ('pending_acknowledgement', 'acknowledged')`,
           [input.recorded_by_user_id, now, now, input.coordination_id],
         );
+        if (update.rowsAffected !== 1) {
+          throw new Error('createOhFollowUpEvent: coordination changed before completion');
+        }
 
         await this.insertNotification(
           {
@@ -2288,6 +3238,16 @@ export class AesGuardianDatabase {
           tx,
         );
       }
+      await tx.execute(
+        `INSERT INTO audit_events (event_type, user_id, entity_type, entity_id, description, occurred_at)
+         VALUES ('OH_FOLLOW_UP_EVENT_RECORDED', ?, 'oh_follow_up_event', ?, ?, ?)`,
+        [
+          input.recorded_by_user_id,
+          eventId,
+          `Follow-up event '${input.event_category}' recorded on coordination ${input.coordination_id}`,
+          now,
+        ],
+      );
     });
 
     return eventId;
@@ -2323,7 +3283,7 @@ export class AesGuardianDatabase {
        FROM oh_follow_up_events e
        LEFT JOIN demo_users u ON u.id = e.recorded_by_user_id
        WHERE e.coordination_id = ?
-       ORDER BY e.event_date ASC, e.created_at ASC`,
+       ORDER BY e.event_date ASC, e.created_at ASC, e.id ASC`,
       [coordination_id],
     );
     return result.rows;
@@ -2438,7 +3398,7 @@ export class AesGuardianDatabase {
       exposureCounts[d.incident_type] = (exposureCounts[d.incident_type] || 0) + 1;
 
       // Temporal breakdown (YYYY-MM) with safe validation
-      if (d.incident_date && /^\d{4}-\d{2}/.test(d.incident_date)) {
+      if (d.incident_date && parseIsoDate(d.incident_date.slice(0, 10))) {
         const monthKey = d.incident_date.slice(0, 7);
         temporalCounts[monthKey] = (temporalCounts[monthKey] || 0) + 1;
       } else {
@@ -2644,7 +3604,7 @@ export class AesGuardianDatabase {
     let targetDate: string | null = null;
     if (input.target_date && input.target_date.trim().length > 0) {
       targetDate = input.target_date.trim();
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(targetDate)) {
+      if (!parseIsoDate(targetDate)) {
         throw new Error('createPreventionAction: target_date must be in YYYY-MM-DD format');
       }
     }
@@ -3452,64 +4412,46 @@ export class AesGuardianDatabase {
     newStatus: PreventionActionStatus,
     completionNotes?: string,
   ): Promise<PreventionActionDetail> {
-    const userResult = await this.db.query<DemoUser>(
-      `SELECT * FROM demo_users WHERE id = ?`,
-      [userId],
-    );
-    if (userResult.rows.length === 0) {
-      throw new Error(`updatePreventionActionStatus: user ${userId} not found`);
-    }
-    const user = userResult.rows[0];
-    if (user.role !== 'quality_staff') {
-      throw new Error(
-        `UnauthorizedError: role '${user.role}' is not permitted to update prevention actions. ` +
-          `Only quality_staff may manage prevention actions.`,
-      );
-    }
-
-    const actionResult = await this.db.query<PreventionAction>(
-      `SELECT * FROM prevention_actions WHERE id = ?`,
-      [actionId],
-    );
-    if (actionResult.rows.length === 0) {
-      throw new Error(`updatePreventionActionStatus: prevention action ${actionId} not found`);
-    }
-    const action = actionResult.rows[0];
-
-    if (!isValidPreventionTransition(action.status, newStatus)) {
-      throw new Error(
-        `Invalid transition from '${action.status}' to '${newStatus}' for prevention action ${actionId}. ` +
-          `Allowed transitions: [${VALID_PREVENTION_TRANSITIONS[action.status].join(', ')}]`,
-      );
-    }
-
-    let completedAt: string | null = action.completed_at ?? null;
-    let notes: string | null = action.completion_notes ?? null;
-
-    if (newStatus === 'completed') {
-      const trimmedNotes = completionNotes?.trim();
-      if (!trimmedNotes || trimmedNotes.length < 3) {
-        throw new Error('updatePreventionActionStatus: completion note must be at least 3 characters when completing an action');
-      }
-      notes = trimmedNotes;
-      completedAt = new Date().toISOString();
-    } else if (newStatus === 'cancelled') {
-      if (completionNotes && completionNotes.trim().length > 0) {
-        notes = completionNotes.trim();
-      }
-    }
-
     const now = new Date().toISOString();
     await this.db.transaction(async tx => {
-      await tx.execute(
+      await this.requireWorkflowRole(tx, userId, 'quality_staff', 'updatePreventionActionStatus');
+      const actionResult = await tx.query<PreventionAction>(
+        `SELECT * FROM prevention_actions WHERE id = ?`,
+        [actionId],
+      );
+      const action = actionResult.rows[0];
+      if (!action) throw new Error('updatePreventionActionStatus: prevention action not found');
+      if (!isValidPreventionTransition(action.status, newStatus)) {
+        throw new Error(
+          `Invalid transition from '${action.status}' to '${newStatus}' for prevention action. ` +
+            `Allowed transitions: [${VALID_PREVENTION_TRANSITIONS[action.status].join(', ')}]`,
+        );
+      }
+
+      let completedAt: string | null = action.completed_at ?? null;
+      let notes: string | null = action.completion_notes ?? null;
+      if (newStatus === 'completed') {
+        const trimmedNotes = completionNotes?.trim();
+        if (!trimmedNotes || trimmedNotes.length < 3) {
+          throw new Error('updatePreventionActionStatus: completion note must be at least 3 characters when completing an action');
+        }
+        notes = trimmedNotes;
+        completedAt = now;
+      } else if (newStatus === 'cancelled' && completionNotes?.trim()) {
+        notes = completionNotes.trim();
+      }
+
+      const update = await tx.execute(
         `UPDATE prevention_actions
          SET status = ?, completed_at = ?, completion_notes = ?,
              updated_at = ?
-         WHERE id = ?`,
-        [newStatus, completedAt, notes, now, actionId],
+         WHERE id = ? AND status = ?`,
+        [newStatus, completedAt, notes, now, actionId, action.status],
       );
+      if (update.rowsAffected !== 1) {
+        throw new Error('updatePreventionActionStatus: action state or caller authorization changed');
+      }
 
-      // Inlined atomic audit event
       await tx.execute(
         `INSERT INTO audit_events (event_type, user_id, entity_type, entity_id, description, occurred_at)
          VALUES ('prevention_status_changed', ?, 'prevention_action', ?, ?, ?)`,
@@ -3549,7 +4491,10 @@ export class AesGuardianDatabase {
     });
 
     const updated = await this.getPreventionActionById(userId, actionId);
-    return updated!;
+    if (!updated) {
+      throw new Error('updatePreventionActionStatus: updated action could not be read');
+    }
+    return updated;
   }
 
   /**
@@ -4563,6 +5508,72 @@ export class AesGuardianDatabase {
       );
     }
 
+    const demoIncident = await executor.query<{ id: number }>(
+      `SELECT id FROM nurse_incidents
+       WHERE owner_user_id = ? AND idempotency_key = 'demo:phase3:synthetic-care'`,
+      [exposedUserId],
+    );
+    if (!demoIncident.rows[0]) {
+      const incidentResult = await executor.execute(
+        `INSERT INTO nurse_incidents (
+          owner_user_id, idempotency_key, incident_date, incident_time,
+          timezone_id, timezone_offset_minutes, exposure_type, anatomical_location,
+          device_or_mechanism, nursing_activity, circumstances, source_context_status,
+          source_context_ref, first_aid_steps_json, status, created_at, updated_at, is_synthetic
+        ) VALUES (?, 'demo:phase3:synthetic-care', '2026-11-15', '08:30',
+          'Africa/Tunis', 60, 'percutaneous_exposure', 'finger', 'hollow_bore_needle',
+          'patient_care', 'Synthetic demonstration record; no real person or source details.',
+          'not_recorded', NULL, '[]', 'recorded',
+          '2026-11-15T08:30:00.000Z', '2026-11-15T08:30:00.000Z', 1)`,
+        [exposedUserId],
+      );
+      const incidentId = incidentResult.insertId ?? (
+        await executor.query<{ id: number }>(
+          `SELECT id FROM nurse_incidents
+           WHERE owner_user_id = ? AND idempotency_key = 'demo:phase3:synthetic-care'`,
+          [exposedUserId],
+        )
+      ).rows[0]?.id;
+      if (incidentId) {
+        const planResult = await executor.execute(
+          `INSERT OR IGNORE INTO care_plans (
+            incident_id, owner_user_id, assigned_clinician_user_id, plan_version,
+            referent_type, orientation_status, consultation_occurred, consultation_date,
+            consultation_provenance, j0_serology_status, j0_completed_at, j0_provenance,
+            j15_indicated, j15_condition_note, clinician_private_note, is_synthetic,
+            created_at, updated_at
+          ) VALUES (?, ?, ?, 'PV-7-pending-physician-approval-demo',
+            'occupational_health_physician', 'provided', 'yes', '2026-11-15',
+            'clinician', 'completed', '2026-11-15', 'clinician',
+            0, NULL, NULL, 1, '2026-11-15T09:00:00.000Z', '2026-11-15T09:00:00.000Z')`,
+          [incidentId, exposedUserId, ohUserId],
+        );
+        const planId = planResult.insertId ?? (
+          await executor.query<{ id: number }>(
+            `SELECT id FROM care_plans WHERE incident_id = ?`,
+            [incidentId],
+          )
+        ).rows[0]?.id;
+        if (planId) {
+          await executor.execute(
+            `INSERT OR IGNORE INTO follow_up_milestones (
+              care_plan_id, milestone_code, target_date, status, completed_at,
+              updated_by_role, updated_by_user_id, created_at, updated_at
+            ) VALUES
+              (?, 'J0', '2026-11-15', 'completed', '2026-11-15T09:00:00.000Z',
+                'clinician', ?, '2026-11-15T09:00:00.000Z', '2026-11-15T09:00:00.000Z'),
+              (?, 'J15', NULL, 'not_applicable', NULL, NULL, NULL,
+                '2026-11-15T09:00:00.000Z', '2026-11-15T09:00:00.000Z'),
+              (?, 'M1_5', '2026-12-30', 'planned', NULL, NULL, NULL,
+                '2026-11-15T09:00:00.000Z', '2026-11-15T09:00:00.000Z'),
+              (?, 'M3', '2027-02-13', 'planned', NULL, NULL, NULL,
+                '2026-11-15T09:00:00.000Z', '2026-11-15T09:00:00.000Z')`,
+            [planId, ohUserId, planId, planId, planId],
+          );
+        }
+      }
+    }
+
     const finalDecl = await executor.query<{ count: number }>(
       `SELECT COUNT(*) as count FROM aes_declarations`,
     );
@@ -4571,7 +5582,7 @@ export class AesGuardianDatabase {
     );
 
     return {
-      seeded: declCount < 4 || capaCount < 5,
+      seeded: declCount < 4 || capaCount < 5 || !demoIncident.rows[0],
       declarationsCount: finalDecl.rows[0]?.count ?? 0,
       preventionActionsCount: finalCapa.rows[0]?.count ?? 0,
     };
@@ -4600,6 +5611,11 @@ export class AesGuardianDatabase {
     await this.db.transaction(async (tx) => {
       // 1. Delete in-app notifications
       await tx.execute(`DELETE FROM in_app_notifications;`);
+      // 1a. Delete synthetic care reminder, milestone, and care-plan records first.
+      await tx.execute(`DELETE FROM care_follow_up_reminders;`);
+      await tx.execute(`DELETE FROM follow_up_milestones;`);
+      await tx.execute(`DELETE FROM care_plans;`);
+      await tx.execute(`DELETE FROM nurse_incidents;`);
       // 2. Delete dependent follow-up events
       await tx.execute(`DELETE FROM oh_follow_up_events;`);
       // 3. Delete coordinations

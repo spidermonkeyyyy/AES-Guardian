@@ -12,7 +12,7 @@
  */
 
 import AppText from '../../../components/AppText';
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   View,
   StyleSheet,
@@ -22,13 +22,9 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AppIcon } from '../../../components/AppIcon';
-import {
-  aesColors,
-  aesTypography,
-  aesSpacing,
-  aesRadii,
-  aesShadows,
-} from '../../../theme/tokens';
+import { AnimatedAppIcon } from '../../../components/AnimatedAppIcon';
+import { useTriggerOnRisingEdge } from '../../../hooks/useTriggerOnRisingEdge';
+import { aesTypography, aesSpacing, aesRadii, aesShadows } from '../../../theme/tokens';
 import {
   useLocale,
   t,
@@ -38,18 +34,37 @@ import {
 } from '../../../localization';
 import { AesScreenContainer, AesButton } from '../components';
 import { RootStackParamList } from '../../../navigation/routes';
+import { useAesThemePalette, type AesThemePalette } from '../../../theme/useAesThemePalette';
+import { setFirstLaunchCompleted } from '../utils/onboardingStorage';
+import { useAcademyAccessStore, useDemoRoleStore } from '../../../core';
 
 export const PrototypeDisclaimerScreen: React.FC = () => {
+  const aesThemeColors = useAesThemePalette();
+  const styles = createStyles(aesThemeColors);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const locale = useLocale();
   const layoutDirection = useLayoutDirection();
   const rowDirection = getLayoutRowDirection(layoutDirection);
   const textAlign = getLayoutTextAlign(layoutDirection);
   const [acknowledged, setAcknowledged] = useState(false);
+  const [checkTrigger, setCheckTrigger] = useState(0);
+  const exitGuest = useAcademyAccessStore((state) => state.exitGuest);
+  const clearRoleSelection = useDemoRoleStore((state) => state.clearRoleSelection);
+  const triggerCheck = useCallback(() => {
+    setCheckTrigger((current) => current + 1);
+  }, []);
+  useTriggerOnRisingEdge(acknowledged, triggerCheck);
 
-  const handleAccept = () => {
+  const handleAccept = async () => {
     if (!acknowledged) return;
-    navigation.navigate('aesDemoPicker' as any);
+    exitGuest();
+    clearRoleSelection();
+    try {
+      await setFirstLaunchCompleted(true);
+    } catch (error) {
+      console.warn('[SANAD] Could not persist onboarding completion; continuing in nurse mode.', error);
+    }
+    navigation.replace('aesDemoPicker');
   };
 
   return (
@@ -59,7 +74,7 @@ export const PrototypeDisclaimerScreen: React.FC = () => {
         <View style={styles.header}>
           <View style={styles.badgeRow}>
             <View style={styles.amberBadge}>
-              <AppIcon name="alert-triangle" size={14} color="#7C4400" />
+              <AppIcon name="alert-triangle" size={14} color={aesThemeColors.banners.warning.text} />
               <AppText style={styles.amberBadgeText}>
                 {t('onboarding.disclaimer.badge', locale)}
               </AppText>
@@ -129,7 +144,15 @@ export const PrototypeDisclaimerScreen: React.FC = () => {
             ]}
           >
             {acknowledged && (
-              <AppIcon name="check" size={16} color={aesColors.textInverse} />
+              <AnimatedAppIcon
+                name="check"
+                size={16}
+                color={aesThemeColors.textInverse}
+                animationName="check-draw"
+                active={acknowledged}
+                trigger={checkTrigger}
+                decorative
+              />
             )}
           </View>
           <AppText
@@ -157,7 +180,7 @@ export const PrototypeDisclaimerScreen: React.FC = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (aesThemeColors: AesThemePalette) => StyleSheet.create({
   content: {
     flex: 1,
     justifyContent: 'space-between',
@@ -177,30 +200,30 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: aesSpacing.xs,
-    backgroundColor: '#FFF8E1',
+    backgroundColor: aesThemeColors.banners.warning.bg,
     paddingHorizontal: aesSpacing.md,
     paddingVertical: 4,
     borderRadius: aesRadii.chip,
     borderWidth: 1,
-    borderColor: '#FFE082',
+    borderColor: aesThemeColors.banners.warning.border,
   },
   amberBadgeText: {
     ...aesTypography.code,
     fontSize: 11,
-    color: '#7C4400',
+    color: aesThemeColors.banners.warning.text,
     fontWeight: '700',
     letterSpacing: 0.8,
   },
   title: {
     ...aesTypography.heading1,
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
   },
   card: {
     flex: 1,
-    backgroundColor: aesColors.surface,
+    backgroundColor: aesThemeColors.surface,
     borderRadius: aesRadii.card,
     borderWidth: 1,
-    borderColor: aesColors.borderSubdued,
+    borderColor: aesThemeColors.borderSubdued,
     marginVertical: aesSpacing.sm,
     ...aesShadows.card,
     overflow: 'hidden',
@@ -217,19 +240,19 @@ const styles = StyleSheet.create({
   },
   clauseText: {
     ...aesTypography.body,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
     lineHeight: 22,
   },
   emergencyClause: {
-    backgroundColor: '#FFEBEE',
+    backgroundColor: aesThemeColors.banners.error.bg,
     padding: aesSpacing.md,
     borderRadius: aesRadii.input,
     borderStartWidth: 3,
-    borderStartColor: aesColors.banners.error.text,
+    borderStartColor: aesThemeColors.banners.error.text,
   },
   emergencyText: {
     ...aesTypography.bodySmall,
-    color: '#B71C1C',
+    color: aesThemeColors.banners.error.text,
     fontWeight: '600',
     lineHeight: 19,
   },
@@ -248,16 +271,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkboxUnchecked: {
-    borderColor: aesColors.borderStrong,
-    backgroundColor: aesColors.surface,
+    borderColor: aesThemeColors.borderStrong,
+    backgroundColor: aesThemeColors.surface,
   },
   checkboxChecked: {
-    borderColor: aesColors.accentGreen,
-    backgroundColor: aesColors.accentGreen,
+    borderColor: aesThemeColors.accentGreen,
+    backgroundColor: aesThemeColors.accentGreen,
   },
   checkboxLabel: {
     ...aesTypography.bodySmall,
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
     flex: 1,
     fontWeight: '500',
   },

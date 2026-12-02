@@ -35,16 +35,14 @@ import {
   useLayoutDirection,
   getLayoutRowDirection,
   getLayoutTextAlign,
+  type SupportedLocale,
   type TranslationKey,
 } from '../../../localization';
+import { normalizeSearchText } from '../../../localization/search';
+import { AesPagination, AesSearchBar } from '../../../components';
 import { RootStackParamList } from '../../../navigation/routes';
 import { formatPreventionDate } from '../prevention-date-format';
-import {
-  aesColors,
-  aesRadii,
-  aesSpacing,
-  aesTypography,
-} from '../../../theme/tokens';
+import { aesRadii, aesSpacing, aesTypography } from '../../../theme/tokens';
 import {
   AesButton,
   AesCard,
@@ -53,6 +51,7 @@ import {
   AesScreenHeader,
   AesStatusBadge,
 } from '../components';
+import { useAesThemePalette, type AesThemePalette } from '../../../theme/useAesThemePalette';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -74,6 +73,35 @@ const FACTOR_TRANSLATION_KEYS: Record<ContributingFactorCategory, TranslationKey
   other_factor: 'prevention.factor.other_factor',
 };
 
+const REGISTER_PAGE_SIZE = 10;
+const SEARCH_LOCALES: readonly SupportedLocale[] = ['fr', 'en', 'ar'];
+
+function matchesActionSearch(action: PreventionAction, query: string): boolean {
+  const normalizedQuery = normalizeSearchText(query);
+  if (!normalizedQuery) return true;
+
+  const typeKey: TranslationKey =
+    action.action_type === 'corrective'
+      ? 'prevention.detail.type.corrective'
+      : 'prevention.detail.type.preventive';
+  const statusKey = STATUS_TRANSLATION_KEYS[action.status];
+  const factorKey = FACTOR_TRANSLATION_KEYS[action.contributing_factor];
+
+  // Restrict search strictly to fields authorized and intentionally displayed in the register.
+  const searchableValues: string[] = [
+    action.reference_code,
+    action.title,
+    action.description,
+    action.target_date ?? '',
+    ...SEARCH_LOCALES.map(loc => t(typeKey, loc)),
+    ...SEARCH_LOCALES.map(loc => t(statusKey, loc)),
+    ...SEARCH_LOCALES.map(loc => t(factorKey, loc)),
+    ...SEARCH_LOCALES.map(loc => formatPreventionDate(action.target_date, loc) ?? ''),
+  ];
+
+  return searchableValues.some(value => normalizeSearchText(value).includes(normalizedQuery));
+}
+
 interface FilterChipProps {
   label: string;
   selected: boolean;
@@ -88,22 +116,29 @@ const FilterChip: React.FC<FilterChipProps> = ({
   onPress,
   testID,
   rtl,
-}) => (
-  <Pressable
-    accessibilityRole="button"
-    accessibilityLabel={label}
-    accessibilityState={{ selected }}
-    onPress={onPress}
-    style={[styles.filterChip, selected && styles.filterChipSelected]}
-    testID={testID}
-  >
-    <AppText style={[styles.filterChipText, selected && styles.filterChipTextSelected, { textAlign: rtl ? 'right' : 'left' }]}>
-      {label}
-    </AppText>
-  </Pressable>
-);
+}) => {
+  const aesThemeColors = useAesThemePalette();
+  const styles = createStyles(aesThemeColors);
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[styles.filterChip, selected && styles.filterChipSelected]}
+      testID={testID}
+    >
+      <AppText style={[styles.filterChipText, selected && styles.filterChipTextSelected, { textAlign: rtl ? 'right' : 'left' }]}>
+        {label}
+      </AppText>
+    </Pressable>
+  );
+};
 
 export const PreventionActionRegisterScreen: React.FC = () => {
+  const aesThemeColors = useAesThemePalette();
+  const styles = createStyles(aesThemeColors);
   const navigation = useNavigation<NavProp>();
   const locale = useLocale();
   const layoutDirection = useLayoutDirection();
@@ -122,9 +157,27 @@ export const PreventionActionRegisterScreen: React.FC = () => {
   const [filterStatus, setFilterStatus] = useState<PreventionActionStatus | undefined>();
   const [filterType, setFilterType] = useState<PreventionActionType | undefined>();
   const [filterFactor, setFilterFactor] = useState<ContributingFactorCategory | undefined>();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
 
   const loadActions = useCallback(async () => {
     const request = ++requestVersion.current;
+    const requestedIdentity = {
+      userId,
+      role: activeContext.role,
+      isAuthenticated: activeContext.isAuthenticated,
+    };
+    const isCurrentRequest = () => {
+      const current = useDemoRoleStore.getState().activeContext;
+      return (
+        request === requestVersion.current &&
+        current.userId === requestedIdentity.userId &&
+        current.role === requestedIdentity.role &&
+        current.isAuthenticated === requestedIdentity.isAuthenticated &&
+        canViewPreventionActions(current)
+      );
+    };
+
     if (!isAuthorized || !userId) {
       setActions([]);
       setError(false);
@@ -140,20 +193,38 @@ export const PreventionActionRegisterScreen: React.FC = () => {
         action_type: filterType,
         contributing_factor: filterFactor,
       });
-      if (request === requestVersion.current) {
+      if (isCurrentRequest()) {
         setActions(result);
       }
     } catch {
-      if (request === requestVersion.current) {
+      if (isCurrentRequest()) {
         setError(true);
         setActions([]);
       }
     } finally {
-      if (request === requestVersion.current) {
+      if (isCurrentRequest()) {
         setLoading(false);
       }
     }
-  }, [filterFactor, filterStatus, filterType, isAuthorized, userId]);
+  }, [
+    activeContext.isAuthenticated,
+    activeContext.role,
+    filterFactor,
+    filterStatus,
+    filterType,
+    isAuthorized,
+    userId,
+  ]);
+
+  useEffect(() => {
+    setActions([]);
+    setError(false);
+    setFilterStatus(undefined);
+    setFilterType(undefined);
+    setFilterFactor(undefined);
+    setSearchQuery('');
+    setPage(1);
+  }, [activeContext.isAuthenticated, activeContext.role, userId]);
 
   useEffect(() => {
     void loadActions();
@@ -165,6 +236,56 @@ export const PreventionActionRegisterScreen: React.FC = () => {
       requestVersion.current += 1;
     };
   }, [loadActions, navigation]);
+
+  const hasActiveFilters = Boolean(
+    searchQuery.trim() || filterStatus || filterType || filterFactor,
+  );
+  const filteredActions = actions.filter(action => matchesActionSearch(action, searchQuery));
+  const totalPages = Math.max(1, Math.ceil(filteredActions.length / REGISTER_PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const paginatedActions = filteredActions.slice(
+    (currentPage - 1) * REGISTER_PAGE_SIZE,
+    currentPage * REGISTER_PAGE_SIZE,
+  );
+
+  useEffect(() => {
+    if (page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [page, totalPages]);
+
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    setPage(1);
+  };
+
+  const handleClearSearch = () => {
+    setSearchQuery('');
+    setPage(1);
+  };
+
+  const handleSelectStatus = (nextStatus: PreventionActionStatus | undefined) => {
+    setFilterStatus(nextStatus);
+    setPage(1);
+  };
+
+  const handleSelectType = (nextType: PreventionActionType | undefined) => {
+    setFilterType(nextType);
+    setPage(1);
+  };
+
+  const handleSelectFactor = (nextFactor: ContributingFactorCategory | undefined) => {
+    setFilterFactor(nextFactor);
+    setPage(1);
+  };
+
+  const handleClearFilters = () => {
+    setSearchQuery('');
+    setFilterStatus(undefined);
+    setFilterType(undefined);
+    setFilterFactor(undefined);
+    setPage(1);
+  };
 
   const filterLabel = (label: string, testID: string) => (
     <AppText
@@ -211,7 +332,7 @@ export const PreventionActionRegisterScreen: React.FC = () => {
         />
         <AesCard
           elevated
-          accentBorderColor={aesColors.banners.error.border}
+          accentBorderColor={aesThemeColors.banners.error.border}
           testID="prevention-register-unauthorized-card"
         >
           <AppText style={[styles.stateText, { textAlign: rtl ? 'right' : 'left' }]}>
@@ -236,6 +357,16 @@ export const PreventionActionRegisterScreen: React.FC = () => {
       />
 
       <AesCard elevated testID="prevention-register-filters">
+        <AesSearchBar
+          value={searchQuery}
+          onChangeText={handleSearchChange}
+          accessibilityLabel={t('prevention.register.searchLabel', locale)}
+          placeholder={t('prevention.register.searchPlaceholder', locale)}
+          clearLabel={t('prevention.register.searchClear', locale)}
+          onClear={handleClearSearch}
+          style={styles.searchBar}
+          testID="prevention-register-search"
+        />
         {renderFilterGroup(
           t('prevention.register.filterStatus'),
           'prevention-register-filter-status',
@@ -243,7 +374,7 @@ export const PreventionActionRegisterScreen: React.FC = () => {
             <FilterChip
               label={t('prevention.register.all')}
               selected={!filterStatus}
-              onPress={() => setFilterStatus(undefined)}
+              onPress={() => handleSelectStatus(undefined)}
               testID="prevention-register-filter-status-all"
               rtl={rtl}
             />
@@ -252,7 +383,7 @@ export const PreventionActionRegisterScreen: React.FC = () => {
                 key={status}
                 label={t(STATUS_TRANSLATION_KEYS[status])}
                 selected={filterStatus === status}
-                onPress={() => setFilterStatus(filterStatus === status ? undefined : status)}
+                onPress={() => handleSelectStatus(filterStatus === status ? undefined : status)}
                 testID={`prevention-register-filter-status-${status}`}
                 rtl={rtl}
               />
@@ -266,7 +397,7 @@ export const PreventionActionRegisterScreen: React.FC = () => {
             <FilterChip
               label={t('prevention.register.all')}
               selected={!filterType}
-              onPress={() => setFilterType(undefined)}
+              onPress={() => handleSelectType(undefined)}
               testID="prevention-register-filter-type-all"
               rtl={rtl}
             />
@@ -275,7 +406,7 @@ export const PreventionActionRegisterScreen: React.FC = () => {
                 key={type}
                 label={t(type === 'corrective' ? 'prevention.detail.type.corrective' : 'prevention.detail.type.preventive')}
                 selected={filterType === type}
-                onPress={() => setFilterType(filterType === type ? undefined : type)}
+                onPress={() => handleSelectType(filterType === type ? undefined : type)}
                 testID={`prevention-register-filter-type-${type}`}
                 rtl={rtl}
               />
@@ -289,7 +420,7 @@ export const PreventionActionRegisterScreen: React.FC = () => {
             <FilterChip
               label={t('prevention.register.all')}
               selected={!filterFactor}
-              onPress={() => setFilterFactor(undefined)}
+              onPress={() => handleSelectFactor(undefined)}
               testID="prevention-register-filter-factor-all"
               rtl={rtl}
             />
@@ -298,18 +429,34 @@ export const PreventionActionRegisterScreen: React.FC = () => {
                 key={factor}
                 label={t(FACTOR_TRANSLATION_KEYS[factor])}
                 selected={filterFactor === factor}
-                onPress={() => setFilterFactor(filterFactor === factor ? undefined : factor)}
+                onPress={() => handleSelectFactor(filterFactor === factor ? undefined : factor)}
                 testID={`prevention-register-filter-factor-${factor}`}
                 rtl={rtl}
               />
             ))}
           </>,
         )}
+        {hasActiveFilters && (
+          <View
+            style={[
+              styles.clearFiltersRow,
+              { justifyContent: rtl ? 'flex-start' : 'flex-end', flexDirection: rowDirection },
+            ]}
+          >
+            <AesButton
+              title={t('prevention.register.clearFilters', locale)}
+              onPress={handleClearFilters}
+              variant="outline"
+              fullWidth={false}
+              testID="prevention-register-clear-filters"
+            />
+          </View>
+        )}
       </AesCard>
 
       {loading && (
         <View style={styles.centeredState} testID="prevention-register-loading">
-          <ActivityIndicator size="large" color={aesColors.accentGreen} />
+          <ActivityIndicator size="large" color={aesThemeColors.accentGreen} />
           <AppText style={styles.stateText}>{t('app.loading')}</AppText>
         </View>
       )}
@@ -317,7 +464,7 @@ export const PreventionActionRegisterScreen: React.FC = () => {
       {!loading && error && (
         <AesCard
           elevated
-          accentBorderColor={aesColors.banners.error.border}
+          accentBorderColor={aesThemeColors.banners.error.border}
           testID="prevention-register-error"
         >
           <AppText style={[styles.stateText, { textAlign: rtl ? 'right' : 'left' }]}>
@@ -333,15 +480,28 @@ export const PreventionActionRegisterScreen: React.FC = () => {
         </AesCard>
       )}
 
-      {!loading && !error && actions.length === 0 && (
+      {!loading && !error && filteredActions.length === 0 && (
         <AesCard elevated testID="prevention-register-empty">
           <AppText style={[styles.stateText, { textAlign: rtl ? 'right' : 'left' }]}>
-            {t('prevention.register.empty')}
+            {hasActiveFilters
+              ? t('prevention.register.searchEmpty', locale)
+              : t('prevention.register.empty')}
           </AppText>
+          {hasActiveFilters && (
+            <View style={[styles.emptyClearRow, { flexDirection: rowDirection }]}>
+              <AesButton
+                title={t('prevention.register.clearFilters', locale)}
+                onPress={handleClearFilters}
+                variant="outline"
+                fullWidth={false}
+                testID="prevention-register-empty-clear"
+              />
+            </View>
+          )}
         </AesCard>
       )}
 
-      {!loading && !error && actions.map(action => (
+      {!loading && !error && paginatedActions.map(action => (
         <AesCard
           key={action.id}
           elevated
@@ -401,6 +561,23 @@ export const PreventionActionRegisterScreen: React.FC = () => {
         </AesCard>
       ))}
 
+      {!loading && !error && totalPages > 1 && (
+        <AesPagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          previousLabel={t('prevention.register.previousPage', locale)}
+          nextLabel={t('prevention.register.nextPage', locale)}
+          pageLabel={pageNumber =>
+            t('prevention.register.page', locale).replace(
+              '{page}',
+              new Intl.NumberFormat(locale === 'ar' ? 'ar' : locale === 'en' ? 'en-GB' : 'fr-FR').format(pageNumber),
+            )
+          }
+          testID="prevention-register-pagination"
+        />
+      )}
+
       {canManage && (
         <AesButton
           title={t('prevention.overview.newAction')}
@@ -414,9 +591,20 @@ export const PreventionActionRegisterScreen: React.FC = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (aesThemeColors: AesThemePalette) => StyleSheet.create({
   content: {
     paddingBottom: aesSpacing.xl,
+  },
+  searchBar: {
+    marginBottom: aesSpacing.sm,
+  },
+  clearFiltersRow: {
+    marginTop: aesSpacing.sm,
+    alignItems: 'center',
+  },
+  emptyClearRow: {
+    marginTop: aesSpacing.sm,
+    alignItems: 'center',
   },
   filterGroup: {
     flexDirection: 'row',
@@ -429,7 +617,7 @@ const styles = StyleSheet.create({
   },
   filterLabel: {
     ...aesTypography.labelSmall,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
     minWidth: 58,
   },
   filterScrollContent: {
@@ -447,22 +635,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: aesSpacing.md,
     borderRadius: aesRadii.pill,
     borderWidth: 1,
-    borderColor: aesColors.borderMedium,
-    backgroundColor: aesColors.surface,
+    borderColor: aesThemeColors.borderMedium,
+    backgroundColor: aesThemeColors.surface,
     alignItems: 'center',
     justifyContent: 'center',
     marginEnd: aesSpacing.xs,
   },
   filterChipSelected: {
-    borderColor: aesColors.accentGreen,
-    backgroundColor: aesColors.accentGreenMuted,
+    borderColor: aesThemeColors.accentGreen,
+    backgroundColor: aesThemeColors.accentGreenMuted,
   },
   filterChipText: {
     ...aesTypography.labelSmall,
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
   },
   filterChipTextSelected: {
-    color: aesColors.accentGreen,
+    color: aesThemeColors.accentGreen,
   },
   centeredState: {
     minHeight: 112,
@@ -472,7 +660,7 @@ const styles = StyleSheet.create({
   },
   stateText: {
     ...aesTypography.body,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
   },
   retryButton: {
     marginTop: aesSpacing.sm,
@@ -489,17 +677,17 @@ const styles = StyleSheet.create({
   },
   reference: {
     ...aesTypography.labelSmall,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
     flexShrink: 1,
   },
   actionTitle: {
     ...aesTypography.heading2,
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
     marginBottom: aesSpacing.xs,
   },
   description: {
     ...aesTypography.bodySmall,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
   },
   actionContext: {
     flexDirection: 'row',
@@ -512,11 +700,11 @@ const styles = StyleSheet.create({
   },
   contextText: {
     ...aesTypography.labelSmall,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
   },
   targetDate: {
     ...aesTypography.labelSmall,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
     marginTop: aesSpacing.sm,
   },
   detailAction: {

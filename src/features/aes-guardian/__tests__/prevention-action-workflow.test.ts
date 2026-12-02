@@ -160,6 +160,19 @@ describe('Phase 2C.6 — Prevention & Corrective-Action Management (CAPA)', () =
     ).rejects.toThrow(/target_date must be in YYYY-MM-DD format/);
   });
 
+  test('Rejects impossible calendar dates for target_date', async () => {
+    await expect(
+      db.createPreventionAction(qualityUserId, {
+        title: 'Titre Valide',
+        description: 'Description suffisante pour le test',
+        action_type: 'corrective',
+        contributing_factor: 'procedure_compliance',
+        rationale: 'Justification suffisante',
+        target_date: '2026-02-30',
+      }),
+    ).rejects.toThrow(/target_date must be in YYYY-MM-DD format/);
+  });
+
   // ─── 2. Lifecycle Transitions & State Machine ─────────────────
 
   test('Transitions from proposed to in_progress successfully', async () => {
@@ -173,6 +186,24 @@ describe('Phase 2C.6 — Prevention & Corrective-Action Management (CAPA)', () =
 
     const updated = await db.updatePreventionActionStatus(qualityUserId, action.id, 'in_progress');
     expect(updated.status).toBe('in_progress');
+  });
+
+  test('Rejects malformed mutation identity without creating CAPA history or notifications', async () => {
+    const action = await db.createPreventionAction(qualityUserId, {
+      title: 'Review protective equipment stock',
+      description: 'Review the availability of protective equipment.',
+      action_type: 'preventive',
+      contributing_factor: 'protective_equipment',
+      rationale: 'Maintain availability at each station.',
+    });
+    const before = await readCapaPersistenceCounts();
+
+    await expect(
+      db.updatePreventionActionStatus(Number.NaN, action.id, 'in_progress'),
+    ).rejects.toThrow(/caller identity is invalid/);
+
+    expect((await db.getPreventionActionById(qualityUserId, action.id))?.status).toBe('proposed');
+    expect(await readCapaPersistenceCounts()).toEqual(before);
   });
 
   test('Transitions from in_progress to completed with completion note', async () => {

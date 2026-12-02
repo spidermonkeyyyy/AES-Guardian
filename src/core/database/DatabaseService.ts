@@ -19,6 +19,7 @@ import {
 export class DatabaseService {
   private static instance: DatabaseService | null = null;
   private db: DB | null = null;
+  private opening: Promise<void> | null = null;
   private readonly options: Required<DatabaseOptions>;
 
   private constructor(options: DatabaseOptions) {
@@ -43,19 +44,45 @@ export class DatabaseService {
 
   /** Open the SQLite connection. Idempotent — safe to call multiple times. */
   async open(): Promise<void> {
+    if (this.opening) {
+      return this.opening;
+    }
     if (this.db) {
       return; // already open
     }
-    this.db = open({ name: this.options.name });
+    const connection = open({ name: this.options.name });
+    this.db = connection;
 
-    if (this.options.enableWAL) {
-      await this.execute('PRAGMA journal_mode = WAL;');
+    const opening = (async () => {
+      try {
+        if (this.options.enableWAL) {
+          await this.execute('PRAGMA journal_mode = WAL;');
+        }
+        await this.execute('PRAGMA foreign_keys = ON;');
+      } catch (error) {
+        this.db = null;
+        try {
+          connection.close();
+        } catch {
+          // Preserve the initialization error if closing the failed connection also fails.
+        }
+        throw error;
+      }
+    })();
+    this.opening = opening;
+
+    try {
+      await opening;
+    } finally {
+      if (this.opening === opening) {
+        this.opening = null;
+      }
     }
-    await this.execute('PRAGMA foreign_keys = ON;');
   }
 
   /** Close the SQLite connection and reset state. */
   close(): void {
+    this.opening = null;
     if (this.db) {
       this.db.close();
       this.db = null;

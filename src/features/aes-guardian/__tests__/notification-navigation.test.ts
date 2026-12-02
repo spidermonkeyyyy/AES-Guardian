@@ -2,7 +2,7 @@
  * AES Guardian — Notification Navigation & Record-Level Authorization Tests (Phase 2D.2F.1.1)
  *
  * Verifies:
- * 1. 11 Canonical Event Destinations: Correct route and exact correlated params for authorized roles.
+ * 1. Nurse-first supported notification destinations and safe rejection of legacy events.
  * 2. Correction A — Removal of Notification Existence Oracle:
  *    - Recipient-scoped lookup is the sole authoritative query (WHERE id = ? AND recipient_user_id = ?).
  *    - Foreign notification IDs and non-existent IDs produce indistinguishable failure outcomes ({ status: 'not_found' }).
@@ -274,110 +274,59 @@ describe('AES Guardian — Notification Navigation & Authorization (Phase 2D.2F.
   });
 
   // ────────────────────────────────────────────────────────────
-  // 1. All 11 Canonical Event Destinations (Success with authorized role)
+  // 1. Supported nurse-first destinations and legacy-event rejection
   // ────────────────────────────────────────────────────────────
-  describe('Canonical Event Destinations (Authorized Roles)', () => {
-    test('1. declaration_submitted -> adminReviewAction { declarationId }', async () => {
-      const result = await resolveNotificationNavigation(notifDeclSubmitted, ctxAdminReviewer, db);
-      expect(result.status).toBe('success');
-      if (result.status === 'success') {
-        expect(result.route).toBe('adminReviewAction');
-        expect(result.params).toEqual({ declarationId: decl1Id });
-      }
+  describe('Nurse-first notification destinations', () => {
+    test.each([
+      ['declaration_submitted', () => notifDeclSubmitted, () => ctxAdminReviewer],
+      ['review_completed', () => notifReviewCompleted, () => ctxExposed1],
+      ['correction_requested', () => notifCorrectionRequested, () => ctxExposed1],
+      ['correction_submitted', () => notifCorrectionSubmitted, () => ctxAdminReviewer],
+      ['capa_created', () => notifCapaCreated, () => ctxQualityStaff],
+      ['capa_status_changed', () => notifCapaStatusChanged, () => ctxQualityStaff],
+      ['capa_finalized', () => notifCapaFinalized, () => ctxQualityStaff],
+    ])('%s is safely unsupported in normal product navigation', async (_event, getNotif, getContext) => {
+      const result = await resolveNotificationNavigation(getNotif(), getContext(), db);
+      expect(['invalid_event', 'unauthorized']).toContain(result.status);
+      expect(result.status === 'success' ? result.route : undefined).toBeUndefined();
     });
 
-    test('2. review_completed -> declarationDetails { declarationId }', async () => {
-      const result = await resolveNotificationNavigation(notifReviewCompleted, ctxExposed1, db);
-      expect(result.status).toBe('success');
-      if (result.status === 'success') {
-        expect(result.route).toBe('declarationDetails');
-        expect(result.params).toEqual({ declarationId: decl1Id });
-      }
-    });
-
-    test('3. correction_requested -> correctionResponse { declarationId, reviewId }', async () => {
-      const result = await resolveNotificationNavigation(notifCorrectionRequested, ctxExposed1, db);
-      expect(result.status).toBe('success');
-      if (result.status === 'success') {
-        expect(result.route).toBe('correctionResponse');
-        expect(result.params).toEqual({
-          declarationId: decl1Id,
-          reviewId: reviewCorrectionId,
-        });
-      }
-    });
-
-    test('4. correction_submitted -> adminReviewAction { declarationId }', async () => {
-      const result = await resolveNotificationNavigation(notifCorrectionSubmitted, ctxAdminReviewer, db);
-      expect(result.status).toBe('success');
-      if (result.status === 'success') {
-        expect(result.route).toBe('adminReviewAction');
-        expect(result.params).toEqual({ declarationId: decl1Id });
-      }
-    });
-
-    test('5. oh_coordination_created -> ohCoordinationDetail { coordinationId }', async () => {
+    test('oh_coordination_created -> clinicianCareDetail { coordinationId }', async () => {
       const result = await resolveNotificationNavigation(notifOhCoordCreated, ctxOhProfessional, db);
       expect(result.status).toBe('success');
       if (result.status === 'success') {
-        expect(result.route).toBe('ohCoordinationDetail');
+        expect(result.route).toBe('clinicianCareDetail');
         expect(result.params).toEqual({ coordinationId: ohCoordId });
       }
     });
 
-    test('6. oh_coordination_acknowledged -> declarationCoordinationStatus { declarationId }', async () => {
+    test('oh_coordination_acknowledged -> personalCare', async () => {
       const result = await resolveNotificationNavigation(notifOhCoordAck, ctxExposed1, db);
       expect(result.status).toBe('success');
       if (result.status === 'success') {
-        expect(result.route).toBe('declarationCoordinationStatus');
-        expect(result.params).toEqual({ declarationId: decl1Id });
+        expect(result.route).toBe('personalCare');
+        expect(result.params).toBeUndefined();
       }
     });
 
-    test('7. oh_milestone_recorded -> declarationCoordinationStatus { declarationId }', async () => {
+    test('oh_milestone_recorded -> personalCare', async () => {
       const result = await resolveNotificationNavigation(notifOhMilestone, ctxExposed1, db);
       expect(result.status).toBe('success');
       if (result.status === 'success') {
-        expect(result.route).toBe('declarationCoordinationStatus');
-        expect(result.params).toEqual({ declarationId: decl1Id });
+        expect(result.route).toBe('personalCare');
+        expect(result.params).toBeUndefined();
       }
     });
 
-    test('8. oh_coordination_completed -> declarationCoordinationStatus { declarationId }', async () => {
+    test('oh_coordination_completed -> personalCare', async () => {
       const result = await resolveNotificationNavigation(notifOhCoordComp, ctxExposed1, db);
       expect(result.status).toBe('success');
       if (result.status === 'success') {
-        expect(result.route).toBe('declarationCoordinationStatus');
-        expect(result.params).toEqual({ declarationId: decl1Id });
+        expect(result.route).toBe('personalCare');
+        expect(result.params).toBeUndefined();
       }
     });
 
-    test('9. capa_created -> preventionActionDetail { actionId }', async () => {
-      const result = await resolveNotificationNavigation(notifCapaCreated, ctxQualityStaff, db);
-      expect(result.status).toBe('success');
-      if (result.status === 'success') {
-        expect(result.route).toBe('preventionActionDetail');
-        expect(result.params).toEqual({ actionId: capaId });
-      }
-    });
-
-    test('10. capa_status_changed -> preventionActionDetail { actionId }', async () => {
-      const result = await resolveNotificationNavigation(notifCapaStatusChanged, ctxQualityStaff, db);
-      expect(result.status).toBe('success');
-      if (result.status === 'success') {
-        expect(result.route).toBe('preventionActionDetail');
-        expect(result.params).toEqual({ actionId: capaId });
-      }
-    });
-
-    test('11. capa_finalized -> preventionActionDetail { actionId }', async () => {
-      const result = await resolveNotificationNavigation(notifCapaFinalized, ctxQualityStaff, db);
-      expect(result.status).toBe('success');
-      if (result.status === 'success') {
-        expect(result.route).toBe('preventionActionDetail');
-        expect(result.params).toEqual({ actionId: capaId });
-      }
-    });
   });
 
   // ────────────────────────────────────────────────────────────
@@ -389,7 +338,7 @@ describe('AES Guardian — Notification Navigation & Authorization (Phase 2D.2F.
       const result = await resolveNotificationNavigation(notifReviewCompleted, ctxExposed2, db);
       expect(result.status).toBe('not_found');
       if (result.status !== 'success') {
-        expect(result.reason).toBe(`Notification ${notifReviewCompleted.id} was not found.`);
+        expect(result.reason).toBe('Notification is unavailable.');
       }
       expect((result as any).route).toBeUndefined();
       expect((result as any).params).toBeUndefined();
@@ -414,7 +363,7 @@ describe('AES Guardian — Notification Navigation & Authorization (Phase 2D.2F.
       const result = await resolveNotificationNavigation(missingNotification, ctxExposed1, db);
       expect(result.status).toBe('not_found');
       if (result.status !== 'success') {
-        expect(result.reason).toBe('Notification 999999 was not found.');
+        expect(result.reason).toBe('Notification is unavailable.');
       }
       expect((result as any).route).toBeUndefined();
       expect((result as any).params).toBeUndefined();
@@ -437,11 +386,11 @@ describe('AES Guardian — Notification Navigation & Authorization (Phase 2D.2F.
 
       expect(foreignResult).toEqual({
         status: 'not_found',
-        reason: `Notification ${notifReviewCompleted.id} was not found.`,
+        reason: 'Notification is unavailable.',
       });
       expect(nonExistentResult).toEqual({
         status: 'not_found',
-        reason: `Notification ${nonExistentNotification.id} was not found.`,
+        reason: 'Notification is unavailable.',
       });
 
       // No destination route or params leaked
@@ -534,7 +483,7 @@ describe('AES Guardian — Notification Navigation & Authorization (Phase 2D.2F.
   describe('Correction B — Active Identity & Persisted Role Consistency', () => {
     test('1. Valid active user with matching persisted role succeeds', async () => {
       // ctxExposed1 role 'exposed_professional' matches demo_users role
-      const result = await resolveNotificationNavigation(notifReviewCompleted, ctxExposed1, db);
+      const result = await resolveNotificationNavigation(notifOhCoordAck, ctxExposed1, db);
       expect(result.status).toBe('success');
     });
 
@@ -549,7 +498,7 @@ describe('AES Guardian — Notification Navigation & Authorization (Phase 2D.2F.
       const result = await resolveNotificationNavigation(notifReviewCompleted, ctxMissingUser, db);
       expect(result.status).toBe('unauthorized');
       if (result.status !== 'success') {
-        expect(result.reason).toContain('was not found in database');
+        expect(result.reason).toBe('The active user is unavailable.');
       }
       expect((result as any).route).toBeUndefined();
     });
@@ -567,7 +516,7 @@ describe('AES Guardian — Notification Navigation & Authorization (Phase 2D.2F.
       const result = await resolveNotificationNavigation(notifReviewCompleted, ctxTamperedRole, db);
       expect(result.status).toBe('unauthorized');
       if (result.status !== 'success') {
-        expect(result.reason).toContain('does not match persisted role');
+        expect(result.reason).toBe('This role has no product notification access.');
       }
       expect((result as any).route).toBeUndefined();
 
@@ -587,7 +536,7 @@ describe('AES Guardian — Notification Navigation & Authorization (Phase 2D.2F.
       const result = await resolveNotificationNavigation(notifReviewCompleted, ctxInvalidRole, db);
       expect(result.status).toBe('unauthorized');
       if (result.status !== 'success') {
-        expect(result.reason).toContain('missing or unauthenticated');
+        expect(result.reason).toBe('This role has no product notification access.');
       }
     });
 
@@ -596,7 +545,7 @@ describe('AES Guardian — Notification Navigation & Authorization (Phase 2D.2F.
       const res1 = await resolveNotificationNavigation(notifDeclSubmitted, ctxTechAdmin, db);
       expect(res1.status).toBe('unauthorized');
       if (res1.status !== 'success') {
-        expect(res1.reason).toContain('tech_admin role is prohibited');
+        expect(res1.reason).toBe('This role has no product notification access.');
       }
 
       // Persisted tech_admin even if context asserted another role
@@ -680,6 +629,11 @@ describe('AES Guardian — Notification Navigation & Authorization (Phase 2D.2F.
         } else if (res.route === 'ohCoordinationDetail') {
           const coordId: number = res.params.coordinationId;
           return coordId;
+        } else if (res.route === 'clinicianCareDetail') {
+          const coordId: number = res.params.coordinationId;
+          return coordId;
+        } else if (res.route === 'personalCare') {
+          return 0;
         } else {
           const declId: number = res.params.declarationId;
           return declId;
@@ -799,20 +753,20 @@ describe('AES Guardian — Notification Navigation & Authorization (Phase 2D.2F.
     test('Corrupted DB record with missing entity_id returns invalid_event', async () => {
       await db.run(
         `INSERT INTO in_app_notifications (recipient_user_id, event_type, title_key, message_key, entity_type, entity_id, idempotency_key)
-         VALUES (?, 'declaration_submitted', 't', 'm', 'aes_declaration', 0, 'corrupt-1')`,
-        [adminReviewerId],
+         VALUES (?, 'oh_coordination_acknowledged', 't', 'm', 'oh_coordination', 0, 'corrupt-1')`,
+        [exposed1Id],
       );
-      const corruptedNotif = (await db.getNotifications(adminReviewerId, { limit: 1 }))[0];
-      const result = await resolveNotificationNavigation(corruptedNotif, ctxAdminReviewer, db);
+      const corruptedNotif = (await db.getNotifications(exposed1Id, { limit: 1 }))[0];
+      const result = await resolveNotificationNavigation(corruptedNotif, ctxExposed1, db);
       expect(result.status).toBe('invalid_event');
     });
 
     test('Corrupted DB record with missing entity_type returns invalid_event', async () => {
       const getNotifSpy = jest.spyOn(db, 'getNotificationById').mockResolvedValueOnce({
-        ...notifDeclSubmitted,
+        ...notifOhCoordAck,
         entity_type: '' as any,
       });
-      const result = await resolveNotificationNavigation(notifDeclSubmitted, ctxAdminReviewer, db);
+      const result = await resolveNotificationNavigation(notifOhCoordAck, ctxExposed1, db);
       expect(result.status).toBe('invalid_event');
       getNotifSpy.mockRestore();
     });
@@ -820,11 +774,11 @@ describe('AES Guardian — Notification Navigation & Authorization (Phase 2D.2F.
     test('Mismatched entity_type for declaration_submitted returns invalid_event', async () => {
       await db.run(
         `INSERT INTO in_app_notifications (recipient_user_id, event_type, title_key, message_key, entity_type, entity_id, idempotency_key)
-         VALUES (?, 'declaration_submitted', 't', 'm', 'prevention_action', ?, 'mismatch-1')`,
-        [adminReviewerId, decl1Id],
+         VALUES (?, 'oh_coordination_acknowledged', 't', 'm', 'aes_declaration', ?, 'mismatch-1')`,
+        [exposed1Id, decl1Id],
       );
-      const mismatchedNotif = (await db.getNotifications(adminReviewerId, { limit: 1 }))[0];
-      const result = await resolveNotificationNavigation(mismatchedNotif, ctxAdminReviewer, db);
+      const mismatchedNotif = (await db.getNotifications(exposed1Id, { limit: 1 }))[0];
+      const result = await resolveNotificationNavigation(mismatchedNotif, ctxExposed1, db);
       expect(result.status).toBe('invalid_event');
     });
 
@@ -838,27 +792,32 @@ describe('AES Guardian — Notification Navigation & Authorization (Phase 2D.2F.
       const result = await resolveNotificationNavigation(mismatchedNotif, ctxOhProfessional, db);
       expect(result.status).toBe('invalid_event');
     });
+
+    test('unknown persisted event type returns invalid_event instead of inheriting a role-map property', async () => {
+      const malformedNotification = {
+        ...notifOhCoordAck,
+        event_type: 'toString',
+      } as unknown as InAppNotification;
+      const getNotificationSpy = jest
+        .spyOn(db, 'getNotificationById')
+        .mockResolvedValueOnce(malformedNotification);
+
+      const result = await resolveNotificationNavigation(notifOhCoordAck, ctxExposed1, db);
+
+      expect(['invalid_event', 'unauthorized']).toContain(result.status);
+      expect(result.status === 'success' ? result.route : undefined).toBeUndefined();
+      getNotificationSpy.mockRestore();
+    });
   });
 
   // ────────────────────────────────────────────────────────────
   // 9. Target Entity Not Found Handling
   // ────────────────────────────────────────────────────────────
   describe('Target Entity Not Found Handling', () => {
-    test('Notification pointing to deleted declaration returns not_found', async () => {
+    test('Notification pointing to a missing care target returns not_found', async () => {
       await db.run(
         `INSERT INTO in_app_notifications (recipient_user_id, event_type, title_key, message_key, entity_type, entity_id, idempotency_key)
-         VALUES (?, 'declaration_submitted', 't', 'm', 'aes_declaration', 999999, 'deleted-1')`,
-        [adminReviewerId],
-      );
-      const notif = (await db.getNotifications(adminReviewerId, { limit: 1 }))[0];
-      const result = await resolveNotificationNavigation(notif, ctxAdminReviewer, db);
-      expect(result.status).toBe('not_found');
-    });
-
-    test('Notification pointing to deleted review returns not_found', async () => {
-      await db.run(
-        `INSERT INTO in_app_notifications (recipient_user_id, event_type, title_key, message_key, entity_type, entity_id, idempotency_key)
-         VALUES (?, 'review_completed', 't', 'm', 'administrative_review', 999999, 'deleted-2')`,
+         VALUES (?, 'oh_coordination_acknowledged', 't', 'm', 'oh_coordination', 999999, 'deleted-1')`,
         [exposed1Id],
       );
       const notif = (await db.getNotifications(exposed1Id, { limit: 1 }))[0];
@@ -866,7 +825,18 @@ describe('AES Guardian — Notification Navigation & Authorization (Phase 2D.2F.
       expect(result.status).toBe('not_found');
     });
 
-    test('Notification pointing to deleted CAPA returns not_found', async () => {
+    test('Legacy review notifications fail safely without a route', async () => {
+      await db.run(
+        `INSERT INTO in_app_notifications (recipient_user_id, event_type, title_key, message_key, entity_type, entity_id, idempotency_key)
+         VALUES (?, 'review_completed', 't', 'm', 'administrative_review', 999999, 'deleted-2')`,
+        [exposed1Id],
+      );
+      const notif = (await db.getNotifications(exposed1Id, { limit: 1 }))[0];
+      const result = await resolveNotificationNavigation(notif, ctxExposed1, db);
+      expect(result.status).toBe('invalid_event');
+    });
+
+    test('Legacy CAPA notifications fail safely without a route', async () => {
       await db.run(
         `INSERT INTO in_app_notifications (recipient_user_id, event_type, title_key, message_key, entity_type, entity_id, idempotency_key)
          VALUES (?, 'capa_created', 't', 'm', 'prevention_action', 999999, 'deleted-3')`,
@@ -874,10 +844,10 @@ describe('AES Guardian — Notification Navigation & Authorization (Phase 2D.2F.
       );
       const notif = (await db.getNotifications(qualityStaffId, { limit: 1 }))[0];
       const result = await resolveNotificationNavigation(notif, ctxQualityStaff, db);
-      expect(result.status).toBe('not_found');
+      expect(result.status).toBe('unauthorized');
     });
 
-    test('Notification pointing to deleted OH coordination returns not_found', async () => {
+    test('Clinician notification pointing to a deleted coordination returns not_found', async () => {
       await db.run(
         `INSERT INTO in_app_notifications (recipient_user_id, event_type, title_key, message_key, entity_type, entity_id, idempotency_key)
          VALUES (?, 'oh_coordination_created', 't', 'm', 'oh_coordination', 999999, 'deleted-4')`,
@@ -897,22 +867,19 @@ describe('AES Guardian — Notification Navigation & Authorization (Phase 2D.2F.
       const rAck = await resolveNotificationNavigation(notifOhCoordAck, ctxExposed1, db);
       expect(rAck.status).toBe('success');
       if (rAck.status === 'success') {
-        expect(rAck.route).toBe('declarationCoordinationStatus');
-        expect((rAck as any).route).not.toBe('ohCoordinationDetail');
+        expect(rAck.route).toBe('personalCare');
       }
 
       const rEvent = await resolveNotificationNavigation(notifOhMilestone, ctxExposed1, db);
       expect(rEvent.status).toBe('success');
       if (rEvent.status === 'success') {
-        expect(rEvent.route).toBe('declarationCoordinationStatus');
-        expect((rEvent as any).route).not.toBe('ohCoordinationDetail');
+        expect(rEvent.route).toBe('personalCare');
       }
 
       const rComp = await resolveNotificationNavigation(notifOhCoordComp, ctxExposed1, db);
       expect(rComp.status).toBe('success');
       if (rComp.status === 'success') {
-        expect(rComp.route).toBe('declarationCoordinationStatus');
-        expect((rComp as any).route).not.toBe('ohCoordinationDetail');
+        expect(rComp.route).toBe('personalCare');
       }
     });
 
@@ -920,7 +887,7 @@ describe('AES Guardian — Notification Navigation & Authorization (Phase 2D.2F.
       const result = await resolveNotificationNavigation(notifOhCoordCreated, ctxOhProfessional, db);
       expect(result.status).toBe('success');
       if (result.status === 'success') {
-        expect(result.route).toBe('ohCoordinationDetail');
+        expect(result.route).toBe('clinicianCareDetail');
       }
     });
   });
@@ -933,11 +900,11 @@ describe('AES Guardian — Notification Navigation & Authorization (Phase 2D.2F.
       // Insert a fresh notification in DB
       const inserted = await db.createNotification({
         recipient_user_id: exposed1Id,
-        event_type: 'review_completed',
-        title_key: 'notification.review_completed.title',
-        message_key: 'notification.review_completed.message',
-        entity_type: 'administrative_review',
-        entity_id: reviewCompletedId,
+        event_type: 'oh_coordination_acknowledged',
+        title_key: 'notification.oh_coordination_acknowledged.title',
+        message_key: 'notification.oh_coordination_acknowledged.message',
+        entity_type: 'oh_coordination',
+        entity_id: ohCoordId,
         entity_reference: 'AES-NAV-001',
         idempotency_key: 'test-nav-read-invariance-1',
       });

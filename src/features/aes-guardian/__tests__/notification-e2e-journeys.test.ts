@@ -1,7 +1,7 @@
 /**
  * AES Guardian — Phase 2D.2H: End-to-End Synthetic Multi-Role Notification Acceptance
  *
- * Verifies all 5 canonical synthetic user journeys, 11 event-to-destination mappings,
+ * Verifies the SQLite producer journeys and the Phase 1 notification destination allowlist,
  * transaction rollback boundaries, and strict cross-role isolation against native SQLite.
  *
  * Synthetic Journeys:
@@ -69,18 +69,21 @@ describe('AES Guardian — Phase 2D.2H: End-to-End Synthetic Multi-Role Acceptan
     let corrReviewId: number;
 
     test('1. Exposed professional submits an AES declaration; admin receives declaration_submitted notification', async () => {
-      declId = await db.createDraft({
-        declared_by_user_id: exposedId,
-        incident_date: '2026-11-15T08:00:00Z',
-        incident_type: 'percutaneous_exposure',
-        department_code: 'URG',
-        circumstances: 'Accident d’exposition percutané lors d’un prélèvement avec aiguille creuse',
-      });
+      declId = await db.createDraft(
+        {
+          declared_by_user_id: exposedId,
+          incident_date: '2026-11-15T08:00:00Z',
+          incident_type: 'percutaneous_exposure',
+          department_code: 'URG',
+          circumstances: 'Accident d’exposition percutané lors d’un prélèvement avec aiguille creuse',
+        },
+        exposedId,
+      );
 
       const initialAdminCount = await db.getUnreadNotificationCount(adminId);
 
       // Submit declaration
-      const submitRes = await db.submitDeclaration(declId);
+      const submitRes = await db.submitDeclaration(declId, exposedId);
       expect(submitRes.rowsAffected).toBe(1);
 
       // Admin reviewer received notification
@@ -94,11 +97,7 @@ describe('AES Guardian — Phase 2D.2H: End-to-End Synthetic Multi-Role Acceptan
 
       // Admin resolves navigation
       const navResult = await resolveNotificationNavigation(submitNotif!, SYNTHETIC_ADMIN_REVIEWER_CONTEXT, db);
-      expect(navResult.status).toBe('success');
-      if (navResult.status === 'success') {
-        expect(navResult.route).toBe('adminReviewAction');
-        expect(navResult.params).toEqual({ declarationId: declId });
-      }
+      expect(navResult.status).toBe('unauthorized');
     });
 
     test('2. Admin reviewer requests correction; exposed professional receives correction_requested notification', async () => {
@@ -124,11 +123,7 @@ describe('AES Guardian — Phase 2D.2H: End-to-End Synthetic Multi-Role Acceptan
 
       // Exposed user resolves navigation to correctionResponse
       const navResult = await resolveNotificationNavigation(corrNotif!, SYNTHETIC_DEMO_CONTEXT, db);
-      expect(navResult.status).toBe('success');
-      if (navResult.status === 'success') {
-        expect(navResult.route).toBe('correctionResponse');
-        expect(navResult.params).toEqual({ declarationId: declId, reviewId: corrReviewId });
-      }
+      expect(navResult.status).toBe('invalid_event');
     });
 
     test('3. Exposed professional responds to correction; admin receives correction_submitted notification', async () => {
@@ -150,11 +145,7 @@ describe('AES Guardian — Phase 2D.2H: End-to-End Synthetic Multi-Role Acceptan
 
       // Admin resolves navigation
       const navResult = await resolveNotificationNavigation(respNotif!, SYNTHETIC_ADMIN_REVIEWER_CONTEXT, db);
-      expect(navResult.status).toBe('success');
-      if (navResult.status === 'success') {
-        expect(navResult.route).toBe('adminReviewAction');
-        expect(navResult.params).toEqual({ declarationId: declId });
-      }
+      expect(navResult.status).toBe('unauthorized');
     });
 
     test('4. Admin reviewer acknowledges review; exposed professional receives review_completed notification', async () => {
@@ -176,11 +167,7 @@ describe('AES Guardian — Phase 2D.2H: End-to-End Synthetic Multi-Role Acceptan
 
       // Exposed user navigates to declarationDetails
       const navResult = await resolveNotificationNavigation(reviewNotif!, SYNTHETIC_DEMO_CONTEXT, db);
-      expect(navResult.status).toBe('success');
-      if (navResult.status === 'success') {
-        expect(navResult.route).toBe('declarationDetails');
-        expect(navResult.params).toEqual({ declarationId: declId });
-      }
+      expect(navResult.status).toBe('invalid_event');
     });
 
     test('5. Exposed professional querying OH status receives exactly the 5-field status projection', async () => {
@@ -215,14 +202,17 @@ describe('AES Guardian — Phase 2D.2H: End-to-End Synthetic Multi-Role Acceptan
     let coordId: number;
 
     beforeAll(async () => {
-      declId = await db.createDraft({
-        declared_by_user_id: exposedId,
-        incident_date: '2026-11-15T09:00:00Z',
-        incident_type: 'mucocutaneous_exposure',
-        department_code: 'MED',
-        circumstances: 'Projection oculaire lors d’un soin',
-      });
-      await db.submitDeclaration(declId);
+      declId = await db.createDraft(
+        {
+          declared_by_user_id: exposedId,
+          incident_date: '2026-11-15T09:00:00Z',
+          incident_type: 'mucocutaneous_exposure',
+          department_code: 'MED',
+          circumstances: 'Projection oculaire lors d’un soin',
+        },
+        exposedId,
+      );
+      await db.submitDeclaration(declId, exposedId);
     });
 
     test('1. Admin receives declaration notification and navigates to review action', async () => {
@@ -231,11 +221,7 @@ describe('AES Guardian — Phase 2D.2H: End-to-End Synthetic Multi-Role Acceptan
       expect(notif).toBeDefined();
 
       const navResult = await resolveNotificationNavigation(notif!, SYNTHETIC_ADMIN_REVIEWER_CONTEXT, db);
-      expect(navResult.status).toBe('success');
-      if (navResult.status === 'success') {
-        expect(navResult.route).toBe('adminReviewAction');
-        expect(navResult.params).toEqual({ declarationId: declId });
-      }
+      expect(navResult.status).toBe('unauthorized');
     });
 
     test('2. Admin initiates OH coordination; notification is sent to oh_professional, NOT exposed professional', async () => {
@@ -267,8 +253,7 @@ describe('AES Guardian — Phase 2D.2H: End-to-End Synthetic Multi-Role Acceptan
 
       // Admin attempts to resolve OH notification
       const navResult = await resolveNotificationNavigation(coordNotif!, SYNTHETIC_ADMIN_REVIEWER_CONTEXT, db);
-      // Fails closed as not_found (since ownership check rejects admin as recipient)
-      expect(navResult.status).toBe('not_found');
+      expect(navResult.status).toBe('unauthorized');
     });
 
     test('4. Admin accessing OH coordination list receives sanitized administrative projection', async () => {
@@ -292,14 +277,17 @@ describe('AES Guardian — Phase 2D.2H: End-to-End Synthetic Multi-Role Acceptan
     let coordId: number;
 
     beforeAll(async () => {
-      declId = await db.createDraft({
-        declared_by_user_id: exposedId,
-        incident_date: '2026-11-15T10:00:00Z',
-        incident_type: 'percutaneous_exposure',
-        department_code: 'BLOC',
-        circumstances: 'Blessure par aiguille de suture en fermeture cutanée',
-      });
-      await db.submitDeclaration(declId);
+      declId = await db.createDraft(
+        {
+          declared_by_user_id: exposedId,
+          incident_date: '2026-11-15T10:00:00Z',
+          incident_type: 'percutaneous_exposure',
+          department_code: 'BLOC',
+          circumstances: 'Blessure par aiguille de suture en fermeture cutanée',
+        },
+        exposedId,
+      );
+      await db.submitDeclaration(declId, exposedId);
       coordId = await db.createOhCoordination({
         declaration_id: declId,
         coordination_reason: 'serology_monitoring',
@@ -307,7 +295,7 @@ describe('AES Guardian — Phase 2D.2H: End-to-End Synthetic Multi-Role Acceptan
       });
     });
 
-    test('1. OH professional resolves oh_coordination_created to ohCoordinationDetail', async () => {
+    test('1. OH professional resolves oh_coordination_created to restricted clinician care detail', async () => {
       const ohNotifs = await db.getNotifications(ohId, { is_read: 0 });
       const coordNotif = ohNotifs.find((n) => n.event_type === 'oh_coordination_created' && n.entity_id === coordId);
       expect(coordNotif).toBeDefined();
@@ -315,7 +303,7 @@ describe('AES Guardian — Phase 2D.2H: End-to-End Synthetic Multi-Role Acceptan
       const navResult = await resolveNotificationNavigation(coordNotif!, SYNTHETIC_OH_PROFESSIONAL_CONTEXT, db);
       expect(navResult.status).toBe('success');
       if (navResult.status === 'success') {
-        expect(navResult.route).toBe('ohCoordinationDetail');
+        expect(navResult.route).toBe('clinicianCareDetail');
         expect(navResult.params).toEqual({ coordinationId: coordId });
       }
     });
@@ -332,12 +320,12 @@ describe('AES Guardian — Phase 2D.2H: End-to-End Synthetic Multi-Role Acceptan
       const ackNotif = expNotifs.find((n) => n.event_type === 'oh_coordination_acknowledged' && n.entity_id === coordId);
       expect(ackNotif).toBeDefined();
 
-      // Exposed user navigates to declarationCoordinationStatus, NOT ohCoordinationDetail
+      // Nurses return to their consolidated personal care hub.
       const navResult = await resolveNotificationNavigation(ackNotif!, SYNTHETIC_DEMO_CONTEXT, db);
       expect(navResult.status).toBe('success');
       if (navResult.status === 'success') {
-        expect(navResult.route).toBe('declarationCoordinationStatus');
-        expect(navResult.params).toEqual({ declarationId: declId });
+        expect(navResult.route).toBe('personalCare');
+        expect(navResult.params).toBeUndefined();
       }
     });
 
@@ -367,12 +355,12 @@ describe('AES Guardian — Phase 2D.2H: End-to-End Synthetic Multi-Role Acceptan
       expect(formatted.message).not.toContain('séroconversion');
       expect(formatted.message).not.toContain('Bilan sérologique');
 
-      // Navigates to declarationCoordinationStatus
+      // Navigates to the consolidated personal care hub without exposing follow-up details.
       const navResult = await resolveNotificationNavigation(milestoneNotif!, SYNTHETIC_DEMO_CONTEXT, db);
       expect(navResult.status).toBe('success');
       if (navResult.status === 'success') {
-        expect(navResult.route).toBe('declarationCoordinationStatus');
-        expect(navResult.params).toEqual({ declarationId: declId });
+        expect(navResult.route).toBe('personalCare');
+        expect(navResult.params).toBeUndefined();
       }
     });
 
@@ -399,12 +387,12 @@ describe('AES Guardian — Phase 2D.2H: End-to-End Synthetic Multi-Role Acceptan
       expect(formatted.message).not.toContain('vaccinal');
       expect(formatted.message).not.toContain('VHB');
 
-      // Resolves to declarationCoordinationStatus
+      // Resolves to the consolidated personal care hub.
       const navResult = await resolveNotificationNavigation(completedNotif!, SYNTHETIC_DEMO_CONTEXT, db);
       expect(navResult.status).toBe('success');
       if (navResult.status === 'success') {
-        expect(navResult.route).toBe('declarationCoordinationStatus');
-        expect(navResult.params).toEqual({ declarationId: declId });
+        expect(navResult.route).toBe('personalCare');
+        expect(navResult.params).toBeUndefined();
       }
     });
   });
@@ -434,13 +422,9 @@ describe('AES Guardian — Phase 2D.2H: End-to-End Synthetic Multi-Role Acceptan
       const capaNotif = qualityNotifs.find((n) => n.event_type === 'capa_created' && n.entity_id === capaId);
       expect(capaNotif).toBeDefined();
 
-      // Navigation resolves to preventionActionDetail
+      // Legacy quality notifications cannot enter operational navigation.
       const navResult = await resolveNotificationNavigation(capaNotif!, SYNTHETIC_QUALITY_STAFF_CONTEXT, db);
-      expect(navResult.status).toBe('success');
-      if (navResult.status === 'success') {
-        expect(navResult.route).toBe('preventionActionDetail');
-        expect(navResult.params).toEqual({ actionId: capaId });
-      }
+      expect(navResult.status).toBe('unauthorized');
     });
 
     test('2. Quality staff transitions CAPA to in_progress; receives capa_status_changed notification', async () => {
@@ -456,11 +440,7 @@ describe('AES Guardian — Phase 2D.2H: End-to-End Synthetic Multi-Role Acceptan
       expect(statusNotif).toBeDefined();
 
       const navResult = await resolveNotificationNavigation(statusNotif!, SYNTHETIC_QUALITY_STAFF_CONTEXT, db);
-      expect(navResult.status).toBe('success');
-      if (navResult.status === 'success') {
-        expect(navResult.route).toBe('preventionActionDetail');
-        expect(navResult.params).toEqual({ actionId: capaId });
-      }
+      expect(navResult.status).toBe('unauthorized');
     });
 
     test('3. Quality staff finalizes CAPA; receives capa_finalized notification', async () => {
@@ -476,11 +456,7 @@ describe('AES Guardian — Phase 2D.2H: End-to-End Synthetic Multi-Role Acceptan
       expect(finalNotif).toBeDefined();
 
       const navResult = await resolveNotificationNavigation(finalNotif!, SYNTHETIC_QUALITY_STAFF_CONTEXT, db);
-      expect(navResult.status).toBe('success');
-      if (navResult.status === 'success') {
-        expect(navResult.route).toBe('preventionActionDetail');
-        expect(navResult.params).toEqual({ actionId: capaId });
-      }
+      expect(navResult.status).toBe('unauthorized');
     });
 
     test('4. Quality staff cannot perform administrative reviews or OH follow-ups', async () => {
@@ -555,7 +531,7 @@ describe('AES Guardian — Phase 2D.2H: End-to-End Synthetic Multi-Role Acceptan
       const appliedVersions = await db.getAppliedVersions();
       const versionNumbers = appliedVersions.map((v) => v.version);
       expect(versionNumbers).toContain(8);
-      expect(versionNumbers.length).toBe(10);
+      expect(versionNumbers.length).toBe(12);
 
       const fkCheck = await db.query('PRAGMA foreign_key_check');
       expect(fkCheck.rows.length).toBe(0);
@@ -570,16 +546,19 @@ describe('AES Guardian — Phase 2D.2H: End-to-End Synthetic Multi-Role Acceptan
   // ────────────────────────────────────────────────────────────
   describe('Transactional Failure Injection & Atomicity', () => {
     test('1. Declaration submission rolls back atomically if notification insertion fails', async () => {
-      const declId = await db.createDraft({
-        declared_by_user_id: exposedId,
-        incident_date: '2026-11-15T13:00:00Z',
-        incident_type: 'percutaneous_exposure',
-        department_code: 'URG',
-      });
+      const declId = await db.createDraft(
+        {
+          declared_by_user_id: exposedId,
+          incident_date: '2026-11-15T13:00:00Z',
+          incident_type: 'percutaneous_exposure',
+          department_code: 'URG',
+        },
+        exposedId,
+      );
 
       const spy = jest.spyOn(db, 'insertNotification').mockRejectedValueOnce(new Error('Simulated SQLite disk error'));
       try {
-        await expect(db.submitDeclaration(declId)).rejects.toThrow('Simulated SQLite disk error');
+        await expect(db.submitDeclaration(declId, exposedId)).rejects.toThrow('Simulated SQLite disk error');
 
         // Declaration must remain in 'draft' status (not transitioned to 'submitted')
         const decl = await db.getDeclarationById(declId, exposedId);
@@ -590,13 +569,16 @@ describe('AES Guardian — Phase 2D.2H: End-to-End Synthetic Multi-Role Acceptan
     });
 
     test('2. Administrative review rolls back atomically if notification insertion fails', async () => {
-      const declId = await db.createDraft({
-        declared_by_user_id: exposedId,
-        incident_date: '2026-11-15T13:10:00Z',
-        incident_type: 'percutaneous_exposure',
-        department_code: 'URG',
-      });
-      await db.submitDeclaration(declId);
+      const declId = await db.createDraft(
+        {
+          declared_by_user_id: exposedId,
+          incident_date: '2026-11-15T13:10:00Z',
+          incident_type: 'percutaneous_exposure',
+          department_code: 'URG',
+        },
+        exposedId,
+      );
+      await db.submitDeclaration(declId, exposedId);
 
       const spy = jest.spyOn(db, 'insertNotification').mockRejectedValueOnce(new Error('Simulated notification failure'));
       try {
@@ -618,13 +600,16 @@ describe('AES Guardian — Phase 2D.2H: End-to-End Synthetic Multi-Role Acceptan
     });
 
     test('3. OH coordination rolls back atomically if notification insertion fails', async () => {
-      const declId = await db.createDraft({
-        declared_by_user_id: exposedId,
-        incident_date: '2026-11-15T13:20:00Z',
-        incident_type: 'percutaneous_exposure',
-        department_code: 'URG',
-      });
-      await db.submitDeclaration(declId);
+      const declId = await db.createDraft(
+        {
+          declared_by_user_id: exposedId,
+          incident_date: '2026-11-15T13:20:00Z',
+          incident_type: 'percutaneous_exposure',
+          department_code: 'URG',
+        },
+        exposedId,
+      );
+      await db.submitDeclaration(declId, exposedId);
 
       const spy = jest.spyOn(db, 'insertNotification').mockRejectedValueOnce(new Error('Simulated OH notif failure'));
       try {

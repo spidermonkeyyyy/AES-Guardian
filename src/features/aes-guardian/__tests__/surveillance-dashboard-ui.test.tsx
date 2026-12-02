@@ -19,6 +19,7 @@ import {
   UNAUTHENTICATED_CONTEXT,
   canViewSurveillanceDashboard,
 } from '../../../core/auth/boundaries';
+import { useDemoRoleStore } from '../../../core';
 
 // Mock react-native-reanimated BEFORE any imports that use it
 jest.mock('react-native-reanimated', () => {
@@ -121,16 +122,22 @@ jest.mock('../../../core/database', () => {
 jest.mock('../../../core/auth/boundaries', () => ({
   ...jest.requireActual('../../../core/auth/boundaries'),
   canViewSurveillanceDashboard: jest.fn(),
-  SYNTHETIC_QUALITY_STAFF_CONTEXT: { userId: 4, role: 'quality_staff', displayName: 'Quality Staff' },
-  SYNTHETIC_ADMIN_REVIEWER_CONTEXT: { userId: 2, role: 'admin_reviewer', displayName: 'Admin Reviewer' },
-  SYNTHETIC_OH_PROFESSIONAL_CONTEXT: { userId: 3, role: 'oh_professional', displayName: 'OH Professional' },
-  SYNTHETIC_DEMO_CONTEXT: { userId: 1, role: 'exposed_professional', displayName: 'Exposed Professional' },
-  SYNTHETIC_TECH_ADMIN_CONTEXT: { userId: 5, role: 'tech_admin', displayName: 'Tech Admin' },
+  SYNTHETIC_QUALITY_STAFF_CONTEXT: { isAuthenticated: true, userId: 4, role: 'quality_staff', displayName: 'Quality Staff' },
+  SYNTHETIC_ADMIN_REVIEWER_CONTEXT: { isAuthenticated: true, userId: 2, role: 'admin_reviewer', displayName: 'Admin Reviewer' },
+  SYNTHETIC_OH_PROFESSIONAL_CONTEXT: { isAuthenticated: true, userId: 3, role: 'oh_professional', displayName: 'OH Professional' },
+  SYNTHETIC_DEMO_CONTEXT: { isAuthenticated: true, userId: 1, role: 'exposed_professional', displayName: 'Exposed Professional' },
+  SYNTHETIC_TECH_ADMIN_CONTEXT: { isAuthenticated: true, userId: 5, role: 'tech_admin', displayName: 'Tech Admin' },
   AuthContext: {},
 }));
 
 let mockLocale = 'fr';
 let mockThemeIsDark = false;
+let mockIsFocused = true;
+
+jest.mock('@react-navigation/native', () => ({
+  ...jest.requireActual('@react-navigation/native'),
+  useIsFocused: () => mockIsFocused,
+}));
 
 jest.mock('../../../theme/ThemeContext', () => {
   const { getThemeColors } = jest.requireActual('../../../theme/tokens/colors');
@@ -177,6 +184,8 @@ describe('SurveillanceDashboardScreen — UI Tests (Phase 2E.1.7.1 Batch 7)', ()
     jest.clearAllMocks();
     mockThemeIsDark = false;
     mockLocale = 'fr';
+    mockIsFocused = true;
+    act(() => useDemoRoleStore.getState().setRole('quality_staff'));
     require('../../../core/auth/boundaries').canViewSurveillanceDashboard.mockImplementation(
       (ctx: any) => ctx?.role === 'quality_staff' || ctx?.role === 'admin_reviewer' || ctx?.role === 'oh_professional',
     );
@@ -319,6 +328,10 @@ describe('SurveillanceDashboardScreen — UI Tests (Phase 2E.1.7.1 Batch 7)', ()
       fireEvent.press(getByTestId('role-pill-admin_reviewer'));
     });
     await waitFor(() => expect(getByTestId('role-pill-admin_reviewer')).toBeTruthy());
+    expect(useDemoRoleStore.getState().activeContext).toMatchObject({
+      role: 'admin_reviewer',
+      userId: 2,
+    });
   });
 
   test('shows blocked indicator for unauthorized roles', async () => {
@@ -333,7 +346,7 @@ describe('SurveillanceDashboardScreen — UI Tests (Phase 2E.1.7.1 Batch 7)', ()
 
   // ─── 3. Authorization States ────────────────────────────────────
   test('shows unauthorized view for exposed_professional', async () => {
-    require('../../../core/auth/boundaries').canViewSurveillanceDashboard.mockReturnValue(false);
+    act(() => useDemoRoleStore.getState().setRole('exposed_professional'));
     const { getByTestId, getByText, queryByText } = render(<SurveillanceDashboardScreen />);
     await waitFor(() => expect(getByTestId('surveillance-unauthorized')).toBeTruthy());
     expect(getByText('surveillance.unauthorized')).toBeTruthy();
@@ -343,7 +356,7 @@ describe('SurveillanceDashboardScreen — UI Tests (Phase 2E.1.7.1 Batch 7)', ()
   });
 
   test('shows unauthorized view for tech_admin', async () => {
-    require('../../../core/auth/boundaries').canViewSurveillanceDashboard.mockReturnValue(false);
+    act(() => useDemoRoleStore.getState().setRole('tech_admin'));
     const { getByTestId } = render(<SurveillanceDashboardScreen />);
     await waitFor(() => expect(getByTestId('surveillance-unauthorized')).toBeTruthy());
   });
@@ -385,6 +398,42 @@ describe('SurveillanceDashboardScreen — UI Tests (Phase 2E.1.7.1 Batch 7)', ()
     await waitFor(() => expect(getByTestId('surveillance-error')).toBeTruthy());
     expect(getByTestId('surveillance-error-card')).toBeTruthy();
     expect(getByTestId('surveillance-retry-button')).toBeTruthy();
+  });
+
+  test('shows a localized safe error instead of raw database failure details', async () => {
+    require('../../../core/database').getDatabase.mockReturnValue({
+      getSurveillanceDashboardMetrics: jest.fn().mockRejectedValue(
+        new Error('SQLITE disk I/O error at C:\\private\\records.db'),
+      ),
+    });
+    const { getByTestId, getByText, queryByText } = render(<SurveillanceDashboardScreen />);
+    await waitFor(() => expect(getByTestId('surveillance-error')).toBeTruthy());
+    expect(getByText('error.loadFailed')).toBeTruthy();
+    expect(queryByText(/SQLITE|private|records\.db/i)).toBeNull();
+  });
+
+  test('discards an in-flight response when the active demo role changes', async () => {
+    let resolveRequest: ((metrics: typeof mockMetrics) => void) | undefined;
+    const pending = new Promise<typeof mockMetrics>(resolve => {
+      resolveRequest = resolve;
+    });
+    const loadMetrics = jest.fn().mockReturnValue(pending);
+    require('../../../core/database').getDatabase.mockReturnValue({
+      getSurveillanceDashboardMetrics: loadMetrics,
+    });
+    const { getByTestId, queryByTestId } = render(<SurveillanceDashboardScreen />);
+    await waitFor(() => expect(loadMetrics).toHaveBeenCalledWith(4, {}));
+
+    act(() => useDemoRoleStore.getState().setRole('tech_admin'));
+    await waitFor(() => expect(getByTestId('surveillance-unauthorized')).toBeTruthy());
+    await act(async () => {
+      resolveRequest?.(mockMetrics);
+      await pending;
+    });
+
+    expect(queryByTestId('surveillance-dashboard')).toBeNull();
+    expect(queryByTestId('surveillance-kpi-total')).toBeNull();
+    expect(loadMetrics).toHaveBeenCalledTimes(1);
   });
 
   test('retries load when retry button pressed', async () => {

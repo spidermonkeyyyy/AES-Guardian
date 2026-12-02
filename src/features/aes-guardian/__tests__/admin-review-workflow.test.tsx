@@ -20,6 +20,7 @@ import {
 } from '../../../core';
 import { ThemeProvider } from '../../../theme/ThemeContext';
 import { setLocale } from '../../../localization';
+import { ThemeTestControls } from '../test-support/ThemeTestControls';
 
 const mockNavigate = jest.fn();
 const mockReplace = jest.fn();
@@ -59,6 +60,31 @@ describe('Phase 2C.3: Administrative Review Workflow Screens', () => {
   });
 
   describe('AdminReviewQueueScreen', () => {
+    it('updates queue surface and heading colors when the theme changes', async () => {
+      const component = render(
+        <ThemeProvider>
+          <ThemeTestControls />
+          <AdminReviewQueueScreen />
+        </ThemeProvider>,
+      );
+
+      await waitFor(() => {
+        expect(component.getByText('Session de révision administrative')).toBeTruthy();
+      });
+
+      fireEvent.press(component.getByTestId('theme-light'));
+      expect(StyleSheet.flatten(component.getByTestId('admin-review-queue-screen').props.style).backgroundColor)
+        .toBe('#f8f5f0');
+      expect(StyleSheet.flatten(component.getByText('Session de révision administrative').props.style).color)
+        .toBe('#3e2723');
+
+      fireEvent.press(component.getByTestId('theme-dark'));
+      expect(StyleSheet.flatten(component.getByTestId('admin-review-queue-screen').props.style).backgroundColor)
+        .toBe('#1c2a1f');
+      expect(StyleSheet.flatten(component.getByText('Session de révision administrative').props.style).color)
+        .toBe('#f0ebe5');
+    });
+
     it('renders reviewer session banner and empty queue initially', async () => {
       const component = render(
         <ThemeProvider>
@@ -79,14 +105,17 @@ describe('Phase 2C.3: Administrative Review Workflow Screens', () => {
 
     it('renders submitted declaration in the review queue and allows navigation to review action', async () => {
       const db = getDatabase();
-      const declId = await db.createDraft({
-        declared_by_user_id: 1,
-        incident_date: '2024-05-15',
-        incident_type: 'percutaneous_exposure',
-        department_code: 'URG-01',
-        circumstances: 'Piqûre lors d un prélèvement',
-      });
-      await db.submitDeclaration(declId);
+      const declId = await db.createDraft(
+        {
+          declared_by_user_id: 1,
+          incident_date: '2024-05-15',
+          incident_type: 'percutaneous_exposure',
+          department_code: 'URG-01',
+          circumstances: 'Piqûre lors d un prélèvement',
+        },
+        1,
+      );
+      await db.submitDeclaration(declId, 1);
 
       const component = render(
         <ThemeProvider>
@@ -112,13 +141,16 @@ describe('Phase 2C.3: Administrative Review Workflow Screens', () => {
     it('pages through eligible declarations beyond the first database page', async () => {
       const db = getDatabase();
       for (let index = 1; index <= 21; index += 1) {
-        const declarationId = await db.createDraft({
-          declared_by_user_id: 1,
-          incident_date: '2026-03-01',
-          incident_type: 'percutaneous_exposure',
-          department_code: `PAGE-${String(index).padStart(2, '0')}`,
-        });
-        await db.submitDeclaration(declarationId);
+        const declarationId = await db.createDraft(
+          {
+            declared_by_user_id: 1,
+            incident_date: '2026-03-01',
+            incident_type: 'percutaneous_exposure',
+            department_code: `PAGE-${String(index).padStart(2, '0')}`,
+          },
+          1,
+        );
+        await db.submitDeclaration(declarationId, 1);
       }
 
       const component = render(
@@ -158,16 +190,44 @@ describe('Phase 2C.3: Administrative Review Workflow Screens', () => {
 
     beforeEach(async () => {
       const db = getDatabase();
-      declId = await db.createDraft({
-        declared_by_user_id: 1,
-        incident_date: '2024-05-15',
-        incident_type: 'percutaneous_exposure',
-        department_code: 'MED-TRAV',
-        circumstances: 'Accident exposant au sang lors du recapuchonnage',
-        exposure_description: 'Piqûre aiguille creuse 21G index gauche',
-      });
-      await db.submitDeclaration(declId);
+      declId = await db.createDraft(
+        {
+          declared_by_user_id: 1,
+          incident_date: '2024-05-15',
+          incident_type: 'percutaneous_exposure',
+          department_code: 'MED-TRAV',
+          circumstances: 'Accident exposant au sang lors du recapuchonnage',
+          exposure_description: 'Piqûre aiguille creuse 21G index gauche',
+        },
+        1,
+      );
+      await db.submitDeclaration(declId, 1);
       mockRouteParams = { declarationId: declId };
+    });
+
+    it('updates review action surface and heading colors when the theme changes', async () => {
+      const component = render(
+        <ThemeProvider>
+          <ThemeTestControls />
+          <AdminReviewActionScreen />
+        </ThemeProvider>,
+      );
+
+      await waitFor(() => {
+        expect(component.getByText('Traitement administratif')).toBeTruthy();
+      });
+
+      fireEvent.press(component.getByTestId('theme-light'));
+      expect(StyleSheet.flatten(component.getByTestId('admin-review-action-screen').props.style).backgroundColor)
+        .toBe('#f8f5f0');
+      expect(StyleSheet.flatten(component.getByText('Traitement administratif').props.style).color)
+        .toBe('#3e2723');
+
+      fireEvent.press(component.getByTestId('theme-dark'));
+      expect(StyleSheet.flatten(component.getByTestId('admin-review-action-screen').props.style).backgroundColor)
+        .toBe('#1c2a1f');
+      expect(StyleSheet.flatten(component.getByText('Traitement administratif').props.style).color)
+        .toBe('#f0ebe5');
     });
 
     it('renders read-only declaration summary and review outcomes', async () => {

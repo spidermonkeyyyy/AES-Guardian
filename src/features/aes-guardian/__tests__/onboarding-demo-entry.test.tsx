@@ -15,8 +15,10 @@
  */
 
 import React from 'react';
-import { Image, Text } from 'react-native';
+import { Image, Text, StyleSheet } from 'react-native';
 import { AppIcon } from '../../../components/AppIcon';
+import { AnimatedAppIcon } from '../../../components/AnimatedAppIcon';
+import { AppButton } from '../../../components/AppButton';
 import { render, fireEvent, waitFor, act } from '@testing-library/react-native';
 import { AccessScreen } from '../screens/AccessScreen';
 import { SplashScreen } from '../screens/SplashScreen';
@@ -60,6 +62,47 @@ const mockReplace = jest.fn();
 const mockGoBack = jest.fn();
 const mockRouteParams: { params?: { replay?: boolean } } = { params: undefined };
 
+declare global {
+  var __onboardingReduceMotion: boolean | undefined;
+  var __onboardingSharedValue: { value: number } | undefined;
+}
+
+jest.mock('react-native-reanimated', () => {
+  const ReactRuntime = require('react');
+  const { View } = require('react-native');
+  return {
+    __esModule: true,
+    default: {
+      View,
+      createAnimatedComponent: (component: React.ComponentType) => component,
+    },
+    Easing: {
+      cubic: 'cubic',
+      quad: 'quad',
+      out: (easing: unknown) => easing,
+    },
+    useAnimatedStyle: (factory: () => object) => factory(),
+    useAnimatedProps: (factory: () => object) => factory(),
+    useReducedMotion: () => Boolean(globalThis.__onboardingReduceMotion),
+    useSharedValue: (value: number) => {
+      const state = ReactRuntime.useRef({ value });
+      globalThis.__onboardingSharedValue = state.current;
+      return state.current;
+    },
+    withDelay: jest.fn((_delay: number, value: unknown) => value),
+    withSequence: jest.fn((...values: unknown[]) => values[values.length - 1]),
+    withSpring: jest.fn((value: number) => value),
+    withTiming: jest.fn((value: unknown) => value),
+  };
+});
+
+jest.mock('react-native-svg', () => {
+  const { View } = require('react-native');
+  return { Path: View, Svg: View };
+});
+
+const mockArrowWithTiming = jest.requireMock('react-native-reanimated').withTiming as jest.Mock;
+
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
@@ -81,6 +124,7 @@ jest.mock('@react-navigation/native', () => {
 describe('Phase 2E.1.2: Batch 2 Onboarding & Synthetic Demo Entry Experience', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
+    globalThis.__onboardingReduceMotion = false;
     setLocale('fr');
     await resetFirstLaunchState();
     useDemoRoleStore.getState().setRole('exposed_professional');
@@ -91,6 +135,7 @@ describe('Phase 2E.1.2: Batch 2 Onboarding & Synthetic Demo Entry Experience', (
   afterEach(async () => {
     await resetFirstLaunchState();
     setLocale('fr');
+    globalThis.__onboardingReduceMotion = false;
   });
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -153,6 +198,11 @@ describe('Phase 2E.1.2: Batch 2 Onboarding & Synthetic Demo Entry Experience', (
       expect(getByTestId('welcome-language-fr').props.accessibilityLabel).toBe('Français');
       expect(getByTestId('welcome-language-ar').props.accessibilityLabel).toBe('العربية');
       expect(getByTestId('welcome-language-en').props.accessibilityLabel).toBe('English');
+      for (const locale of ['fr', 'ar', 'en']) {
+        expect(require('react-native').StyleSheet.flatten(
+          getByTestId(`welcome-language-${locale}`).props.style,
+        )).toMatchObject({ minWidth: 48, minHeight: 48 });
+      }
       expect(getByText(t('splash.tagline', 'fr'))).toBeTruthy();
       expect(getByRole('button').props.accessibilityLabel).toBe('Commencer');
       expect(getAllByRole('button')).toHaveLength(1);
@@ -224,6 +274,25 @@ describe('Phase 2E.1.2: Batch 2 Onboarding & Synthetic Demo Entry Experience', (
       expect(mockReplace).not.toHaveBeenCalled();
     });
 
+    it('shows a localized retry without exposing database error details', () => {
+      const onRetry = jest.fn();
+      const { getByTestId, getByText, queryByText } = render(
+        <SplashScreen databaseError="SQLITE_INTERNAL_PATH" onRetry={onRetry} />,
+      );
+
+      expect(getByText('Erreur de base de données')).toBeTruthy();
+      expect(queryByText('SQLITE_INTERNAL_PATH')).toBeNull();
+      expect(getByText('Réessayer')).toBeTruthy();
+      fireEvent.press(getByTestId('welcome-db-retry'));
+      expect(onRetry).toHaveBeenCalledTimes(1);
+
+      act(() => setLocale('en'));
+      expect(getByText('Retry')).toBeTruthy();
+      act(() => setLocale('ar'));
+      expect(getByText('إعادة المحاولة')).toBeTruthy();
+      act(() => setLocale('fr'));
+    });
+
     it('opens the separate access screen on first launch', async () => {
       _setInMemoryFirstLaunchState(false);
       const { getByRole } = render(<SplashScreen />);
@@ -275,7 +344,7 @@ describe('Phase 2E.1.2: Batch 2 Onboarding & Synthetic Demo Entry Experience', (
         expect(mockNavigate).toHaveBeenCalledWith('aesDisclaimer');
       });
 
-      it('routes returning demonstration access to the existing role picker', async () => {
+      it('routes returning demonstration access through explicit role selection', async () => {
         _setInMemoryFirstLaunchState(true);
         const { getByTestId } = render(<AccessScreen />);
         await act(async () => {
@@ -397,6 +466,7 @@ describe('Phase 2E.1.2: Batch 2 Onboarding & Synthetic Demo Entry Experience', (
       expect(rtl.getByTestId('disclaimer-checkbox').props.accessibilityRole).toBe('checkbox');
       expect(rtl.getByTestId('disclaimer-checkbox').props.accessibilityState.checked).toBe(true);
       expect(rtl.getByTestId('disclaimer-accept-button').props.accessibilityState.disabled).toBe(false);
+      expect(rtl.UNSAFE_getByType(AnimatedAppIcon).props.trigger).toBe(1);
       setLocale('fr');
     });
 
@@ -413,7 +483,7 @@ describe('Phase 2E.1.2: Batch 2 Onboarding & Synthetic Demo Entry Experience', (
       expect(getByTestId('disclaimer-accept-button')).toBeTruthy();
     });
 
-    it('keeps accept button disabled until checkbox is checked', () => {
+    it('keeps accept button disabled until checkbox is checked, then enters demo role selection', async () => {
       const { getByTestId } = render(<PrototypeDisclaimerScreen />);
 
       const acceptButton = getByTestId('disclaimer-accept-button');
@@ -426,8 +496,10 @@ describe('Phase 2E.1.2: Batch 2 Onboarding & Synthetic Demo Entry Experience', (
       fireEvent.press(getByTestId('disclaimer-checkbox'));
 
       // Press enabled accept button
-      fireEvent.press(acceptButton);
-      expect(mockNavigate).toHaveBeenCalledWith('aesDemoPicker');
+      await act(async () => {
+        fireEvent.press(acceptButton);
+      });
+      expect(mockReplace).toHaveBeenCalledWith('aesDemoPicker');
     });
 
     it('disables accept button again if checkbox is toggled off', () => {
@@ -442,6 +514,41 @@ describe('Phase 2E.1.2: Batch 2 Onboarding & Synthetic Demo Entry Experience', (
 
       fireEvent.press(acceptButton);
       expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    it('animates each acknowledgement rising edge without changing the checkbox contract', () => {
+      const screen = render(<PrototypeDisclaimerScreen />);
+      const {
+        getByTestId,
+        UNSAFE_getByType,
+        UNSAFE_queryAllByType,
+      } = screen;
+
+      fireEvent.press(getByTestId('disclaimer-checkbox'));
+      expect(getByTestId('disclaimer-checkbox').props.accessibilityState.checked).toBe(true);
+      expect(UNSAFE_getByType(AnimatedAppIcon).props.trigger).toBe(1);
+      screen.rerender(<PrototypeDisclaimerScreen />);
+      expect(UNSAFE_getByType(AnimatedAppIcon).props.trigger).toBe(1);
+
+      fireEvent.press(getByTestId('disclaimer-checkbox'));
+      expect(getByTestId('disclaimer-checkbox').props.accessibilityState.checked).toBe(false);
+      expect(UNSAFE_queryAllByType(AnimatedAppIcon)).toHaveLength(0);
+
+      fireEvent.press(getByTestId('disclaimer-checkbox'));
+      expect(UNSAFE_getByType(AnimatedAppIcon).props.trigger).toBe(2);
+    });
+
+    it('keeps the acknowledgement checkmark visible with reduced motion enabled', () => {
+      globalThis.__onboardingReduceMotion = true;
+      const screen = render(<PrototypeDisclaimerScreen />);
+
+      fireEvent.press(screen.getByTestId('disclaimer-checkbox'));
+      expect(
+        screen.UNSAFE_getAllByType(AppIcon).some((icon) => icon.props.name === 'check')
+      ).toBe(true);
+      expect(screen.getByTestId('disclaimer-checkbox').props.accessibilityState.checked).toBe(true);
+
+      globalThis.__onboardingReduceMotion = false;
     });
   });
 
@@ -652,6 +759,89 @@ describe('Phase 2E.1.2: Batch 2 Onboarding & Synthetic Demo Entry Experience', (
       expect(onPress).not.toHaveBeenCalled();
     });
 
+    it('uses the same short press feedback across shared interactive controls', () => {
+      const onPress = jest.fn();
+      const screen = render(
+        <>
+          <AppButton title="App action" onPress={onPress} testID="press-app-button" />
+          <AesButton title="AES action" onPress={onPress} testID="press-aes-button" />
+          <AesOptionCard
+            title="Selectable card"
+            selected={false}
+            onPress={onPress}
+            testID="press-option-card"
+          />
+          <AesCard onPress={onPress} testID="press-action-card">
+            <Text>Card action</Text>
+          </AesCard>
+          <AesRoundArrowButton onPress={onPress} testID="press-arrow-button" />
+        </>,
+      );
+
+      const controlIds = [
+        'press-app-button',
+        'press-aes-button',
+        'press-option-card',
+        'press-action-card',
+        'press-arrow-button',
+      ];
+
+      for (const controlId of controlIds) {
+        mockArrowWithTiming.mockClear();
+        const control = screen.getByTestId(controlId);
+        fireEvent(control, 'pressIn');
+        expect(mockArrowWithTiming).toHaveBeenLastCalledWith(
+          0.985,
+          { duration: 80 },
+        );
+        fireEvent(control, 'pressOut');
+        expect(mockArrowWithTiming).toHaveBeenLastCalledWith(
+          1,
+          { duration: 120 },
+        );
+        fireEvent.press(control);
+      }
+
+      expect(onPress).toHaveBeenCalledTimes(controlIds.length);
+    });
+
+    it('keeps disabled controls still and applies immediate feedback with reduced motion', () => {
+      const disabledAction = jest.fn();
+      const disabled = render(
+        <AesButton
+          title="Unavailable"
+          onPress={disabledAction}
+          disabled
+          testID="disabled-press-button"
+        />,
+      );
+      mockArrowWithTiming.mockClear();
+      const disabledButton = disabled.getByTestId('disabled-press-button');
+      fireEvent.press(disabledButton);
+      expect(mockArrowWithTiming).not.toHaveBeenCalled();
+      expect(disabledAction).not.toHaveBeenCalled();
+
+      globalThis.__onboardingReduceMotion = true;
+      const reducedAction = jest.fn();
+      const reduced = render(
+        <AesButton
+          title="Reduced motion"
+          onPress={reducedAction}
+          testID="reduced-press-button"
+        />,
+      );
+      mockArrowWithTiming.mockClear();
+      const reducedButton = reduced.getByTestId('reduced-press-button');
+      fireEvent(reducedButton, 'pressIn');
+      expect(globalThis.__onboardingSharedValue?.value).toBe(0.99);
+      fireEvent(reducedButton, 'pressOut');
+      expect(globalThis.__onboardingSharedValue?.value).toBe(1);
+      expect(mockArrowWithTiming).not.toHaveBeenCalled();
+      fireEvent.press(reducedButton);
+      expect(reducedAction).toHaveBeenCalledTimes(1);
+      globalThis.__onboardingReduceMotion = false;
+    });
+
     it('AesButton preserves icon placement and logical spacing in LTR and RTL', () => {
       const { StyleSheet } = require('react-native');
       const onPress = jest.fn();
@@ -754,12 +944,105 @@ describe('Phase 2E.1.2: Batch 2 Onboarding & Synthetic Demo Entry Experience', (
         <AesRoundArrowButton onPress={onPress} variant="black" />
       );
 
+      expect(getByRole('button').props.accessibilityLabel).toBe('Continuer');
       fireEvent.press(getByRole('button'));
       expect(onPress).toHaveBeenCalledTimes(1);
 
       rerender(<AesRoundArrowButton onPress={onPress} disabled={true} />);
       fireEvent.press(getByRole('button'));
       expect(onPress).toHaveBeenCalledTimes(1); // not called again
+    });
+
+    it('triggers one nudge per press while preserving action, label, and hit target', () => {
+      const onPress = jest.fn();
+      const screen = render(
+        <AesRoundArrowButton
+          onPress={onPress}
+          testID="round-arrow"
+          accessibilityLabel="Continue workflow"
+        />
+      );
+      const button = screen.getByTestId('round-arrow');
+      const animatedIcon = screen.UNSAFE_getByType(AnimatedAppIcon);
+
+      expect(button.props.accessibilityLabel).toBe('Continue workflow');
+      expect(button.props.accessibilityRole).toBe('button');
+      expect(StyleSheet.flatten(button.props.style)).toMatchObject({
+        width: 48,
+        height: 48,
+      });
+      expect(animatedIcon.props).toMatchObject({
+        name: 'forward',
+        animationName: 'arrow-nudge',
+        trigger: 0,
+      });
+
+      fireEvent.press(button);
+      expect(onPress).toHaveBeenCalledTimes(1);
+      expect(screen.UNSAFE_getByType(AnimatedAppIcon).props.trigger).toBe(1);
+      fireEvent.press(button);
+      expect(onPress).toHaveBeenCalledTimes(2);
+      expect(screen.UNSAFE_getByType(AnimatedAppIcon).props.trigger).toBe(2);
+    });
+
+    it('does not trigger or call the action when disabled', () => {
+      const onPress = jest.fn();
+      const screen = render(<AesRoundArrowButton onPress={onPress} disabled testID="disabled-arrow" />);
+
+      fireEvent.press(screen.getByTestId('disabled-arrow'));
+      expect(onPress).not.toHaveBeenCalled();
+      expect(screen.UNSAFE_getByType(AnimatedAppIcon).props.trigger).toBe(0);
+      expect(screen.getByTestId('disabled-arrow').props.accessibilityState.disabled).toBe(true);
+    });
+
+    it.each([
+      ['fr', 'forward', 4],
+      ['fr', 'back', -4],
+      ['ar', 'forward', -4],
+      ['ar', 'back', 4],
+    ] as const)(
+      'nudges %s %s in the logical direction',
+      (locale, direction, expectedOffset) => {
+        setLocale(locale);
+        const screen = render(
+          <AesRoundArrowButton onPress={jest.fn()} direction={direction} />
+        );
+
+        fireEvent.press(screen.getByRole('button'));
+
+        expect(mockArrowWithTiming).toHaveBeenCalledWith(
+          expectedOffset,
+          expect.objectContaining({ duration: 100 })
+        );
+        setLocale('fr');
+      }
+    );
+
+    it('retains the static directional icon and action with reduced motion enabled', () => {
+      globalThis.__onboardingReduceMotion = true;
+      const onPress = jest.fn();
+      const screen = render(
+        <AesRoundArrowButton onPress={onPress} direction="back" testID="reduced-arrow" />
+      );
+
+      expect(screen.UNSAFE_getByType(AppIcon).props.name).toBe('back');
+      fireEvent.press(screen.getByTestId('reduced-arrow'));
+      expect(onPress).toHaveBeenCalledTimes(1);
+      globalThis.__onboardingReduceMotion = false;
+    });
+
+    it('localizes the default arrow-button accessibility label in English and Arabic', () => {
+      const { getByRole, rerender } = render(
+        <AesRoundArrowButton onPress={jest.fn()} />
+      );
+
+      act(() => setLocale('en'));
+      rerender(<AesRoundArrowButton onPress={jest.fn()} />);
+      expect(getByRole('button').props.accessibilityLabel).toBe('Continue');
+
+      act(() => setLocale('ar'));
+      rerender(<AesRoundArrowButton onPress={jest.fn()} />);
+      expect(getByRole('button').props.accessibilityLabel).toBe('متابعة');
     });
 
     it('AesOptionCard toggles radio selection styling', () => {
@@ -781,6 +1064,68 @@ describe('Phase 2E.1.2: Batch 2 Onboarding & Synthetic Demo Entry Experience', (
 
       fireEvent.press(getByRole('radio'));
       expect(onPress).toHaveBeenCalledTimes(1);
+    });
+
+    it('animates checkbox selection on rising edges and preserves selected accessibility state', () => {
+      const onPress = jest.fn();
+      const renderCard = (selected: boolean) => (
+        <AesOptionCard
+          title="Attestation"
+          selected={selected}
+          onPress={onPress}
+          variant="checkbox"
+          testID="attestation-card"
+          accessibilityLabel="Attestation option"
+        />
+      );
+      const screen = render(renderCard(false));
+
+      expect(screen.getByRole('checkbox').props.accessibilityState.selected).toBe(false);
+      expect(screen.UNSAFE_getByType(AnimatedAppIcon).props.trigger).toBe(0);
+
+      fireEvent.press(screen.getByTestId('attestation-card'));
+      expect(onPress).toHaveBeenCalledTimes(1);
+      screen.rerender(renderCard(true));
+      expect(screen.getByRole('checkbox').props.accessibilityState.selected).toBe(true);
+      expect(screen.UNSAFE_getByType(AnimatedAppIcon).props.trigger).toBe(1);
+      screen.rerender(renderCard(true));
+      expect(screen.UNSAFE_getByType(AnimatedAppIcon).props.trigger).toBe(1);
+
+      screen.rerender(renderCard(false));
+      expect(screen.UNSAFE_getByType(AnimatedAppIcon).props.trigger).toBe(1);
+      screen.rerender(renderCard(true));
+      expect(screen.UNSAFE_getByType(AnimatedAppIcon).props.trigger).toBe(2);
+    });
+
+    it('does not animate an option that is already selected on mount', () => {
+      const screen = render(
+        <AesOptionCard
+          title="Already selected"
+          selected={true}
+          onPress={jest.fn()}
+          variant="checkbox"
+        />
+      );
+
+      expect(screen.UNSAFE_getByType(AnimatedAppIcon).props.trigger).toBe(0);
+      expect(screen.UNSAFE_getByType(AnimatedAppIcon).props.active).toBe(true);
+    });
+
+    it('keeps the selected checkbox mark visible with reduced motion enabled', () => {
+      globalThis.__onboardingReduceMotion = true;
+      const screen = render(
+        <AesOptionCard
+          title="Reduced motion option"
+          selected={true}
+          onPress={jest.fn()}
+          variant="checkbox"
+        />
+      );
+
+      expect(
+        screen.UNSAFE_getAllByType(AppIcon).some((icon) => icon.props.name === 'check')
+      ).toBe(true);
+      globalThis.__onboardingReduceMotion = false;
     });
 
     it('AesCard renders content with elevated shadow and optional press', () => {

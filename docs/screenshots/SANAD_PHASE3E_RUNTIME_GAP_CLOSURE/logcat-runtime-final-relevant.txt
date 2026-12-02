@@ -1,0 +1,1354 @@
+11-25 11:48:54.846 I/keystore2(  268): system/security/keystore2/src/keystore2_main.rs:67 - Setting up sqlite logging for keystore2
+11-25 11:56:33.811 W/Looper  ( 3241): Slow delivery took 258883ms android.bg app=com.google.android.gms.unstable main=false group=FOREGROUND h=android.database.sqlite.SQLiteConnectionPool$IdleConnectionHandler c=null m=0
+11-25 12:36:28.264 W/Looper  ( 4010): Slow delivery took 2182725ms android.bg app=android.process.acore main=false group=FOREGROUND h=android.database.sqlite.SQLiteConnectionPool$IdleConnectionHandler c=null m=1
+11-25 13:56:05.839 W/Looper  ( 1754): Slow delivery took 181073ms android.bg app=com.google.android.gms main=false group=FOREGROUND h=android.database.sqlite.SQLiteConnectionPool$IdleConnectionHandler c=null m=3
+11-25 17:38:06.244 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:38:10.288 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:38:14.352 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:38:18.385 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:38:22.451 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:38:26.514 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:38:30.566 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:38:34.635 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:38:38.701 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:38:42.762 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:38:46.823 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:38:50.880 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:38:54.933 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:38:58.988 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:39:03.044 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:39:07.076 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:39:11.152 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:39:15.196 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:39:19.245 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:39:23.301 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:39:27.383 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:39:31.434 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:39:35.492 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:39:39.544 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:39:43.588 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:39:47.621 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:39:51.673 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:39:55.716 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:39:59.776 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:40:03.813 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:40:07.884 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:40:11.954 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:40:16.019 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:40:20.063 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:40:24.116 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:40:28.172 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:40:32.227 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:40:36.274 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:40:40.315 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:40:44.369 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:40:48.405 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:40:52.463 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:40:56.536 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:41:00.593 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:41:04.632 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:41:08.700 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:41:12.760 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:41:16.794 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:41:20.842 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:41:24.898 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:41:28.959 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:41:33.007 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:41:37.070 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:41:41.117 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:41:45.176 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:41:49.227 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:41:53.279 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:41:57.330 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:42:01.391 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:42:05.485 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:42:09.542 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:42:13.588 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:42:17.643 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:42:21.704 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:42:25.758 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:42:29.814 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:42:33.870 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:42:37.935 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:42:41.993 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:42:46.045 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:42:50.116 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:42:54.173 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:42:58.239 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:43:02.299 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:43:06.360 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:43:10.412 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:43:14.461 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:43:18.522 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:43:22.581 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:43:26.639 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:43:30.700 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:43:34.768 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:43:38.835 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:43:42.903 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:43:46.970 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:43:51.033 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:43:55.089 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:43:59.144 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:44:03.203 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:44:07.256 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:44:11.306 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:44:15.351 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:44:19.404 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:44:23.462 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:44:27.521 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:44:31.573 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:44:35.635 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:44:39.677 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:44:43.730 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:44:47.845 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:44:51.892 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:44:55.946 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:44:59.991 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:45:04.030 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:45:08.052 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:45:12.102 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:45:16.140 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:45:20.174 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:45:24.215 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:45:28.247 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:45:32.282 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:45:36.336 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:45:40.391 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:45:44.440 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:45:48.478 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:45:52.548 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:45:56.591 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:46:00.628 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:46:04.691 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:46:08.737 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:46:12.794 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:46:16.837 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:46:20.885 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:46:24.927 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:46:28.963 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:46:32.997 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:46:37.027 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:46:41.078 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:46:45.105 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:46:49.138 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:46:53.192 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:46:57.220 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:47:01.270 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:47:05.313 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:47:09.361 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:47:13.388 I/ReactNativeJNI( 6327): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:47:18.974 W/SQLiteLog( 1754): (28) double-quoted string literal: "com.sanad"
+11-25 17:47:53.050 I/AconfigPackage( 7593): android.database.sqlite is mapped to system
+11-25 17:47:57.544 D/jni_lib_merge( 7606): Preparing to register libreactnativejni_so.  onload_func: 0x7b5c7f915750
+11-25 17:47:58.422 W/unknown:ReactNative( 7606): Packager connection already open, nooping.
+11-25 17:48:00.260 W/unknown:ReactNative( 7606): The packager does not seem to be running as we got an IOException requesting its status: Failed to connect to /10.0.2.2:8081
+11-25 17:48:00.372 D/nativeloader( 7606): Load /data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk!/lib/x86_64/libop-sqlite.so using class loader ns clns-9 (caller=/data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk!classes6.dex): ok
+11-25 17:48:00.526 W/unknown:ReactNative( 7606): Packager connection already open, nooping.
+11-25 17:48:02.015 I/ReactNativeJS( 7606): Running "sanad-rn"
+11-25 17:48:04.304 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:48:08.360 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:48:11.059 I/AconfigPackage( 7663): android.database.sqlite is mapped to system
+11-25 17:48:12.400 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:48:16.451 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:48:20.486 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:48:24.543 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:48:28.565 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:48:32.627 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:48:36.684 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:48:36.708 I/AconfigPackage( 7701): android.database.sqlite is mapped to system
+11-25 17:48:40.704 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:48:44.764 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:48:45.731 I/AconfigPackage( 7724): android.database.sqlite is mapped to system
+11-25 17:48:48.803 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:48:52.868 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:48:56.899 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:00.946 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:04.972 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:05.680 I/AconfigPackage( 7757): android.database.sqlite is mapped to system
+11-25 17:49:09.020 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:13.066 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:17.057 I/AconfigPackage( 7782): android.database.sqlite is mapped to system
+11-25 17:49:17.093 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:21.127 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:25.165 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:29.209 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:33.244 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:37.298 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:41.340 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:45.384 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:49.791 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:50.325 I/AconfigPackage( 7815): android.database.sqlite is mapped to system
+11-25 17:49:53.838 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:57.885 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:01.572 I/AconfigPackage( 7845): android.database.sqlite is mapped to system
+11-25 17:50:02.066 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:06.099 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:10.144 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:13.657 I/AconfigPackage( 7884): android.database.sqlite is mapped to system
+11-25 17:50:14.201 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:18.233 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:22.297 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:24.744 I/AconfigPackage( 7914): android.database.sqlite is mapped to system
+11-25 17:50:26.374 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:30.404 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:34.453 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:35.905 I/AconfigPackage( 7948): android.database.sqlite is mapped to system
+11-25 17:50:38.488 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:42.523 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:45.623 I/AconfigPackage( 7978): android.database.sqlite is mapped to system
+11-25 17:50:46.744 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:50.779 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:54.818 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:55.956 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 17:50:55.958 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 17:50:55.958 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 17:50:55.959 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 17:50:55.959 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 17:50:55.959 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 17:50:57.487 I/AconfigPackage( 8010): android.database.sqlite is mapped to system
+11-25 17:50:58.869 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:02.893 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:06.962 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:10.990 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:15.023 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:19.053 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:23.094 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:27.138 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:31.183 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:35.222 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:39.251 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:39.886 I/AconfigPackage( 8041): android.database.sqlite is mapped to system
+11-25 17:51:43.296 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:47.336 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:50.003 I/AconfigPackage( 8067): android.database.sqlite is mapped to system
+11-25 17:51:51.387 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:55.440 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:59.482 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:03.528 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:04.579 I/AconfigPackage( 8136): android.database.sqlite is mapped to system
+11-25 17:52:07.587 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:11.647 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:15.692 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:19.722 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:23.782 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:26.255 I/AconfigPackage( 8225): android.database.sqlite is mapped to system
+11-25 17:52:27.828 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:31.860 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:35.886 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:39.927 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:43.951 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:47.985 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:52.027 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:55.183 I/AconfigPackage( 8262): android.database.sqlite is mapped to system
+11-25 17:52:56.221 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:00.260 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:04.297 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:08.327 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:12.376 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:16.403 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:17.886 I/AconfigPackage( 8293): android.database.sqlite is mapped to system
+11-25 17:53:20.446 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:24.482 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:28.510 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:32.577 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:36.629 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:40.669 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:43.261 I/AconfigPackage( 8320): android.database.sqlite is mapped to system
+11-25 17:53:44.713 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:48.737 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:52.778 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:56.812 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:00.893 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:02.379 I/AconfigPackage( 8375): android.database.sqlite is mapped to system
+11-25 17:54:05.452 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:09.515 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:13.559 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:16.999 I/AconfigPackage( 8407): android.database.sqlite is mapped to system
+11-25 17:54:17.593 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:21.643 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:25.708 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:29.752 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:33.803 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:37.832 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:38.103 I/AconfigPackage( 8440): android.database.sqlite is mapped to system
+11-25 17:54:41.871 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:45.924 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:49.946 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:53.982 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:58.019 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:58.352 I/AconfigPackage( 8469): android.database.sqlite is mapped to system
+11-25 17:55:02.049 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:06.087 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:07.966 I/AconfigPackage( 8496): android.database.sqlite is mapped to system
+11-25 17:55:10.166 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:14.227 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:18.274 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:22.302 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:26.360 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:30.404 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:31.823 I/AconfigPackage( 8523): android.database.sqlite is mapped to system
+11-25 17:55:34.422 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:38.451 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:42.488 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:46.539 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:48.381 I/AconfigPackage( 8553): android.database.sqlite is mapped to system
+11-25 17:55:50.598 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:54.643 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:58.706 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:00.730 I/AconfigPackage( 8577): android.database.sqlite is mapped to system
+11-25 17:56:02.760 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:06.786 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:10.828 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:11.939 W/unknown:ReactNative( 7606): Unsupported type for radius property: Null
+11-25 17:56:14.566 I/AconfigPackage( 8613): android.database.sqlite is mapped to system
+11-25 17:56:14.897 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:18.946 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:23.003 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:24.392 I/AconfigPackage( 8637): android.database.sqlite is mapped to system
+11-25 17:56:27.029 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:31.083 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:33.731 I/AconfigPackage( 8661): android.database.sqlite is mapped to system
+11-25 17:56:35.121 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:39.167 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:43.220 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:44.482 I/AconfigPackage( 8683): android.database.sqlite is mapped to system
+11-25 17:56:47.257 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:51.303 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:55.344 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:59.379 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:03.410 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:05.211 I/AconfigPackage( 8712): android.database.sqlite is mapped to system
+11-25 17:57:07.461 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:11.494 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:15.559 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:19.586 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:22.946 I/AconfigPackage( 8741): android.database.sqlite is mapped to system
+11-25 17:57:23.611 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:27.651 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:31.697 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:35.741 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:36.864 I/AconfigPackage( 8774): android.database.sqlite is mapped to system
+11-25 17:57:39.782 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:43.832 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:47.890 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:51.912 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:55.445 I/AconfigPackage( 8806): android.database.sqlite is mapped to system
+11-25 17:57:55.950 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:59.984 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:04.018 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:06.268 I/AconfigPackage( 8834): android.database.sqlite is mapped to system
+11-25 17:58:08.054 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:12.084 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:16.126 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:20.149 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:24.182 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:24.663 I/AconfigPackage( 8871): android.database.sqlite is mapped to system
+11-25 17:58:28.214 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:32.257 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:36.287 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:38.077 I/AconfigPackage( 8898): android.database.sqlite is mapped to system
+11-25 17:58:40.356 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:44.403 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:48.441 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:52.479 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:56.526 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:58.764 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 17:58:58.771 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 17:58:58.773 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 17:58:58.791 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 17:58:58.791 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 17:58:58.791 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 17:59:00.349 I/AconfigPackage( 8932): android.database.sqlite is mapped to system
+11-25 17:59:00.582 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:04.631 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:08.669 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:12.707 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:16.735 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:20.771 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:21.123 I/AconfigPackage( 8962): android.database.sqlite is mapped to system
+11-25 17:59:24.798 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:28.819 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:32.858 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:35.815 I/AconfigPackage( 8994): android.database.sqlite is mapped to system
+11-25 17:59:36.886 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:40.927 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:44.962 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:48.995 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:49.308 I/AconfigPackage( 9024): android.database.sqlite is mapped to system
+11-25 17:59:53.048 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:57.084 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:01.165 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:02.712 I/AconfigPackage( 9059): android.database.sqlite is mapped to system
+11-25 18:00:05.215 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:09.258 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:13.292 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:15.339 I/AconfigPackage( 9090): android.database.sqlite is mapped to system
+11-25 18:00:17.316 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:21.354 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:25.387 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:29.444 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:33.481 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:37.520 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:38.493 I/AconfigPackage( 9126): android.database.sqlite is mapped to system
+11-25 18:00:41.563 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:45.592 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:49.633 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:52.281 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:00:52.282 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:00:52.282 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:00:52.296 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:00:52.297 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:00:52.297 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:00:53.681 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:54.787 I/AconfigPackage( 9157): android.database.sqlite is mapped to system
+11-25 18:00:57.719 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:01.785 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:05.809 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:09.020 I/AconfigPackage( 9187): android.database.sqlite is mapped to system
+11-25 18:01:09.878 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:13.902 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:17.930 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:21.844 I/AconfigPackage( 9213): android.database.sqlite is mapped to system
+11-25 18:01:21.970 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:26.008 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:30.054 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:34.105 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:35.844 I/AconfigPackage( 9244): android.database.sqlite is mapped to system
+11-25 18:01:38.163 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:42.214 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:46.261 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:50.285 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:54.327 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:58.361 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:02.441 I/AconfigPackage( 9281): android.database.sqlite is mapped to system
+11-25 18:02:02.551 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:06.589 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:10.619 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:14.226 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:02:14.227 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:02:14.228 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:02:14.240 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:02:14.241 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:02:14.242 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:02:14.265 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:02:14.266 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:02:14.266 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:02:14.667 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:16.668 I/AconfigPackage( 9314): android.database.sqlite is mapped to system
+11-25 18:02:18.707 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:22.739 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:26.777 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:30.827 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:34.743 I/AconfigPackage( 9353): android.database.sqlite is mapped to system
+11-25 18:02:34.868 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:38.912 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:42.959 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:46.991 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:51.046 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:53.880 E/unknown:ReactNative( 7606): Tried to remove non-existent frame callback
+11-25 18:02:53.926 W/unknown:ReactNative( 7606): StatusBarModule: Ignored status bar change, current activity is null.
+11-25 18:02:53.930 W/unknown:ReactNative( 7606): StatusBarModule: Ignored status bar change, current activity is null.
+11-25 18:02:54.015 I/ReactNativeJS( 7606): Running "sanad-rn"
+11-25 18:02:55.212 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:57.659 E/unknown:ReactNative( 7606): Tried to remove non-existent frame callback
+11-25 18:02:57.683 W/unknown:ReactNative( 7606): StatusBarModule: Ignored status bar change, current activity is null.
+11-25 18:02:57.683 W/unknown:ReactNative( 7606): StatusBarModule: Ignored status bar change, current activity is null.
+11-25 18:02:57.778 I/ReactNativeJS( 7606): Running "sanad-rn"
+11-25 18:02:59.247 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:03.294 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:07.345 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:11.384 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:15.428 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:19.473 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:22.491 I/AconfigPackage( 9437): android.database.sqlite is mapped to system
+11-25 18:03:23.521 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:27.559 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:31.611 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:35.655 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:39.383 I/AconfigPackage( 9484): android.database.sqlite is mapped to system
+11-25 18:03:39.728 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:43.794 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:47.836 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:51.872 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:55.906 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:56.312 I/AconfigPackage( 9511): android.database.sqlite is mapped to system
+11-25 18:03:59.935 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:03.968 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:07.994 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:08.977 I/AconfigPackage( 9540): android.database.sqlite is mapped to system
+11-25 18:04:12.049 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:16.093 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:20.116 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:24.085 I/AconfigPackage( 9567): android.database.sqlite is mapped to system
+11-25 18:04:24.150 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:28.108 I/AconfigPackage( 9589): android.database.sqlite is mapped to system
+11-25 18:04:28.171 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:32.223 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:36.268 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:40.305 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:42.726 E/unknown:ReactNative( 7606): Tried to remove non-existent frame callback
+11-25 18:04:42.860 I/ReactNativeJS( 7606): Running "sanad-rn"
+11-25 18:04:44.345 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:46.470 E/unknown:ReactNative( 7606): Tried to remove non-existent frame callback
+11-25 18:04:46.473 W/unknown:ReactNative( 7606): StatusBarModule: Ignored status bar change, current activity is null.
+11-25 18:04:46.474 W/unknown:ReactNative( 7606): StatusBarModule: Ignored status bar change, current activity is null.
+11-25 18:04:46.598 I/ReactNativeJS( 7606): Running "sanad-rn"
+11-25 18:04:48.380 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:52.427 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:56.474 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:00.495 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:04.527 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:08.574 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:12.606 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:16.632 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:16.904 E/unknown:ReactNative( 7606): Tried to remove non-existent frame callback
+11-25 18:05:16.926 W/unknown:ReactNative( 7606): StatusBarModule: Ignored status bar change, current activity is null.
+11-25 18:05:16.926 W/unknown:ReactNative( 7606): StatusBarModule: Ignored status bar change, current activity is null.
+11-25 18:05:17.011 I/ReactNativeJS( 7606): Running "sanad-rn"
+11-25 18:05:20.708 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:23.163 I/AconfigPackage( 9706): android.database.sqlite is mapped to system
+11-25 18:05:24.763 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:28.795 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:32.830 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:36.857 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:40.888 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:44.483 E/unknown:ReactNative( 7606): Tried to remove non-existent frame callback
+11-25 18:05:44.518 W/unknown:ReactNative( 7606): StatusBarModule: Ignored status bar change, current activity is null.
+11-25 18:05:44.521 W/unknown:ReactNative( 7606): StatusBarModule: Ignored status bar change, current activity is null.
+11-25 18:05:44.612 I/ReactNativeJS( 7606): Running "sanad-rn"
+11-25 18:05:44.912 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:46.700 I/AconfigPackage( 9755): android.database.sqlite is mapped to system
+11-25 18:05:48.947 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:52.979 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:57.001 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:01.062 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:05.102 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:07.009 I/AconfigPackage( 9773): android.database.sqlite is mapped to system
+11-25 18:06:09.121 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:13.177 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:17.204 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:21.246 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:25.344 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:26.840 I/AconfigPackage( 9822): android.database.sqlite is mapped to system
+11-25 18:06:29.384 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:33.418 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:37.464 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:41.504 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:45.534 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:49.591 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:53.624 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:57.663 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:07:01.695 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:07:05.723 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:07:09.754 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:07:13.795 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:07:16.670 I/ReactNativeJNI( 7606): Memory warning (pressure level: TRIM_MEMORY_UI_HIDDEN) received by JS VM, ignoring because it's non-severe
+11-25 18:07:17.167 I/AconfigPackage( 9889): android.database.sqlite is mapped to system
+11-25 18:07:17.855 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:07:20.184 I/AconfigPackage( 9907): android.database.sqlite is mapped to system
+11-25 18:07:21.892 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:07:25.918 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:07:29.962 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:07:34.012 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:07:38.040 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:07:42.067 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:07:46.118 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:07:50.154 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:07:54.203 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:07:58.254 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:08:02.289 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:08:06.313 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:08:10.359 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:08:14.411 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:08:18.481 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:08:22.548 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:08:26.589 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:08:30.615 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:08:34.644 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:08:38.726 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:08:42.751 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:08:46.781 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:08:50.836 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:08:54.903 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:08:58.947 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:09:02.982 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:09:07.036 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:09:11.097 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:09:15.133 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:09:19.164 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:09:23.194 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:09:27.226 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:09:31.261 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:09:35.314 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:09:39.351 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:09:43.382 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:09:47.420 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:09:51.482 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:09:55.535 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:09:59.578 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:10:03.635 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:10:07.681 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:10:11.729 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:10:15.769 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:10:19.801 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:10:23.842 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:10:27.879 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:10:31.912 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:10:35.933 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:10:39.963 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:10:43.994 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:10:48.020 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:10:52.044 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:10:56.099 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:11:00.137 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:11:04.173 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:11:08.208 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:11:12.264 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:11:16.303 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:11:20.332 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:11:24.395 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:11:28.425 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:11:32.467 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:11:36.506 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:11:40.551 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:11:44.575 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:11:48.615 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:11:52.654 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:11:56.711 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:12:00.771 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:12:04.802 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:12:08.839 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:12:12.867 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:12:16.902 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:12:20.939 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:12:24.982 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:12:29.007 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:12:33.038 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:12:37.075 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:12:41.111 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:12:45.137 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:12:49.168 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:12:53.211 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:12:57.257 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:13:01.299 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:13:05.328 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:13:09.383 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:13:13.425 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:13:17.478 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:13:21.507 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:13:25.559 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:13:29.584 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:13:33.642 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:13:37.686 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:13:41.742 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:13:45.771 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:13:49.824 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:13:53.853 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:13:57.893 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:14:01.949 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:14:06.014 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:14:10.071 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:14:14.117 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:14:18.171 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:14:22.228 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:14:26.277 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:14:30.315 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:14:34.372 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:14:38.427 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:14:42.460 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:14:46.505 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:14:50.536 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:14:54.602 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:14:55.505 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:14:55.506 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:14:55.506 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:14:55.515 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:14:55.517 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:14:55.519 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:14:55.541 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:14:55.541 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:14:55.542 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:14:58.643 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:15:02.699 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:15:06.731 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:15:10.763 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:15:14.810 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:15:18.863 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:15:22.894 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:15:26.936 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:15:31.270 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:15:35.322 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:15:39.374 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:15:43.418 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:15:47.496 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:15:51.529 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:15:55.554 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:15:59.603 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:16:03.668 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:16:07.912 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:16:12.677 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:16:16.748 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:16:20.789 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:16:24.831 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:16:28.990 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:16:33.050 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:16:37.092 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:16:41.143 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:16:45.211 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:16:49.394 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:16:53.446 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:16:57.499 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:17:01.543 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:17:05.603 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:17:09.648 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:17:13.704 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:17:17.758 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:17:21.780 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:17:25.825 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:17:29.869 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:17:33.913 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:17:37.946 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:17:42.027 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:17:46.104 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:17:50.136 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:17:54.167 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:17:58.220 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:18:02.253 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:18:06.294 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:18:10.328 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:18:14.374 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:18:18.427 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:18:22.475 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:18:26.508 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:18:30.544 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:18:34.570 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:18:38.614 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:18:42.647 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:18:46.700 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:18:50.730 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:18:54.753 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:18:58.792 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:19:02.818 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:19:06.858 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:19:10.895 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:19:14.938 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:19:18.986 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:19:23.024 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:19:27.068 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:19:31.110 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:19:35.145 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:19:39.184 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:19:43.227 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:19:47.300 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:19:51.331 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:19:55.354 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:19:59.388 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:20:03.418 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:20:07.460 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:20:11.515 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:20:15.536 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:20:19.595 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:20:23.638 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:20:27.721 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:20:31.768 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:20:35.800 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:20:39.865 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:20:43.895 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:20:47.940 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:20:51.990 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:20:56.036 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:21:00.078 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:21:04.148 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:21:08.200 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:21:12.242 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:21:16.277 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:21:20.318 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:21:24.358 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:21:28.429 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:21:32.453 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:21:36.481 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:21:40.502 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:21:44.540 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:21:48.560 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:21:52.586 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:21:56.619 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:22:00.659 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:22:04.701 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:22:08.747 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:22:12.799 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:22:16.858 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:22:20.899 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:22:24.958 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:22:28.997 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:22:33.020 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:22:37.047 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:22:41.083 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:22:45.135 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:22:49.181 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:22:53.222 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:22:57.268 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:23:01.314 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:23:05.345 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:23:09.382 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:23:13.420 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:23:17.495 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:23:21.562 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:23:25.603 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:23:29.703 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:23:33.771 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:23:37.827 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:23:41.930 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:23:45.988 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:23:50.038 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:23:54.079 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:23:58.117 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:24:02.151 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:24:06.212 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:24:10.256 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:24:14.286 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:24:18.321 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:24:22.425 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:24:26.466 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:24:30.528 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:24:34.595 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:24:38.645 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:24:42.716 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:24:46.771 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:24:50.815 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:24:54.852 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:24:59.052 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:25:03.135 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:25:07.198 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:25:11.250 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:25:15.357 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:25:19.410 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:25:23.598 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:25:27.732 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:25:31.826 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:25:35.882 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:25:39.951 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:25:43.991 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:25:48.067 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:25:52.115 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:25:56.170 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:26:00.231 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:26:02.390 I/AconfigPackage(10101): android.database.sqlite is mapped to system
+11-25 18:26:04.275 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:26:08.326 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:26:12.400 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:26:16.443 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:26:20.490 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:26:24.526 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:26:27.990 I/AconfigPackage(10129): android.database.sqlite is mapped to system
+11-25 18:26:28.612 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:26:32.687 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:26:36.748 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:26:40.814 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:26:44.873 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:26:48.947 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:26:52.988 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:26:57.027 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:27:01.080 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:27:05.110 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:27:09.140 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:27:13.211 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:27:15.993 I/AconfigPackage(10189): android.database.sqlite is mapped to system
+11-25 18:27:17.247 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:27:21.300 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:27:25.406 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:27:29.511 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:27:33.559 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:27:37.614 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:27:39.279 I/AconfigPackage(10214): android.database.sqlite is mapped to system
+11-25 18:27:41.711 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:27:45.755 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:27:49.801 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:27:53.844 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:27:54.360 I/AconfigPackage(10241): android.database.sqlite is mapped to system
+11-25 18:27:57.916 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:28:01.969 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:28:06.011 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:28:10.075 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:28:12.115 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:28:12.118 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:28:12.122 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:28:12.158 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:28:12.462 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:28:12.463 W/unknown:ReactNative( 7606): Attempt to set local data for view with unknown tag: -1
+11-25 18:28:12.571 I/AconfigPackage(10265): android.database.sqlite is mapped to system
+11-25 18:28:14.172 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:28:18.207 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:28:22.265 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:28:26.319 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:28:30.388 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:28:34.430 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:28:38.654 I/AconfigPackage(10306): android.database.sqlite is mapped to system
+11-25 18:28:38.786 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:28:42.843 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:28:46.870 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:28:50.913 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:28:54.960 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:28:59.027 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:29:03.112 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:29:07.172 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:29:11.237 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:29:15.279 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:29:19.328 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:29:23.294 I/AconfigPackage(10339): android.database.sqlite is mapped to system
+11-25 18:29:23.621 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:29:27.669 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:29:31.717 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:29:35.746 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:29:40.021 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:29:40.992 I/AconfigPackage(10372): android.database.sqlite is mapped to system
+11-25 18:29:44.068 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:29:48.134 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:29:52.240 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:29:56.283 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:30:00.322 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:30:04.463 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:30:04.994 I/AconfigPackage(10402): android.database.sqlite is mapped to system
+11-25 18:30:08.522 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:30:12.629 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:30:16.672 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:30:20.732 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:30:24.783 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:30:28.858 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:30:32.919 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:30:36.971 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:30:38.815 I/AconfigPackage(10467): android.database.sqlite is mapped to system
+11-25 18:30:41.047 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:30:45.111 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:30:49.147 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:30:53.198 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:30:57.255 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:31:01.314 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:31:05.366 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:31:09.417 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:31:13.551 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:31:15.560 I/AconfigPackage(10510): android.database.sqlite is mapped to system
+11-25 18:31:17.584 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:31:21.612 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:31:25.654 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:31:29.682 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:31:33.717 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:31:37.765 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:31:41.820 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:31:45.663 I/AconfigPackage(10605): android.database.sqlite is mapped to system
+11-25 18:31:45.900 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:31:49.934 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:31:53.982 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:31:58.034 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:32:02.100 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:32:06.158 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:32:06.236 I/AconfigPackage(10630): android.database.sqlite is mapped to system
+11-25 18:32:10.201 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:32:14.252 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:32:18.284 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:32:22.328 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:32:26.373 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:32:30.425 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:32:34.504 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:32:38.599 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:32:42.675 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:32:44.048 I/AconfigPackage(10807): android.database.sqlite is mapped to system
+11-25 18:32:46.724 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:32:50.759 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:32:54.797 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:32:58.834 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:33:02.865 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:33:06.894 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:33:10.942 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:33:14.996 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:33:18.646 I/AconfigPackage(10904): android.database.sqlite is mapped to system
+11-25 18:33:19.086 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:33:23.144 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:33:27.212 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:33:29.334 I/AconfigPackage(11003): android.database.sqlite is mapped to system
+11-25 18:33:31.295 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:33:35.419 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:33:39.480 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:33:43.535 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:33:45.941 I/AconfigPackage(11181): android.database.sqlite is mapped to system
+11-25 18:33:47.574 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:33:51.621 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:33:55.700 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:33:59.732 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:34:03.790 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:34:07.821 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:34:11.864 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:34:16.081 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:34:16.667 I/AconfigPackage(11212): android.database.sqlite is mapped to system
+11-25 18:34:20.135 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:34:24.196 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:34:28.278 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:34:32.341 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:34:36.425 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:34:40.471 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:34:44.518 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:34:48.587 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:34:52.633 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:34:56.661 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:35:00.697 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:35:04.770 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:35:07.595 I/AconfigPackage(11277): android.database.sqlite is mapped to system
+11-25 18:35:08.807 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:35:12.200 W/unknown:ReactNative( 7606): Unsupported type for radius property: Null
+11-25 18:35:12.858 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:35:13.475 I/AconfigPackage(11308): android.database.sqlite is mapped to system
+11-25 18:35:16.980 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:35:18.659 I/AconfigPackage(11334): android.database.sqlite is mapped to system
+11-25 18:35:21.045 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:35:25.116 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:35:29.190 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:35:33.242 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:35:37.294 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:35:41.337 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:35:45.389 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:35:49.415 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:35:53.450 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:35:57.478 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:36:01.512 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:36:05.553 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:36:09.584 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:36:13.634 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:36:17.682 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:36:19.532 I/AconfigPackage(11444): android.database.sqlite is mapped to system
+11-25 18:36:21.864 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:36:25.902 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:36:29.954 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:36:33.988 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:36:38.038 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:36:42.077 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:36:46.138 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:36:50.200 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:36:54.251 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:36:58.322 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:37:02.464 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:37:06.516 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:37:10.575 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:37:14.639 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:37:18.683 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:37:22.730 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:37:24.027 I/AconfigPackage(11528): android.database.sqlite is mapped to system
+11-25 18:37:26.774 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:37:30.823 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:37:34.883 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:37:38.914 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:37:42.958 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:37:47.023 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:37:51.063 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:37:55.096 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:37:57.142 I/AconfigPackage(11613): android.database.sqlite is mapped to system
+11-25 18:37:59.142 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:38:01.905 I/AconfigPackage(11641): android.database.sqlite is mapped to system
+11-25 18:38:03.403 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:38:07.467 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:38:11.522 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:38:15.563 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:38:19.619 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:38:23.645 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:38:27.694 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:38:31.716 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:38:35.773 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:38:39.915 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:38:40.150 I/AconfigPackage(11720): android.database.sqlite is mapped to system
+11-25 18:38:43.977 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:38:44.550 I/AconfigPackage(11745): android.database.sqlite is mapped to system
+11-25 18:38:48.011 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:38:49.170 I/AconfigPackage(11769): android.database.sqlite is mapped to system
+11-25 18:38:52.047 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:38:56.094 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:39:00.145 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:39:04.170 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:39:08.226 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:39:12.245 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:39:16.313 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:39:20.361 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:39:24.422 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:39:28.463 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:39:30.557 I/AconfigPackage(11836): android.database.sqlite is mapped to system
+11-25 18:39:32.527 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:39:35.110 I/AconfigPackage(11863): android.database.sqlite is mapped to system
+11-25 18:39:36.555 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:39:38.382 W/unknown:ReactNative( 7606): Unsupported type for radius property: Null
+11-25 18:39:39.493 I/AconfigPackage(11888): android.database.sqlite is mapped to system
+11-25 18:39:40.668 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:39:44.726 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:39:48.763 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:39:52.802 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:39:56.836 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:40:00.881 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:40:04.916 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:40:08.954 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:40:13.017 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:40:17.054 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:40:21.098 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:40:25.120 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:40:29.153 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:40:30.092 I/AconfigPackage(11960): android.database.sqlite is mapped to system
+11-25 18:40:33.190 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:40:34.595 I/AconfigPackage(11988): android.database.sqlite is mapped to system
+11-25 18:40:37.231 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:40:41.518 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:40:45.563 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:40:49.601 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:40:53.682 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:40:57.708 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:41:01.766 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:41:05.799 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:41:09.830 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:41:13.851 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:41:17.888 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:41:21.931 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:41:25.980 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:41:30.033 I/ReactNativeJNI( 7606): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:41:35.691 D/jni_lib_merge(12070): Preparing to register libreactnativejni_so.  onload_func: 0x7b5c80341750
+11-25 18:41:36.504 W/unknown:ReactNative(12070): Packager connection already open, nooping.
+11-25 18:41:38.377 W/unknown:ReactNative(12070): The packager does not seem to be running as we got an IOException requesting its status: Failed to connect to /10.0.2.2:8081
+11-25 18:41:38.454 D/nativeloader(12070): Load /data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk!/lib/x86_64/libop-sqlite.so using class loader ns clns-9 (caller=/data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk!classes6.dex): ok
+11-25 18:41:38.562 W/unknown:ReactNative(12070): Packager connection already open, nooping.
+11-25 18:41:39.539 I/ReactNativeJS(12070): Running "sanad-rn"
+11-25 18:41:42.887 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:41:46.926 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:41:50.956 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:41:54.997 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:41:59.023 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:42:03.058 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:42:07.108 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:42:11.195 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:42:15.256 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:42:19.307 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:42:23.364 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:42:23.876 I/AconfigPackage(12126): android.database.sqlite is mapped to system
+11-25 18:42:27.395 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:42:31.454 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:42:35.509 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:42:39.549 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:42:43.599 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:42:47.650 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:42:51.700 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:42:55.746 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:42:59.806 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:43:00.440 I/AconfigPackage(12198): android.database.sqlite is mapped to system
+11-25 18:43:03.864 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:43:07.898 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:43:11.959 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:43:15.995 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:43:19.485 I/AconfigPackage(12222): android.database.sqlite is mapped to system
+11-25 18:43:20.057 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:43:24.128 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:43:28.169 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:43:32.229 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:43:36.259 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:43:40.302 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:43:41.936 I/AconfigPackage(12250): android.database.sqlite is mapped to system
+11-25 18:43:44.449 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:43:48.527 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:43:52.587 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:43:56.647 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:44:00.687 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:44:04.728 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:44:08.782 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:44:12.837 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:44:16.876 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:44:20.940 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:44:24.986 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:44:27.231 I/AconfigPackage(12284): android.database.sqlite is mapped to system
+11-25 18:44:29.049 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:44:32.677 I/AconfigPackage(12319): android.database.sqlite is mapped to system
+11-25 18:44:33.128 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:44:37.179 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:44:41.248 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:44:45.314 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:44:49.346 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:44:53.408 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:44:57.446 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:45:01.485 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:45:04.184 I/AconfigPackage(12363): android.database.sqlite is mapped to system
+11-25 18:45:05.730 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:45:09.802 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:45:13.863 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:45:17.895 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:45:20.915 I/AconfigPackage(12385): android.database.sqlite is mapped to system
+11-25 18:45:21.985 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:45:22.351 I/AccessibilityNodeInfoDumper(12385): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@aba47; boundsInParent: Rect(0, 0 - 1022, 72); boundsInScreen: Rect(99, 2518 - 1121, 2412); boundsInWindow: Rect(99, 2518 - 1121, 2412); packageName: com.sanad; className: android.widget.TextView; text: Base de données : SQLite (@op-engineering/op-sqlite); error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: true; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_SET_SELECTION - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]; isTextSelectable: false
+11-25 18:45:26.040 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:45:30.089 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:45:34.120 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:45:37.089 I/AconfigPackage(12407): android.database.sqlite is mapped to system
+11-25 18:45:38.171 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:45:42.219 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:45:46.263 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:45:50.310 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:45:54.364 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:45:58.412 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:46:02.652 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:46:06.704 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:46:10.775 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:46:14.829 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:46:18.862 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:46:22.919 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:46:26.970 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:46:29.746 I/AconfigPackage(12479): android.database.sqlite is mapped to system
+11-25 18:46:31.031 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:46:34.001 W/unknown:ReactNative(12070): Attempt to set local data for view with unknown tag: -1
+11-25 18:46:34.002 W/unknown:ReactNative(12070): Attempt to set local data for view with unknown tag: -1
+11-25 18:46:34.002 W/unknown:ReactNative(12070): Attempt to set local data for view with unknown tag: -1
+11-25 18:46:34.003 W/unknown:ReactNative(12070): Attempt to set local data for view with unknown tag: -1
+11-25 18:46:34.003 W/unknown:ReactNative(12070): Attempt to set local data for view with unknown tag: -1
+11-25 18:46:34.003 W/unknown:ReactNative(12070): Attempt to set local data for view with unknown tag: -1
+11-25 18:46:34.328 I/AconfigPackage(12507): android.database.sqlite is mapped to system
+11-25 18:46:35.061 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:46:37.608 W/unknown:ReactNative(12070): Unsupported type for radius property: Null
+11-25 18:46:38.627 I/AconfigPackage(12534): android.database.sqlite is mapped to system
+11-25 18:46:39.116 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:46:43.168 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:46:43.208 I/AconfigPackage(12558): android.database.sqlite is mapped to system
+11-25 18:46:47.227 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:46:51.282 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:46:55.353 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:46:59.392 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:47:03.470 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:47:07.511 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:47:11.569 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:47:15.634 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:47:19.684 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:47:23.751 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:47:27.800 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:47:29.056 I/AconfigPackage(12594): android.database.sqlite is mapped to system
+11-25 18:47:31.834 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:47:33.887 I/AconfigPackage(12622): android.database.sqlite is mapped to system
+11-25 18:47:35.879 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:47:39.981 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:47:40.118 I/AconfigPackage(12651): android.database.sqlite is mapped to system
+11-25 18:47:44.065 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:47:48.124 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:47:52.183 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:47:56.218 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:48:00.276 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:48:04.302 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:48:08.330 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:48:12.315 I/AconfigPackage(12687): android.database.sqlite is mapped to system
+11-25 18:48:12.404 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:48:16.452 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:48:17.272 I/AconfigPackage(12715): android.database.sqlite is mapped to system
+11-25 18:48:20.514 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:48:24.558 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:48:28.611 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:48:32.645 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:48:35.231 I/AconfigPackage(12738): android.database.sqlite is mapped to system
+11-25 18:48:36.998 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:48:41.033 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:48:45.068 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:48:49.134 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:48:53.192 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:48:57.245 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:49:01.316 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:49:04.927 I/AconfigPackage(12781): android.database.sqlite is mapped to system
+11-25 18:49:05.459 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:49:09.515 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:49:09.803 I/AconfigPackage(12807): android.database.sqlite is mapped to system
+11-25 18:49:13.580 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:49:14.395 I/AconfigPackage(12833): android.database.sqlite is mapped to system
+11-25 18:49:17.638 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:49:17.873 W/unknown:ReactNative(12070): Unsupported type for radius property: Null
+11-25 18:49:18.919 I/AconfigPackage(12859): android.database.sqlite is mapped to system
+11-25 18:49:21.698 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:49:25.804 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:49:29.869 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:49:33.908 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:49:37.979 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:49:42.034 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:49:46.075 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:49:50.129 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:49:54.184 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:49:58.233 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:50:02.280 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:50:06.318 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:50:10.345 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:50:14.396 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:50:18.427 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:50:22.484 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:50:24.433 I/AconfigPackage(12897): android.database.sqlite is mapped to system
+11-25 18:50:26.541 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:50:28.985 I/AconfigPackage(12927): android.database.sqlite is mapped to system
+11-25 18:50:30.575 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:50:33.908 I/AconfigPackage(12951): android.database.sqlite is mapped to system
+11-25 18:50:34.646 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:50:38.722 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:50:38.990 I/AconfigPackage(12977): android.database.sqlite is mapped to system
+11-25 18:50:42.770 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:50:46.800 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:50:50.843 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:50:54.901 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:50:58.945 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:51:02.997 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:51:07.028 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:51:11.063 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:51:15.120 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:51:19.179 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:51:23.229 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:51:27.283 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:51:31.327 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:51:35.369 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:51:39.400 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:51:43.452 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:51:47.491 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:51:51.525 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:51:55.560 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:51:59.600 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:52:03.647 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:52:07.683 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:52:11.714 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:52:15.764 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:52:19.831 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:52:23.881 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:52:27.941 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:52:31.985 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:52:36.035 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:52:40.069 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:52:44.123 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:52:48.200 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:52:52.237 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:52:56.300 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:53:00.337 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:53:04.397 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:53:07.619 I/AconfigPackage(13027): android.database.sqlite is mapped to system
+11-25 18:53:08.419 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:53:11.684 I/AconfigPackage(13051): android.database.sqlite is mapped to system
+11-25 18:53:12.472 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:53:15.659 I/AconfigPackage(13072): android.database.sqlite is mapped to system
+11-25 18:53:16.555 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:53:20.601 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:53:24.633 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:53:28.678 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:53:32.744 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:53:36.804 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:53:40.865 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:53:44.899 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:53:48.947 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:53:53.010 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:53:57.080 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:54:01.107 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:54:05.164 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:54:09.210 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:54:13.250 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:54:17.283 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:54:21.340 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:54:25.382 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:54:29.455 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:54:33.524 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:54:37.541 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:54:41.566 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:54:45.616 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:54:49.667 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:54:53.729 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:54:57.764 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:55:01.835 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:55:05.898 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:55:09.954 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:55:14.001 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:55:18.029 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:55:22.078 I/ReactNativeJNI(12070): Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081

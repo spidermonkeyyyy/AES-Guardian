@@ -22,6 +22,7 @@ import { AppText } from '../../../components/AppText';
 export interface AesScreenHeaderProps {
   title: string;
   subtitle?: string;
+  wrapText?: boolean;
   overline?: string;
   onBack?: () => void;
   rightElement?: React.ReactNode;
@@ -34,6 +35,7 @@ export interface AesScreenHeaderProps {
 export const AesScreenHeader: React.FC<AesScreenHeaderProps> = ({
   title,
   subtitle,
+  wrapText = false,
   overline,
   onBack,
   rightElement,
@@ -78,7 +80,7 @@ export const AesScreenHeader: React.FC<AesScreenHeaderProps> = ({
           <AppText
             variant="caption"
             tone="muted"
-            style={[styles.overline, { textAlign: rtl ? 'right' : 'left' }]}
+            style={[styles.overline, { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }]}
           >
             {overline}
           </AppText>
@@ -92,12 +94,17 @@ export const AesScreenHeader: React.FC<AesScreenHeaderProps> = ({
           testID={testID ? `${testID}-title-row` : undefined}
         >
           <AppText
+            accessibilityRole="header"
             variant="title"
             style={[
               styles.title,
-              { color: titleColor ?? colors.foreground, textAlign: rtl ? 'right' : 'left' },
+              {
+                color: titleColor ?? colors.foreground,
+                textAlign: rtl ? 'right' : 'left',
+                writingDirection: rtl ? 'rtl' : 'ltr',
+              },
             ]}
-            numberOfLines={2}
+            numberOfLines={wrapText ? undefined : 2}
           >
             {title}
           </AppText>
@@ -108,8 +115,8 @@ export const AesScreenHeader: React.FC<AesScreenHeaderProps> = ({
           <AppText
             variant="body"
             tone="muted"
-            style={[styles.subtitle, { textAlign: rtl ? 'right' : 'left' }]}
-            numberOfLines={3}
+            style={[styles.subtitle, { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }]}
+            numberOfLines={wrapText ? undefined : 3}
           >
             {subtitle}
           </AppText>
@@ -129,19 +136,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    minHeight: 40,
+    minHeight: 48,
     marginBottom: aesSpacing.xs,
   },
   backButton: {
-    width: 40,
-    height: 40,
+    width: 48,
+    height: 48,
     borderRadius: aesRadii.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   spacer: {
-    width: 40,
-    height: 40,
+    width: 48,
+    height: 48,
   },
   rightSlot: {
     alignItems: 'flex-end',

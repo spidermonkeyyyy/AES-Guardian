@@ -12,10 +12,21 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import AppIcon, { AppIconName } from '../components/AppIcon';
+import { AnimatedAppIcon, AnimatedIconName } from '../components/AnimatedAppIcon';
+import { AppIconName } from '../components/AppIcon';
 import AppText from '../components/AppText';
 import { LayoutDirection, useLayoutDirection } from '../localization';
 import { useTheme } from '../theme/ThemeContext';
+import { triggerTactileFeedback } from '../utils/haptics';
+
+const animationByIcon: Partial<Record<AppIconName, AnimatedIconName>> = {
+  home: 'tab-pop',
+  'document-add': 'file-add-pop',
+  'clipboard-list': 'clipboard-sweep',
+  activity: 'activity-pulse',
+  target: 'target-lock',
+  user: 'user-nod',
+};
 
 export interface LiquidNavigationItem {
   key: string;
@@ -50,6 +61,7 @@ export function LiquidGlassNavigation({
   const insets = useSafeAreaInsets();
   const { width: screenWidth } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
+  const [pressCounts, setPressCounts] = useState<Record<string, number>>({});
   const [surfaceWidth, setSurfaceWidth] = useState(screenWidth - 24);
   const physicalItems = useMemo(
     () => getPhysicalItems(items, direction),
@@ -150,15 +162,27 @@ export function LiquidGlassNavigation({
                 accessibilityLabel={item.accessibilityLabel}
                 accessibilityHint={item.accessibilityHint}
                 accessibilityState={{ selected }}
-                onPress={() => onSelect(item.key)}
+                onPress={() => {
+                  if (item.key !== activeKey) {
+                    triggerTactileFeedback('selection');
+                    setPressCounts((current) => ({
+                      ...current,
+                      [item.key]: (current[item.key] ?? 0) + 1,
+                    }));
+                  }
+                  onSelect(item.key);
+                }}
                 style={styles.item}
                 testID={`liquid-nav-item-${item.key}`}
               >
-                <AppIcon
+                <AnimatedAppIcon
                   name={item.icon}
+                  animationName={animationByIcon[item.icon]}
+                  trigger={pressCounts[item.key] ?? 0}
                   size={20}
                   color={selected ? selectedColor : colors.mutedForeground}
                   decorative
+                  testID={`liquid-nav-icon-${item.key}`}
                 />
                 <AppText
                   allowFontScaling

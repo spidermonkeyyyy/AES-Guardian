@@ -41,7 +41,7 @@ export const AesScreenContainer: React.FC<AesScreenContainerProps> = ({
 
   return (
     <SafeAreaView
-      edges={['top', 'left', 'right']}
+      edges={['top', 'left', 'right', 'bottom']}
       style={[styles.safeArea, { backgroundColor: surfaceColor }]}
       testID={testID}
     >

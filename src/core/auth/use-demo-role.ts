@@ -88,7 +88,9 @@ export const DEMO_ROLE_DEFINITIONS: DemoRoleDefinition[] = [
 export interface DemoRoleState {
   activeRole: AesGuardianRole;
   activeContext: AuthContext;
+  demoRoleSelected: boolean;
   setRole: (role: AesGuardianRole) => void;
+  clearRoleSelection: () => void;
   // Derived permissions
   canDeclare: boolean;
   canReview: boolean;
@@ -116,13 +118,16 @@ function derivePermissions(context: AuthContext) {
 export const useDemoRoleStore = create<DemoRoleState>((set) => ({
   activeRole: 'exposed_professional',
   activeContext: SYNTHETIC_DEMO_CONTEXT,
+  demoRoleSelected: false,
   ...derivePermissions(SYNTHETIC_DEMO_CONTEXT),
   setRole: (role: AesGuardianRole) => {
     const def = DEMO_ROLE_DEFINITIONS.find((d) => d.role === role) ?? DEMO_ROLE_DEFINITIONS[0];
     set({
       activeRole: def.role,
       activeContext: def.context,
+      demoRoleSelected: true,
       ...derivePermissions(def.context),
     });
   },
+  clearRoleSelection: () => set({ demoRoleSelected: false }),
 }));

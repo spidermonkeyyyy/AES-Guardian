@@ -16,7 +16,7 @@
  * - Role boundary: exposed_professional
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
   Text,
@@ -27,17 +27,14 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
+  BackHandler,
 } from 'react-native';
-import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { useNavigation, useRoute, RouteProp, useIsFocused } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AppIcon } from '../../../components/AppIcon';
-import {
-  aesColors,
-  aesTypography,
-  aesSpacing,
-  aesRadii,
-  aesShadows,
-} from '../../../theme/tokens';
+import { AnimatedAppIcon } from '../../../components/AnimatedAppIcon';
+import { useTriggerOnRisingEdge } from '../../../hooks/useTriggerOnRisingEdge';
+import { aesTypography, aesSpacing, aesRadii, aesShadows } from '../../../theme/tokens';
 import {
   getDatabase,
   AesIncidentType,
@@ -46,6 +43,7 @@ import {
   useDemoRoleStore,
   canDeclare,
 } from '../../../core';
+import { triggerTactileFeedback } from '../../../utils/haptics';
 import { useLocale, t, isRTL } from '../../../localization';
 import {
   AesScreenContainer,
@@ -57,29 +55,70 @@ import { RootStackParamList } from '../../../navigation/routes';
 
 import AppText from '../../../components/AppText';
 import AppTextInput from '../../../components/AppTextInput';
-import { AesFormControl, ProgressIndicator, useAesToast } from '../../../components';
+import { AesDatePicker, AesFormControl, ProgressIndicator, useAesToast } from '../../../components';
+import { formatLocalIsoDate, isValidIsoDate } from '../../../components/saved/dateOnly';
+import { useAesThemePalette, type AesThemePalette } from '../../../theme/useAesThemePalette';
 type ParamList = {
   newDeclaration: { declarationId?: number };
 };
 
+interface DraftFormFields {
+  incidentDate: string;
+  incidentType: AesIncidentType;
+  departmentCode: string;
+  notes: string;
+  circumstances: string;
+  exposureDescription: string;
+  protectiveMeasures: string;
+}
+
+const createEmptyFormFields = (defaultIncidentDate = ''): DraftFormFields => ({
+  incidentDate: defaultIncidentDate,
+  incidentType: 'percutaneous_exposure',
+  departmentCode: '',
+  notes: '',
+  circumstances: '',
+  exposureDescription: '',
+  protectiveMeasures: '',
+});
+
+const buildScopeKey = (
+  declarationId: number | undefined,
+  userId: number,
+  role: string,
+  isAuthenticated: boolean
+): string => `${declarationId ?? 'new'}:${userId}:${role}:${isAuthenticated ? 'auth' : 'anon'}`;
+
 export const DeclarationFormScreen: React.FC = () => {
+  const aesThemeColors = useAesThemePalette();
+  const styles = createStyles(aesThemeColors);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const aesToast = useAesToast();
   const route = useRoute<RouteProp<ParamList, 'newDeclaration'>>();
   const editId = route.params?.declarationId;
+  const isFocused = useIsFocused();
   const locale = useLocale();
   const rtl = isRTL(locale);
 
   const { activeContext } = useDemoRoleStore();
   const isAuthorized = canDeclare(activeContext);
   const currentUserId = activeContext.userId ?? 0;
+  const currentScopeKey = buildScopeKey(
+    editId,
+    currentUserId,
+    activeContext.role,
+    activeContext.isAuthenticated
+  );
+
+  // Initial synchronous snapshot for new vs existing declaration
+  const initialDefaultDate = editId ? '' : formatLocalIsoDate();
 
   // Wizard State (Steps 1 to 5)
   const [step, setStep] = useState<number>(1);
   const [draftId, setDraftId] = useState<number | undefined>(editId);
 
   // Form Fields
-  const [incidentDate, setIncidentDate] = useState<string>('');
+  const [incidentDate, setIncidentDate] = useState<string>(initialDefaultDate);
   const [incidentType, setIncidentType] = useState<AesIncidentType>('percutaneous_exposure');
   const [departmentCode, setDepartmentCode] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
@@ -91,19 +130,45 @@ export const DeclarationFormScreen: React.FC = () => {
   // Status & Progress Flags
   const [saving, setSaving] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
-  const [loading, setLoading] = useState<boolean>(!!editId);
+  const [transitioning, setTransitioning] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(Boolean(editId));
   const [isAutoSaving, setIsAutoSaving] = useState<boolean>(false);
   const [lastSaved, setLastSaved] = useState<boolean>(false);
+  const [savedCheckTrigger, setSavedCheckTrigger] = useState(0);
   const [autoSaveError, setAutoSaveError] = useState<boolean>(false);
+  const savingRef = useRef<boolean>(false);
+  const transitionRef = useRef<boolean>(false);
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
+  const triggerSavedCheck = useCallback(() => {
+    setSavedCheckTrigger((current) => current + 1);
+  }, []);
+  useTriggerOnRisingEdge(lastSaved, triggerSavedCheck);
 
   const isMountedRef = useRef<boolean>(true);
+  const navigationRef = useRef(navigation);
+  navigationRef.current = navigation;
+  const localeRef = useRef(locale);
+  localeRef.current = locale;
+  const isFocusedRef = useRef<boolean>(isFocused);
+  isFocusedRef.current = isFocused;
+  const prevIsFocusedRef = useRef<boolean>(isFocused);
+
   const draftIdRef = useRef<number | undefined>(editId);
-  const isSavingRef = useRef<boolean>(false);
   const isSubmittingRef = useRef<boolean>(false);
-  // Guard to ensure the new-declaration date default is only applied once on mount,
-  // not on every dependency change (which would overwrite user edits).
-  const dateDefaultAppliedRef = useRef<boolean>(false);
+  const sessionTokenRef = useRef<number>(1);
+  const loadVersionRef = useRef<number>(0);
+  const initializedScopeKeyRef = useRef<string | null>(null);
+
+  // Synchronous field snapshot + revision counters prevent async hydration or concurrent saves
+  // from overwriting newer user edits or persisting stale state after submission/reset.
+  const formStateRef = useRef<DraftFormFields>(createEmptyFormFields(initialDefaultDate));
+  const formRevisionRef = useRef<number>(0);
+  const savedRevisionRef = useRef<number>(0);
+  const hasUserEditsRef = useRef<boolean>(false);
+  const inFlightSaveRef = useRef<{
+    sessionToken: number;
+    promise: Promise<number | undefined>;
+  } | null>(null);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -112,72 +177,241 @@ export const DeclarationFormScreen: React.FC = () => {
     };
   }, []);
 
-  // Initial load when editing an existing draft
+  const applyFormSnapshot = useCallback((snapshot: DraftFormFields) => {
+    formStateRef.current = { ...snapshot };
+    setIncidentDate(snapshot.incidentDate);
+    setIncidentType(snapshot.incidentType);
+    setDepartmentCode(snapshot.departmentCode);
+    setNotes(snapshot.notes);
+    setCircumstances(snapshot.circumstances);
+    setExposureDescription(snapshot.exposureDescription);
+    setProtectiveMeasures(snapshot.protectiveMeasures);
+  }, []);
+
+  const updateIncidentDateField = useCallback((value: string) => {
+    formStateRef.current = { ...formStateRef.current, incidentDate: value };
+    formRevisionRef.current += 1;
+    hasUserEditsRef.current = true;
+    setIncidentDate(value);
+    setAutoSaveError(false);
+    setErrors((prev) => (prev.incidentDate ? { ...prev, incidentDate: '' } : prev));
+  }, []);
+
+  const updateIncidentTypeField = useCallback((value: AesIncidentType) => {
+    formStateRef.current = { ...formStateRef.current, incidentType: value };
+    formRevisionRef.current += 1;
+    hasUserEditsRef.current = true;
+    setIncidentType(value);
+    setAutoSaveError(false);
+  }, []);
+
+  const updateTextField = useCallback(
+    (
+      field: 'departmentCode' | 'notes' | 'circumstances' | 'exposureDescription' | 'protectiveMeasures',
+      value: string
+    ) => {
+      formStateRef.current = { ...formStateRef.current, [field]: value };
+      formRevisionRef.current += 1;
+      hasUserEditsRef.current = true;
+      setAutoSaveError(false);
+      switch (field) {
+        case 'departmentCode':
+          setDepartmentCode(value);
+          break;
+        case 'notes':
+          setNotes(value);
+          break;
+        case 'circumstances':
+          setCircumstances(value);
+          break;
+        case 'exposureDescription':
+          setExposureDescription(value);
+          break;
+        case 'protectiveMeasures':
+          setProtectiveMeasures(value);
+          break;
+      }
+    },
+    []
+  );
+
+  const resetFormState = useCallback(
+    (nextDraftId: number | undefined, defaultDate: string) => {
+      sessionTokenRef.current += 1;
+      loadVersionRef.current += 1;
+      inFlightSaveRef.current = null;
+      draftIdRef.current = nextDraftId;
+      hasUserEditsRef.current = false;
+      formRevisionRef.current = 0;
+      savedRevisionRef.current = 0;
+      formStateRef.current = createEmptyFormFields(defaultDate);
+
+      if (isMountedRef.current) {
+        setDraftId(nextDraftId);
+        setStep(1);
+        setIncidentDate(defaultDate);
+        setIncidentType('percutaneous_exposure');
+        setDepartmentCode('');
+        setNotes('');
+        setCircumstances('');
+        setExposureDescription('');
+        setProtectiveMeasures('');
+        setIsAttested(false);
+        setErrors({});
+        setLastSaved(false);
+        setAutoSaveError(false);
+        setIsAutoSaving(false);
+      }
+    },
+    []
+  );
+
+  // Scope initialization & draft hydration (strictly independent of locale switches)
   useEffect(() => {
+    const scopeChanged =
+      initializedScopeKeyRef.current !== null &&
+      initializedScopeKeyRef.current !== currentScopeKey;
+    const isFirstScopeInit = initializedScopeKeyRef.current === null;
+    initializedScopeKeyRef.current = currentScopeKey;
+
+    if (scopeChanged) {
+      resetFormState(editId, editId ? '' : formatLocalIsoDate());
+    }
+
     if (!isAuthorized || !currentUserId) {
+      loadVersionRef.current += 1;
       setLoading(false);
       return;
     }
 
-    if (editId) {
-      (async () => {
-        try {
-          const db = getDatabase();
-          const decl = await db.getDeclarationById(editId, currentUserId);
-          if (!isMountedRef.current) return;
-
-          if (decl) {
-            if (decl.status !== 'draft') {
-              Alert.alert(t('error.generic', locale), t('details.readOnly', locale));
-              navigation.goBack();
-              return;
-            }
-            draftIdRef.current = decl.id;
-            setDraftId(decl.id);
-            setIncidentDate(decl.incident_date || '');
-            setIncidentType(decl.incident_type || 'percutaneous_exposure');
-            setCircumstances(decl.circumstances || '');
-            setExposureDescription(decl.exposure_description || '');
-            setProtectiveMeasures(decl.protective_measures_taken || '');
-            setDepartmentCode(decl.department_code || '');
-            setNotes(decl.notes || '');
-            setLastSaved(true);
-          }
-        } catch {
-          if (isMountedRef.current) {
-            Alert.alert(t('error.generic', locale), t('error.loadFailed', locale));
-          }
-        } finally {
-          if (isMountedRef.current) {
-            setLoading(false);
-          }
-        }
-      })();
-    } else if (!dateDefaultAppliedRef.current) {
-      // Default incident date to current date ISO — applied only once on mount,
-      // not on subsequent dependency changes, to avoid overwriting user edits.
-      dateDefaultAppliedRef.current = true;
-      setIncidentDate(new Date().toISOString().split('T')[0]);
+    if (!editId) {
+      if (isFirstScopeInit && !hasUserEditsRef.current && !formStateRef.current.incidentDate) {
+        const today = formatLocalIsoDate();
+        formStateRef.current = { ...formStateRef.current, incidentDate: today };
+        setIncidentDate(today);
+      }
+      setLoading(false);
+      return;
     }
-  }, [editId, navigation, currentUserId, isAuthorized, locale]);
+
+    const requestVersion = ++loadVersionRef.current;
+    const capturedSessionToken = sessionTokenRef.current;
+    draftIdRef.current = editId;
+    setDraftId(editId);
+    setLoading(true);
+
+    (async () => {
+      try {
+        const db = getDatabase();
+        const decl = await db.getDeclarationById(editId, currentUserId);
+        if (
+          !isMountedRef.current ||
+          loadVersionRef.current !== requestVersion ||
+          sessionTokenRef.current !== capturedSessionToken
+        ) {
+          return;
+        }
+
+        const latestContext = useDemoRoleStore.getState().activeContext;
+        if (!canDeclare(latestContext) || latestContext.userId !== currentUserId) {
+          return;
+        }
+
+        if (!decl) {
+          Alert.alert(t('error.generic', localeRef.current), t('error.loadFailed', localeRef.current));
+          if (isFocusedRef.current) {
+            navigationRef.current.goBack();
+          }
+          return;
+        }
+
+        if (decl.status !== 'draft') {
+          Alert.alert(t('error.generic', localeRef.current), t('details.readOnly', localeRef.current));
+          if (isFocusedRef.current) {
+            navigationRef.current.goBack();
+          }
+          return;
+        }
+
+        draftIdRef.current = decl.id;
+        setDraftId(decl.id);
+
+        // Preserve newer user edits made while async hydration was in-flight
+        if (!hasUserEditsRef.current && formRevisionRef.current === 0) {
+          applyFormSnapshot({
+            incidentDate: decl.incident_date || '',
+            incidentType: decl.incident_type || 'percutaneous_exposure',
+            circumstances: decl.circumstances || '',
+            exposureDescription: decl.exposure_description || '',
+            protectiveMeasures: decl.protective_measures_taken || '',
+            departmentCode: decl.department_code || '',
+            notes: decl.notes || '',
+          });
+          savedRevisionRef.current = formRevisionRef.current;
+          setLastSaved(true);
+          setAutoSaveError(false);
+        }
+      } catch {
+        if (
+          isMountedRef.current &&
+          loadVersionRef.current === requestVersion &&
+          sessionTokenRef.current === capturedSessionToken
+        ) {
+          Alert.alert(t('error.generic', localeRef.current), t('error.loadFailed', localeRef.current));
+        }
+      } finally {
+        if (
+          isMountedRef.current &&
+          loadVersionRef.current === requestVersion &&
+          sessionTokenRef.current === capturedSessionToken
+        ) {
+          setLoading(false);
+        }
+      }
+    })();
+  }, [
+    currentScopeKey,
+    editId,
+    currentUserId,
+    isAuthorized,
+    applyFormSnapshot,
+    resetFormState,
+  ]);
+
+  const getIncidentDateError = (value: string): string | null => {
+    const trimmed = value.trim();
+    if (!trimmed) {
+      return t('validation.incidentDateRequired', locale);
+    }
+    if (!isValidIsoDate(trimmed)) {
+      return t('validation.incidentDateInvalid', locale);
+    }
+    return null;
+  };
 
   // Validation per step
   const validateStep = (currentStep: number): boolean => {
+    const currentSnapshot = formStateRef.current;
     const errs: { [key: string]: string } = {};
 
     if (currentStep === 1) {
-      if (!incidentDate.trim()) {
-        errs.incidentDate = t('validation.incidentDateRequired', locale);
+      const incidentDateError = getIncidentDateError(currentSnapshot.incidentDate);
+      if (incidentDateError) {
+        errs.incidentDate = incidentDateError;
       }
     }
 
     if (currentStep === 2) {
-      if (!incidentType) {
+      if (!currentSnapshot.incidentType) {
         errs.incidentType = t('validation.incidentTypeRequired', locale);
       }
     }
 
     if (currentStep === 5) {
+      const incidentDateError = getIncidentDateError(currentSnapshot.incidentDate);
+      if (incidentDateError) {
+        errs.incidentDate = incidentDateError;
+      }
       if (!isAttested) {
         errs.attestation = t('form.attestation.required', locale);
       }
@@ -189,123 +423,316 @@ export const DeclarationFormScreen: React.FC = () => {
 
   // Full validation before submission
   const validateAll = (): boolean => {
+    const currentSnapshot = formStateRef.current;
     const errs: { [key: string]: string } = {};
-    if (!incidentDate.trim()) {
-      errs.incidentDate = t('validation.incidentDateRequired', locale);
+    const incidentDateError = getIncidentDateError(currentSnapshot.incidentDate);
+    if (incidentDateError) {
+      errs.incidentDate = incidentDateError;
     }
-    if (!incidentType) {
+    if (!currentSnapshot.incidentType) {
       errs.incidentType = t('validation.incidentTypeRequired', locale);
     }
     if (!isAttested) {
       errs.attestation = t('form.attestation.required', locale);
     }
     setErrors(errs);
+    if (errs.incidentDate && !errs.attestation && step !== 1) {
+      setStep(1);
+    }
     return Object.keys(errs).length === 0;
   };
 
-  // Persistence handler (create or update draft)
+  // Persistence handler (serialized create or update draft)
   // Non-silent saves throw on failure so callers (e.g. handleSaveDraft) can display an error alert.
-  // Silent auto-saves return undefined on failure without blocking wizard step transitions.
-  const persistDraft = async (options: { silent?: boolean } = {}): Promise<number | undefined> => {
-    const saveContext = useDemoRoleStore.getState().activeContext;
-    if (!canDeclare(saveContext) || !saveContext.userId) {
-      throw new Error(t('form.unauthorized', locale));
-    }
-
-    if (!incidentDate.trim()) return draftIdRef.current;
-
-    if (isSavingRef.current) {
-      // Avoid duplicate concurrent draft creation or updates
-      return draftIdRef.current;
-    }
-
-    isSavingRef.current = true;
-    if (!options.silent) setIsAutoSaving(true);
-
-    try {
-      const db = getDatabase();
-      const currentDraftId = draftIdRef.current;
-      const saveUserId = saveContext.userId;
-
-      if (currentDraftId) {
-        await db.updateDraft(currentDraftId, {
-          incident_date: incidentDate.trim(),
-          incident_type: incidentType,
-          circumstances: circumstances.trim() || null,
-          exposure_description: exposureDescription.trim() || null,
-          protective_measures_taken: protectiveMeasures.trim() || null,
-          department_code: departmentCode.trim() || null,
-          notes: notes.trim() || null,
-        });
-
-        await logAuditEvent({
-          eventType: 'DECLARATION_DRAFT_UPDATED',
-          userId: saveUserId,
-          entityType: 'aes_declaration',
-          entityId: currentDraftId,
-          description: `Draft declaration ${currentDraftId} updated locally`,
-        });
-
-        if (isMountedRef.current) {
-          setLastSaved(true);
-          setAutoSaveError(false);
+  // Silent auto-saves return undefined on failure without blocking wizard step or tab transitions.
+  const persistDraft = useCallback(
+    async (
+      options: {
+        silent?: boolean;
+        onlyIfDirty?: boolean;
+        allowWhileSubmitting?: boolean;
+      } = {}
+    ): Promise<number | undefined> => {
+      const capturedSessionToken = sessionTokenRef.current;
+      const initialContext = useDemoRoleStore.getState().activeContext;
+      if (!canDeclare(initialContext) || !initialContext.userId) {
+        if (!options.silent) {
+          throw new Error(t('form.unauthorized', localeRef.current));
         }
-        return currentDraftId;
-      } else {
-        const newId = await db.createDraft({
-          declared_by_user_id: saveUserId,
-          incident_date: incidentDate.trim(),
-          incident_type: incidentType,
-          circumstances: circumstances.trim() || null,
-          exposure_description: exposureDescription.trim() || null,
-          protective_measures_taken: protectiveMeasures.trim() || null,
-          department_code: departmentCode.trim() || null,
-          notes: notes.trim() || null,
-        });
+        return undefined;
+      }
+      const saveUserId = initialContext.userId;
 
-        draftIdRef.current = newId;
+      if (isSubmittingRef.current && !options.allowWhileSubmitting) {
+        return draftIdRef.current;
+      }
 
-        await logAuditEvent({
-          eventType: 'DECLARATION_DRAFT_CREATED',
-          userId: saveUserId,
-          entityType: 'aes_declaration',
-          entityId: newId,
-          description: `New draft declaration ${newId} created locally`,
-        });
-
-        if (isMountedRef.current) {
-          setDraftId(newId);
-          setLastSaved(true);
-          setAutoSaveError(false);
+      // Wait for any in-flight save in this same editing session to avoid duplicate createDraft calls
+      // or out-of-order writes, then flush the newest form revision.
+      if (inFlightSaveRef.current && inFlightSaveRef.current.sessionToken === capturedSessionToken) {
+        try {
+          await inFlightSaveRef.current.promise;
+        } catch {
+          // Proceed to re-evaluate current form revision if this save still has valid data
         }
-        return newId;
       }
-    } catch (err) {
-      if (isMountedRef.current) {
-        setLastSaved(false);
-        setAutoSaveError(true);
+
+      if (sessionTokenRef.current !== capturedSessionToken || !isMountedRef.current) {
+        return undefined;
       }
-      if (!options.silent) {
-        // Re-throw for explicit actions so caller shows localized error
-        throw err;
+
+      if (isSubmittingRef.current && !options.allowWhileSubmitting) {
+        return draftIdRef.current;
       }
-      // On silent auto-save failure, return undefined to indicate unpersisted state
-      return undefined;
-    } finally {
-      isSavingRef.current = false;
+
+      const activeSaveContext = useDemoRoleStore.getState().activeContext;
+      if (!canDeclare(activeSaveContext) || activeSaveContext.userId !== saveUserId) {
+        if (!options.silent) {
+          throw new Error(t('form.unauthorized', localeRef.current));
+        }
+        return undefined;
+      }
+
+      const trimmedDate = formStateRef.current.incidentDate.trim();
+      if (!isValidIsoDate(trimmedDate)) {
+        return draftIdRef.current;
+      }
+
+      if (
+        options.onlyIfDirty &&
+        (!hasUserEditsRef.current || formRevisionRef.current <= savedRevisionRef.current)
+      ) {
+        return draftIdRef.current;
+      }
+
       if (isMountedRef.current && !options.silent) {
-        setIsAutoSaving(false);
+        setIsAutoSaving(true);
       }
+
+      const runSave = async (): Promise<number | undefined> => {
+        const db = getDatabase();
+
+        while (true) {
+          if (sessionTokenRef.current !== capturedSessionToken) {
+            return undefined;
+          }
+
+          const latestContext = useDemoRoleStore.getState().activeContext;
+          if (!canDeclare(latestContext) || latestContext.userId !== saveUserId) {
+            throw new Error(t('form.unauthorized', localeRef.current));
+          }
+
+          const snapshotRevision = formRevisionRef.current;
+          const snapshot = { ...formStateRef.current };
+          const snapshotDate = snapshot.incidentDate.trim();
+          if (!isValidIsoDate(snapshotDate)) {
+            return draftIdRef.current;
+          }
+
+          const existingDraftId = draftIdRef.current;
+          if (existingDraftId) {
+            await db.updateDraft(
+              existingDraftId,
+              {
+                incident_date: snapshotDate,
+                incident_type: snapshot.incidentType,
+                circumstances: snapshot.circumstances.trim() || null,
+                exposure_description: snapshot.exposureDescription.trim() || null,
+                protective_measures_taken: snapshot.protectiveMeasures.trim() || null,
+                department_code: snapshot.departmentCode.trim() || null,
+                notes: snapshot.notes.trim() || null,
+              },
+              saveUserId
+            );
+
+            if (sessionTokenRef.current !== capturedSessionToken) {
+              return undefined;
+            }
+
+            savedRevisionRef.current = Math.max(savedRevisionRef.current, snapshotRevision);
+
+            await logAuditEvent({
+              eventType: 'DECLARATION_DRAFT_UPDATED',
+              userId: saveUserId,
+              entityType: 'aes_declaration',
+              entityId: existingDraftId,
+              description: `Draft declaration updated locally`,
+            });
+          } else {
+            const newId = await db.createDraft(
+              {
+                declared_by_user_id: saveUserId,
+                incident_date: snapshotDate,
+                incident_type: snapshot.incidentType,
+                circumstances: snapshot.circumstances.trim() || null,
+                exposure_description: snapshot.exposureDescription.trim() || null,
+                protective_measures_taken: snapshot.protectiveMeasures.trim() || null,
+                department_code: snapshot.departmentCode.trim() || null,
+                notes: snapshot.notes.trim() || null,
+              },
+              saveUserId
+            );
+
+            if (sessionTokenRef.current !== capturedSessionToken) {
+              return undefined;
+            }
+
+            draftIdRef.current = newId;
+            savedRevisionRef.current = Math.max(savedRevisionRef.current, snapshotRevision);
+
+            await logAuditEvent({
+              eventType: 'DECLARATION_DRAFT_CREATED',
+              userId: saveUserId,
+              entityType: 'aes_declaration',
+              entityId: newId,
+              description: `New draft declaration created locally`,
+            });
+
+            if (isMountedRef.current && sessionTokenRef.current === capturedSessionToken) {
+              setDraftId(newId);
+            }
+          }
+
+          if (isMountedRef.current && sessionTokenRef.current === capturedSessionToken) {
+            setLastSaved(true);
+            setAutoSaveError(false);
+          }
+
+          // Flush once more if newer edits arrived while SQLite write was in progress
+          const hasNewerEdits = formRevisionRef.current > snapshotRevision;
+          if (
+            !hasNewerEdits ||
+            !isMountedRef.current ||
+            sessionTokenRef.current !== capturedSessionToken ||
+            (isSubmittingRef.current && !options.allowWhileSubmitting) ||
+            !isValidIsoDate(formStateRef.current.incidentDate.trim())
+          ) {
+            return draftIdRef.current;
+          }
+        }
+      };
+
+      const savePromise = runSave();
+      inFlightSaveRef.current = { sessionToken: capturedSessionToken, promise: savePromise };
+
+      try {
+        return await savePromise;
+      } catch (err) {
+        if (isMountedRef.current && sessionTokenRef.current === capturedSessionToken) {
+          setLastSaved(false);
+          setAutoSaveError(true);
+        }
+        if (!options.silent) {
+          throw err;
+        }
+        return undefined;
+      } finally {
+        if (inFlightSaveRef.current?.promise === savePromise) {
+          inFlightSaveRef.current = null;
+        }
+        if (isMountedRef.current && !options.silent) {
+          setIsAutoSaving(false);
+        }
+      }
+    },
+    []
+  );
+
+  // Tab/screen focus continuity:
+  // - Leaving focus flushes any dirty valid edits silently to SQLite while keeping local state mounted.
+  // - Returning to focus verifies an active persisted draft is still editable without clobbering local edits.
+  useEffect(() => {
+    const wasFocused = prevIsFocusedRef.current;
+    prevIsFocusedRef.current = isFocused;
+
+    if (wasFocused && !isFocused) {
+      if (
+        !isSubmittingRef.current &&
+        hasUserEditsRef.current &&
+        formRevisionRef.current > savedRevisionRef.current
+      ) {
+        void persistDraft({ silent: true, onlyIfDirty: true });
+      }
+      return;
     }
-  };
+
+    if (!wasFocused && isFocused && isAuthorized && currentUserId) {
+      const activeDraftId = draftIdRef.current;
+      if (!activeDraftId || isSubmittingRef.current) {
+        return;
+      }
+
+      const capturedSessionToken = sessionTokenRef.current;
+      const capturedScopeKey = currentScopeKey;
+      (async () => {
+        try {
+          if (
+            inFlightSaveRef.current &&
+            inFlightSaveRef.current.sessionToken === capturedSessionToken
+          ) {
+            await inFlightSaveRef.current.promise.catch(() => undefined);
+          }
+          if (
+            !isMountedRef.current ||
+            sessionTokenRef.current !== capturedSessionToken ||
+            initializedScopeKeyRef.current !== capturedScopeKey
+          ) {
+            return;
+          }
+
+          const db = getDatabase();
+          const decl = await db.getDeclarationById(activeDraftId, currentUserId);
+          if (
+            !isMountedRef.current ||
+            sessionTokenRef.current !== capturedSessionToken ||
+            initializedScopeKeyRef.current !== capturedScopeKey
+          ) {
+            return;
+          }
+
+          if (!decl || decl.status !== 'draft') {
+            resetFormState(undefined, formatLocalIsoDate());
+            return;
+          }
+
+          if (!hasUserEditsRef.current && formRevisionRef.current === savedRevisionRef.current) {
+            applyFormSnapshot({
+              incidentDate: decl.incident_date || '',
+              incidentType: decl.incident_type || 'percutaneous_exposure',
+              circumstances: decl.circumstances || '',
+              exposureDescription: decl.exposure_description || '',
+              protectiveMeasures: decl.protective_measures_taken || '',
+              departmentCode: decl.department_code || '',
+              notes: decl.notes || '',
+            });
+            savedRevisionRef.current = formRevisionRef.current;
+            setLastSaved(true);
+            setAutoSaveError(false);
+          }
+        } catch {
+          // Focus re-verification is best-effort; preserve local edits on read error
+        }
+      })();
+    }
+  }, [
+    isFocused,
+    isAuthorized,
+    currentUserId,
+    currentScopeKey,
+    persistDraft,
+    resetFormState,
+    applyFormSnapshot,
+  ]);
 
   // Explicit Save Draft Button
   const handleSaveDraft = async () => {
-    if (!validateStep(step)) return;
+    if (savingRef.current || submitting || !validateStep(step)) return;
+    savingRef.current = true;
     setSaving(true);
     try {
       const savedId = await persistDraft({ silent: false });
       if (savedId) {
+        triggerTactileFeedback('confirmation');
         aesToast.show({
           variant: 'success',
           title: t('toast.draftSaved', locale),
@@ -316,30 +743,69 @@ export const DeclarationFormScreen: React.FC = () => {
       // Do not silently report success; preserve in-memory form values; show localized non-clinical error
       Alert.alert(t('error.saveFailed', locale), t('form.saveDraftError', locale));
     } finally {
+      savingRef.current = false;
       if (isMountedRef.current) setSaving(false);
     }
   };
 
   // Forward Navigation
-  const handleNextStep = async () => {
-    if (!validateStep(step)) return;
-
-    // Auto-save on step transition
-    await persistDraft({ silent: true });
-
-    if (step < 5) {
-      setStep((prev) => prev + 1);
+  const handleNextStep = useCallback(async () => {
+    if (transitionRef.current || submitting || saving || !validateStep(step)) return;
+    transitionRef.current = true;
+    setTransitioning(true);
+    try {
+      await persistDraft({ silent: true });
+      if (step < 5 && isMountedRef.current) {
+        setStep((prev) => prev + 1);
+      }
+    } finally {
+      transitionRef.current = false;
+      if (isMountedRef.current) setTransitioning(false);
     }
-  };
+  }, [persistDraft, saving, step, submitting, validateStep]);
 
   // Backward Navigation
-  const handlePrevStep = () => {
+  const handlePrevStep = useCallback(async () => {
+    if (transitionRef.current || submitting || saving) return;
     if (step > 1) {
+      transitionRef.current = true;
+      setTransitioning(true);
       setStep((prev) => prev - 1);
-    } else {
-      navigation.goBack();
+      transitionRef.current = false;
+      setTransitioning(false);
+      return;
     }
-  };
+
+    if (!validateStep(1)) return;
+    if (
+      hasUserEditsRef.current &&
+      formRevisionRef.current > savedRevisionRef.current &&
+      isAuthorized &&
+      currentUserId &&
+      isValidIsoDate(formStateRef.current.incidentDate.trim())
+    ) {
+      await persistDraft({ silent: true, onlyIfDirty: true });
+    }
+    if (isMountedRef.current) navigation.goBack();
+  }, [
+    currentUserId,
+    isAuthorized,
+    navigation,
+    persistDraft,
+    saving,
+    step,
+    submitting,
+    validateStep,
+  ]);
+
+  useEffect(() => {
+    if (!isFocused) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      void handlePrevStep();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [handlePrevStep, isFocused]);
 
   // Submission Handler
   const handleSubmit = async () => {
@@ -351,18 +817,18 @@ export const DeclarationFormScreen: React.FC = () => {
     if (!validateAll()) return;
     if (submitting || isSubmittingRef.current) return;
 
+    const capturedSessionToken = sessionTokenRef.current;
     isSubmittingRef.current = true;
     setSubmitting(true);
     try {
-      let targetId = draftIdRef.current;
-      if (!targetId) {
-        targetId = await persistDraft({ silent: false });
-      } else {
-        await persistDraft({ silent: false });
-      }
+      const targetId = await persistDraft({ silent: false, allowWhileSubmitting: true });
 
       if (!targetId) {
         throw new Error('Unable to create draft record for submission');
+      }
+
+      if (sessionTokenRef.current !== capturedSessionToken) {
+        return;
       }
 
       const activeSubmitContext = useDemoRoleStore.getState().activeContext;
@@ -374,7 +840,7 @@ export const DeclarationFormScreen: React.FC = () => {
       }
 
       const db = getDatabase();
-      await db.submitDeclaration(targetId);
+      await db.submitDeclaration(targetId, activeSubmitContext.userId);
 
       const decl = await db.getDeclarationById(targetId, activeSubmitContext.userId);
 
@@ -383,17 +849,49 @@ export const DeclarationFormScreen: React.FC = () => {
         userId: activeSubmitContext.userId,
         entityType: 'aes_declaration',
         entityId: targetId,
-        description: `Declaration ${decl?.reference_number || targetId} submitted locally`,
+        description: `Declaration ${decl?.reference_number || 'record'} submitted locally`,
       });
 
-      navigation.replace('submissionConfirmation', {
-        referenceNumber: decl?.reference_number || t('list.refUnavailable', locale),
-      });
+      const confirmationRef = decl?.reference_number || t('list.refUnavailable', localeRef.current);
+
+      if (sessionTokenRef.current === capturedSessionToken) {
+        resetFormState(undefined, formatLocalIsoDate());
+
+        if (isMountedRef.current) {
+          const navWithOptionalReplace = navigationRef.current as unknown as {
+            replace?: (
+              routeName: 'submissionConfirmation',
+              params: { referenceNumber: string }
+            ) => void;
+            navigate: (
+              routeName: 'submissionConfirmation',
+              params: { referenceNumber: string }
+            ) => void;
+          };
+          if (typeof navWithOptionalReplace.replace === 'function') {
+            navWithOptionalReplace.replace('submissionConfirmation', {
+              referenceNumber: confirmationRef,
+            });
+          } else {
+            navWithOptionalReplace.navigate('submissionConfirmation', {
+              referenceNumber: confirmationRef,
+            });
+          }
+        }
+      }
     } catch (error: unknown) {
-      // Submission failure: does not navigate to confirmation; preserves in-memory values; displays alert
-      const message =
-        error instanceof Error ? error.message : t('error.generic', locale);
-      Alert.alert(t('error.submitFailed', locale), message);
+      // Submission failure: does not navigate to confirmation; preserves in-memory values; displays safe alert
+      const rawMessage = error instanceof Error ? error.message : '';
+      const localizedUnauthorized = t('form.unauthorized', localeRef.current);
+      const safeMessage =
+        rawMessage === localizedUnauthorized || rawMessage.toLowerCase().includes('unauthorized')
+          ? localizedUnauthorized
+          : rawMessage.toLowerCase().includes('cannot be edited') ||
+              rawMessage.toLowerCase().includes('cannot submit') ||
+              rawMessage.toLowerCase().includes('not found')
+            ? t('form.saveDraftError', localeRef.current)
+            : t('error.generic', localeRef.current);
+      Alert.alert(t('error.submitFailed', localeRef.current), safeMessage);
     } finally {
       isSubmittingRef.current = false;
       if (isMountedRef.current) setSubmitting(false);
@@ -404,7 +902,7 @@ export const DeclarationFormScreen: React.FC = () => {
     return (
       <AesScreenContainer testID="declaration-form-loading">
         <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color={aesColors.primaryAction} />
+          <ActivityIndicator size="large" color={aesThemeColors.primaryAction} />
         </View>
       </AesScreenContainer>
     );
@@ -476,12 +974,14 @@ export const DeclarationFormScreen: React.FC = () => {
               onPress={handlePrevStep}
               accessibilityRole="button"
               accessibilityLabel={t('form.step.prev', locale)}
+              accessibilityState={{ disabled: submitting || saving || transitioning }}
+              disabled={submitting || saving || transitioning}
               testID="declaration-back-button"
             >
               <AppIcon
                 name={rtl ? 'chevron-right' : 'chevron-left'}
                 size={24}
-                color={aesColors.textPrimary}
+                color={aesThemeColors.textPrimary}
               />
             </TouchableOpacity>
 
@@ -497,12 +997,20 @@ export const DeclarationFormScreen: React.FC = () => {
                 <AppText style={styles.syncText}>{t('form.saving', locale)}</AppText>
               ) : autoSaveError ? (
                 <View style={styles.syncErrorBadge} testID="declaration-sync-error">
-                  <AppIcon name="alert-circle" size={12} color={aesColors.banners.error.text} />
+                  <AppIcon name="alert-circle" size={12} color={aesThemeColors.banners.error.text} />
                   <AppText style={styles.syncErrorText}>{t('form.autoSaveFailed', locale)}</AppText>
                 </View>
               ) : lastSaved ? (
                 <View style={styles.syncedBadge} testID="declaration-sync-success">
-                  <AppIcon name="check" size={12} color={aesColors.accentGreen} />
+                  <AnimatedAppIcon
+                    name="check"
+                    size={12}
+                    color={aesThemeColors.accentGreen}
+                    animationName="check-draw"
+                    active={lastSaved}
+                    trigger={savedCheckTrigger}
+                    decorative
+                  />
                   <AppText style={styles.syncText}>{t('form.autoSaved', locale)}</AppText>
                 </View>
               ) : null}
@@ -559,67 +1067,64 @@ export const DeclarationFormScreen: React.FC = () => {
                 style={styles.fieldGroup}
                 testID="declaration-incident-date-field"
               >
-                <AppTextInput
-                  style={[
-                    styles.textInput,
-                    errors.incidentDate && styles.inputErrorBorder,
-                    { textAlign: rtl ? 'right' : 'left' },
-                  ]}
+                <AesDatePicker
                   value={incidentDate}
-                  onChangeText={(val) => {
-                    setIncidentDate(val);
-                    if (errors.incidentDate) {
-                      setErrors((prev) => ({ ...prev, incidentDate: '' }));
-                    }
-                  }}
+                  onChange={updateIncidentDateField}
+                  label={t('form.incidentDate', locale)}
                   placeholder={t('form.incidentDate.placeholder', locale)}
-                  placeholderTextColor={aesColors.textPlaceholder}
-                  testID="declaration-incident-date-input"
-                  accessibilityLabel={t('form.incidentDate', locale)}
+                  invalid={Boolean(errors.incidentDate)}
+                  testID="declaration-incident-date-picker"
+                  inputTestID="declaration-incident-date-input"
                 />
               </AesFormControl>
 
               {/* Department Code */}
-              <View style={styles.fieldGroup}>
-                <View style={styles.labelRow}>
-                  <AppText style={styles.fieldLabel}>{t('form.departmentCode', locale)}</AppText>
-                  <AppText style={styles.optionalMark}>({t('form.optional', locale)})</AppText>
-                </View>
+              <AesFormControl
+                label={t('form.departmentCode', locale)}
+                optional
+                style={styles.fieldGroup}
+                testID="declaration-department-code-field"
+              >
                 <AppTextInput
                   style={[
                     styles.textInput,
                     { textAlign: rtl ? 'right' : 'left' },
                   ]}
                   value={departmentCode}
-                  onChangeText={setDepartmentCode}
+                  onChangeText={(value) => updateTextField('departmentCode', value)}
                   placeholder={t('form.departmentCode.placeholder', locale)}
-                  placeholderTextColor={aesColors.textPlaceholder}
+                  placeholderTextColor={aesThemeColors.textPlaceholder}
                   testID="declaration-department-code-input"
                   accessibilityLabel={t('form.departmentCode', locale)}
+                  autoCapitalize="characters"
+                  returnKeyType="next"
                 />
-              </View>
+              </AesFormControl>
 
               {/* Incident Notes / Specific Location */}
-              <View style={styles.fieldGroup}>
-                <View style={styles.labelRow}>
-                  <AppText style={styles.fieldLabel}>{t('form.notes', locale)}</AppText>
-                  <AppText style={styles.optionalMark}>({t('form.optional', locale)})</AppText>
-                </View>
+              <AesFormControl
+                label={t('form.notes', locale)}
+                optional
+                style={styles.fieldGroup}
+                testID="declaration-notes-field"
+              >
                 <AppTextInput
                   style={[
                     styles.textArea,
                     { textAlign: rtl ? 'right' : 'left' },
                   ]}
                   value={notes}
-                  onChangeText={setNotes}
+                  onChangeText={(value) => updateTextField('notes', value)}
                   placeholder={t('form.notes.placeholder', locale)}
-                  placeholderTextColor={aesColors.textPlaceholder}
+                  placeholderTextColor={aesThemeColors.textPlaceholder}
                   multiline
                   numberOfLines={3}
                   testID="declaration-notes-input"
                   accessibilityLabel={t('form.notes', locale)}
+                  returnKeyType="done"
+                  blurOnSubmit
                 />
-              </View>
+              </AesFormControl>
             </View>
           )}
 
@@ -635,7 +1140,7 @@ export const DeclarationFormScreen: React.FC = () => {
                   subtitle={t('form.incidentType.percutaneous.desc', locale)}
                   badgeCode="PERC"
                   selected={incidentType === 'percutaneous_exposure'}
-                  onPress={() => setIncidentType('percutaneous_exposure')}
+                  onPress={() => updateIncidentTypeField('percutaneous_exposure')}
                   variant="radio"
                   testID="incident-type-percutaneous_exposure"
                 />
@@ -646,7 +1151,7 @@ export const DeclarationFormScreen: React.FC = () => {
                   subtitle={t('form.incidentType.mucocutaneous.desc', locale)}
                   badgeCode="MUCO"
                   selected={incidentType === 'mucocutaneous_exposure'}
-                  onPress={() => setIncidentType('mucocutaneous_exposure')}
+                  onPress={() => updateIncidentTypeField('mucocutaneous_exposure')}
                   variant="radio"
                   testID="incident-type-mucocutaneous_exposure"
                 />
@@ -657,7 +1162,7 @@ export const DeclarationFormScreen: React.FC = () => {
                   subtitle={t('form.incidentType.other.desc', locale)}
                   badgeCode="AUTRE"
                   selected={incidentType === 'other'}
-                  onPress={() => setIncidentType('other')}
+                  onPress={() => updateIncidentTypeField('other')}
                   variant="radio"
                   testID="incident-type-other"
                 />
@@ -669,7 +1174,7 @@ export const DeclarationFormScreen: React.FC = () => {
                     subtitle={t('form.incidentType.sexual_assault.desc', locale)}
                     badgeCode="SPEC"
                     selected={incidentType === 'sexual_assault'}
-                    onPress={() => setIncidentType('sexual_assault')}
+                    onPress={() => updateIncidentTypeField('sexual_assault')}
                     variant="radio"
                     testID="incident-type-sexual_assault"
                   />
@@ -687,48 +1192,52 @@ export const DeclarationFormScreen: React.FC = () => {
           {step === 3 && (
             <View style={styles.stepContainer} testID="declaration-step-3">
               {/* Circumstances */}
-              <View style={styles.fieldGroup}>
-                <View style={styles.labelRow}>
-                  <AppText style={styles.fieldLabel}>{t('form.circumstances', locale)}</AppText>
-                  <AppText style={styles.optionalMark}>({t('form.optional', locale)})</AppText>
-                </View>
+              <AesFormControl
+                label={t('form.circumstances', locale)}
+                optional
+                style={styles.fieldGroup}
+                testID="declaration-circumstances-field"
+              >
                 <AppTextInput
                   style={[
                     styles.textArea,
                     { textAlign: rtl ? 'right' : 'left' },
                   ]}
                   value={circumstances}
-                  onChangeText={setCircumstances}
+                  onChangeText={(value) => updateTextField('circumstances', value)}
                   placeholder={t('form.circumstances.placeholder', locale)}
-                  placeholderTextColor={aesColors.textPlaceholder}
+                  placeholderTextColor={aesThemeColors.textPlaceholder}
                   multiline
                   numberOfLines={4}
                   testID="declaration-circumstances-input"
                   accessibilityLabel={t('form.circumstances', locale)}
+                  blurOnSubmit
                 />
-              </View>
+              </AesFormControl>
 
               {/* Exposure Nature */}
-              <View style={styles.fieldGroup}>
-                <View style={styles.labelRow}>
-                  <AppText style={styles.fieldLabel}>{t('form.exposureDescription', locale)}</AppText>
-                  <AppText style={styles.optionalMark}>({t('form.optional', locale)})</AppText>
-                </View>
+              <AesFormControl
+                label={t('form.exposureDescription', locale)}
+                optional
+                style={styles.fieldGroup}
+                testID="declaration-exposure-desc-field"
+              >
                 <AppTextInput
                   style={[
                     styles.textArea,
                     { textAlign: rtl ? 'right' : 'left' },
                   ]}
                   value={exposureDescription}
-                  onChangeText={setExposureDescription}
+                  onChangeText={(value) => updateTextField('exposureDescription', value)}
                   placeholder={t('form.exposureDescription.placeholder', locale)}
-                  placeholderTextColor={aesColors.textPlaceholder}
+                  placeholderTextColor={aesThemeColors.textPlaceholder}
                   multiline
                   numberOfLines={4}
                   testID="declaration-exposure-desc-input"
                   accessibilityLabel={t('form.exposureDescription', locale)}
+                  blurOnSubmit
                 />
-              </View>
+              </AesFormControl>
             </View>
           )}
 
@@ -738,32 +1247,34 @@ export const DeclarationFormScreen: React.FC = () => {
           {step === 4 && (
             <View style={styles.stepContainer} testID="declaration-step-4">
               <View style={styles.freeTextNotice}>
-                <AppIcon name="info" size={16} color="#0D47A1" style={styles.noticeIcon} />
+                <AppIcon name="info" size={16} color={aesThemeColors.banners.info.text} style={styles.noticeIcon} />
                 <AppText style={styles.noticeText}>
                   {t('form.step4.advisory', locale)}
                 </AppText>
               </View>
 
-              <View style={styles.fieldGroup}>
-                <View style={styles.labelRow}>
-                  <AppText style={styles.fieldLabel}>{t('form.protectiveMeasures', locale)}</AppText>
-                  <AppText style={styles.optionalMark}>({t('form.optional', locale)})</AppText>
-                </View>
+              <AesFormControl
+                label={t('form.protectiveMeasures', locale)}
+                optional
+                style={styles.fieldGroup}
+                testID="declaration-protective-measures-field"
+              >
                 <AppTextInput
                   style={[
                     styles.textAreaLarge,
                     { textAlign: rtl ? 'right' : 'left' },
                   ]}
                   value={protectiveMeasures}
-                  onChangeText={setProtectiveMeasures}
+                  onChangeText={(value) => updateTextField('protectiveMeasures', value)}
                   placeholder={t('form.protectiveMeasures.placeholder', locale)}
-                  placeholderTextColor={aesColors.textPlaceholder}
+                  placeholderTextColor={aesThemeColors.textPlaceholder}
                   multiline
                   numberOfLines={6}
                   testID="declaration-protective-measures-input"
                   accessibilityLabel={t('form.protectiveMeasures', locale)}
+                  blurOnSubmit
                 />
-              </View>
+              </AesFormControl>
             </View>
           )}
 
@@ -837,8 +1348,23 @@ export const DeclarationFormScreen: React.FC = () => {
                   variant="checkbox"
                   testID="declaration-attestation-checkbox"
                 />
+                {errors.incidentDate ? (
+                  <AppText
+                    accessibilityRole="alert"
+                    accessibilityLiveRegion="polite"
+                    style={styles.errorText}
+                  >
+                    {errors.incidentDate}
+                  </AppText>
+                ) : null}
                 {errors.attestation ? (
-                  <AppText style={styles.errorText}>{errors.attestation}</AppText>
+                  <AppText
+                    accessibilityRole="alert"
+                    accessibilityLiveRegion="polite"
+                    style={styles.errorText}
+                  >
+                    {errors.attestation}
+                  </AppText>
                 ) : null}
               </View>
 
@@ -858,6 +1384,7 @@ export const DeclarationFormScreen: React.FC = () => {
                 title={t('form.step.prev', locale)}
                 onPress={handlePrevStep}
                 variant="outline"
+                disabled={submitting || saving || transitioning}
                 style={styles.halfButton}
                 testID="declaration-prev-step-button"
               />
@@ -868,7 +1395,7 @@ export const DeclarationFormScreen: React.FC = () => {
               onPress={handleSaveDraft}
               variant="secondary"
               loading={saving}
-              disabled={submitting}
+              disabled={submitting || saving || transitioning}
               style={styles.halfButton}
               testID="declaration-save-draft-button"
             />
@@ -878,6 +1405,8 @@ export const DeclarationFormScreen: React.FC = () => {
                 title={t('form.step.next', locale)}
                 onPress={handleNextStep}
                 variant="primary"
+                loading={transitioning}
+                disabled={submitting || saving || transitioning}
                 style={styles.halfButton}
                 testID="declaration-next-step-button"
               />
@@ -887,7 +1416,7 @@ export const DeclarationFormScreen: React.FC = () => {
                 onPress={handleSubmit}
                 variant="primary"
                 loading={submitting}
-                disabled={saving}
+                disabled={submitting || saving || transitioning}
                 style={styles.halfButton}
                 testID="declaration-submit-button"
               />
@@ -899,7 +1428,7 @@ export const DeclarationFormScreen: React.FC = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (aesThemeColors: AesThemePalette) => StyleSheet.create({
   keyboardContainer: {
     flex: 1,
   },
@@ -913,8 +1442,8 @@ const styles = StyleSheet.create({
     paddingTop: aesSpacing.sm,
     paddingBottom: aesSpacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: aesColors.borderSubdued,
-    backgroundColor: aesColors.surface,
+    borderBottomColor: aesThemeColors.borderSubdued,
+    backgroundColor: aesThemeColors.surface,
   },
   headerTopRow: {
     flexDirection: 'row',
@@ -923,8 +1452,8 @@ const styles = StyleSheet.create({
     minHeight: 44,
   },
   backButton: {
-    width: 40,
-    height: 40,
+    width: 48,
+    height: 48,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -934,17 +1463,18 @@ const styles = StyleSheet.create({
   },
   stepIndicatorText: {
     ...aesTypography.labelSmall,
-    color: aesColors.accentGreen,
+    color: aesThemeColors.accentGreen,
     fontWeight: '700',
     letterSpacing: 0.5,
   },
   headerTitleText: {
     ...aesTypography.label,
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
     fontWeight: '600',
   },
   headerRight: {
-    minWidth: 70,
+    maxWidth: 110,
+    flexShrink: 1,
     alignItems: 'flex-end',
   },
   syncedBadge: {
@@ -954,8 +1484,8 @@ const styles = StyleSheet.create({
   },
   syncText: {
     ...aesTypography.caption,
-    fontSize: 10,
-    color: aesColors.accentGreen,
+    color: aesThemeColors.accentGreen,
+    textAlign: 'right',
   },
   syncErrorBadge: {
     flexDirection: 'row',
@@ -964,8 +1494,7 @@ const styles = StyleSheet.create({
   },
   syncErrorText: {
     ...aesTypography.caption,
-    fontSize: 10,
-    color: aesColors.banners.error.text,
+    color: aesThemeColors.banners.error.text,
   },
   progressBarRow: {
     flexDirection: 'row',
@@ -980,10 +1509,10 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   progressSegmentFilled: {
-    backgroundColor: aesColors.primaryAction,
+    backgroundColor: aesThemeColors.primaryAction,
   },
   progressSegmentEmpty: {
-    backgroundColor: '#E0E0E0',
+    backgroundColor: aesThemeColors.primaryActionDisabled,
   },
   scrollArea: {
     flex: 1,
@@ -999,11 +1528,11 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     ...aesTypography.heading2,
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
   },
   sectionSubtitle: {
     ...aesTypography.bodySmall,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
     lineHeight: 18,
   },
   stepContainer: {
@@ -1019,58 +1548,58 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     ...aesTypography.label,
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
     fontWeight: '600',
   },
   requiredMark: {
     ...aesTypography.caption,
-    color: aesColors.banners.error.text,
+    color: aesThemeColors.banners.error.text,
     fontWeight: '600',
   },
   optionalMark: {
     ...aesTypography.caption,
-    color: aesColors.textTertiary,
+    color: aesThemeColors.textTertiary,
   },
   textInput: {
-    backgroundColor: aesColors.surface,
+    backgroundColor: aesThemeColors.surface,
     borderWidth: 1,
-    borderColor: aesColors.borderMedium,
+    borderColor: aesThemeColors.borderMedium,
     borderRadius: aesRadii.input,
     paddingHorizontal: aesSpacing.md,
     paddingVertical: aesSpacing.sm,
     ...aesTypography.body,
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
   },
   textArea: {
-    backgroundColor: aesColors.surface,
+    backgroundColor: aesThemeColors.surface,
     borderWidth: 1,
-    borderColor: aesColors.borderMedium,
+    borderColor: aesThemeColors.borderMedium,
     borderRadius: aesRadii.input,
     paddingHorizontal: aesSpacing.md,
     paddingVertical: aesSpacing.sm,
     ...aesTypography.body,
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
     textAlignVertical: 'top',
     minHeight: 80,
   },
   textAreaLarge: {
-    backgroundColor: aesColors.surface,
+    backgroundColor: aesThemeColors.surface,
     borderWidth: 1,
-    borderColor: aesColors.borderMedium,
+    borderColor: aesThemeColors.borderMedium,
     borderRadius: aesRadii.input,
     paddingHorizontal: aesSpacing.md,
     paddingVertical: aesSpacing.sm,
     ...aesTypography.body,
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
     textAlignVertical: 'top',
     minHeight: 140,
   },
   inputErrorBorder: {
-    borderColor: aesColors.banners.error.text,
+    borderColor: aesThemeColors.banners.error.text,
   },
   errorText: {
     ...aesTypography.caption,
-    color: aesColors.banners.error.text,
+    color: aesThemeColors.banners.error.text,
     marginTop: 2,
   },
   optionsList: {
@@ -1079,11 +1608,11 @@ const styles = StyleSheet.create({
   freeTextNotice: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#E3F2FD',
+    backgroundColor: aesThemeColors.banners.info.bg,
     padding: aesSpacing.md,
     borderRadius: aesRadii.card,
     borderWidth: 1,
-    borderColor: '#90CAF9',
+    borderColor: aesThemeColors.banners.info.border,
     gap: aesSpacing.xs,
   },
   noticeIcon: {
@@ -1091,18 +1620,18 @@ const styles = StyleSheet.create({
   },
   noticeText: {
     ...aesTypography.caption,
-    color: '#0D47A1',
+    color: aesThemeColors.banners.info.text,
     flex: 1,
     lineHeight: 16,
   },
   summaryCard: {
     gap: aesSpacing.xs,
     padding: aesSpacing.md,
-    backgroundColor: aesColors.surface,
+    backgroundColor: aesThemeColors.surface,
   },
   summaryCardHeader: {
     ...aesTypography.subheading,
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
     marginBottom: aesSpacing.xs,
   },
   summaryRow: {
@@ -1110,16 +1639,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 4,
     borderBottomWidth: 1,
-    borderBottomColor: aesColors.borderSubdued,
+    borderBottomColor: aesThemeColors.borderSubdued,
   },
   summaryLabel: {
     ...aesTypography.labelSmall,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
     fontWeight: '600',
   },
   summaryValue: {
     ...aesTypography.bodySmall,
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
     fontWeight: '500',
   },
   summaryBlock: {
@@ -1128,8 +1657,8 @@ const styles = StyleSheet.create({
   },
   summaryBlockText: {
     ...aesTypography.bodySmall,
-    color: aesColors.textPrimary,
-    backgroundColor: aesColors.surfaceSubdued,
+    color: aesThemeColors.textPrimary,
+    backgroundColor: aesThemeColors.surfaceSubdued,
     padding: aesSpacing.xs,
     borderRadius: aesRadii.chip,
   },
@@ -1139,7 +1668,7 @@ const styles = StyleSheet.create({
   },
   disclaimerText: {
     ...aesTypography.caption,
-    color: aesColors.textTertiary,
+    color: aesThemeColors.textTertiary,
     fontStyle: 'italic',
     textAlign: 'center',
     marginTop: aesSpacing.xs,
@@ -1149,18 +1678,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: aesSpacing.screenHorizontal,
     paddingTop: aesSpacing.sm,
     paddingBottom: aesSpacing.md,
-    backgroundColor: aesColors.surface,
+    backgroundColor: aesThemeColors.surface,
     borderTopWidth: 1,
-    borderTopColor: aesColors.borderSubdued,
+    borderTopColor: aesThemeColors.borderSubdued,
     ...aesShadows.card,
   },
   footerButtonsRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: aesSpacing.sm,
   },
   halfButton: {
     flex: 1,
+    flexBasis: 120,
   },
 });
 

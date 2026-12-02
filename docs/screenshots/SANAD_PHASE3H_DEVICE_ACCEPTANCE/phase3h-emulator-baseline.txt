@@ -1,0 +1,32 @@
+Captured: 2026-11-25T20:11:41.5799317+01:00 Device: emulator-5554
+> adb -s emulator-5554 shell wm size
+Physical size: 1220x2712
+Override size: 900x1800 (already applied by concurrently running compact-layout command; original physical size was 1220x2712 and density 480dpi)
+> adb -s emulator-5554 shell wm density
+Physical density: 480
+> adb -s emulator-5554 shell settings get system font_scale
+1.0
+> adb -s emulator-5554 shell settings get system user_rotation
+0
+> adb -s emulator-5554 shell settings get system accelerometer_rotation
+1
+> adb -s emulator-5554 shell settings get system screen_brightness
+102
+> adb -s emulator-5554 shell settings get system screen_off_timeout
+2147483647
+> adb -s emulator-5554 shell settings get secure ui_night_mode
+1
+> adb -s emulator-5554 shell cmd uimode night
+Night mode: no
+> adb -s emulator-5554 shell settings get secure enabled_accessibility_services
+null
+> adb -s emulator-5554 shell settings get secure touch_exploration_enabled
+0
+> adb -s emulator-5554 shell settings get global window_animation_scale
+1.0
+> adb -s emulator-5554 shell settings get global transition_animation_scale
+1.0
+> adb -s emulator-5554 shell settings get global animator_duration_scale
+null
+
+

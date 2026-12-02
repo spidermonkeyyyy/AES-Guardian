@@ -65,40 +65,52 @@ describe('DeclarationListScreen controlled UI Kitten migration', () => {
     useDemoRoleStore.getState().setRole('exposed_professional');
 
     const db = getDatabase();
-    const draft = await db.createDraft({
-      declared_by_user_id: 1,
-      incident_date: '2026-03-01',
-      incident_type: 'percutaneous_exposure',
-      circumstances: 'Needlestick during suturing',
-    });
-    const submitted = await db.createDraft({
-      declared_by_user_id: 1,
-      incident_date: '2026-03-02',
-      incident_type: 'mucocutaneous_exposure',
-      circumstances: 'Splash during care',
-    });
-    await db.submitDeclaration(submitted);
+    const draft = await db.createDraft(
+      {
+        declared_by_user_id: 1,
+        incident_date: '2026-03-01',
+        incident_type: 'percutaneous_exposure',
+        circumstances: 'Needlestick during suturing',
+      },
+      1,
+    );
+    const submitted = await db.createDraft(
+      {
+        declared_by_user_id: 1,
+        incident_date: '2026-03-02',
+        incident_type: 'mucocutaneous_exposure',
+        circumstances: 'Splash during care',
+      },
+      1,
+    );
+    await db.submitDeclaration(submitted, 1);
 
-    const underReview = await db.createDraft({
-      declared_by_user_id: 1,
-      incident_date: '2026-03-03',
-      incident_type: 'other',
-      circumstances: 'Incident under review',
-    });
-    await db.submitDeclaration(underReview);
+    const underReview = await db.createDraft(
+      {
+        declared_by_user_id: 1,
+        incident_date: '2026-03-03',
+        incident_type: 'other',
+        circumstances: 'Incident under review',
+      },
+      1,
+    );
+    await db.submitDeclaration(underReview, 1);
     await db.createAdministrativeReview({
       declaration_id: underReview,
       reviewer_user_id: 2,
       outcome: 'acknowledged',
     });
 
-    const resubmitted = await db.createDraft({
-      declared_by_user_id: 1,
-      incident_date: '2026-03-04',
-      incident_type: 'percutaneous_exposure',
-      circumstances: 'Corrected incident',
-    });
-    await db.submitDeclaration(resubmitted);
+    const resubmitted = await db.createDraft(
+      {
+        declared_by_user_id: 1,
+        incident_date: '2026-03-04',
+        incident_type: 'percutaneous_exposure',
+        circumstances: 'Corrected incident',
+      },
+      1,
+    );
+    await db.submitDeclaration(resubmitted, 1);
     const review = await db.createAdministrativeReview({
       declaration_id: resubmitted,
       reviewer_user_id: 2,
@@ -112,13 +124,21 @@ describe('DeclarationListScreen controlled UI Kitten migration', () => {
       response_text: 'Protective equipment clarified',
     });
 
-    foreignDeclarationId = await db.createDraft({
-      declared_by_user_id: 4,
-      incident_date: '2026-03-05',
-      incident_type: 'other',
-      circumstances: 'Another professional declaration',
+    const foreignUserId = await db.insertDemoUser({
+      username: 'prof.demo.foreign.list',
+      display_name: 'Autre Professionnel Exposé (Démo)',
+      role: 'exposed_professional',
     });
-    await db.submitDeclaration(foreignDeclarationId);
+    foreignDeclarationId = await db.createDraft(
+      {
+        declared_by_user_id: foreignUserId,
+        incident_date: '2026-03-05',
+        incident_type: 'other',
+        circumstances: 'Another professional declaration',
+      },
+      foreignUserId,
+    );
+    await db.submitDeclaration(foreignDeclarationId, foreignUserId);
 
     declarationIds = { draft, submitted, underReview, resubmitted };
   });
@@ -243,6 +263,8 @@ describe('DeclarationListScreen controlled UI Kitten migration', () => {
       const control = screen.getByTestId(`filter-chip-${key}`);
       expect(control.props.accessibilityRole).toBe('button');
       expect(StyleSheet.flatten(control.props.style).minHeight).toBeGreaterThanOrEqual(48);
+      expect(StyleSheet.flatten(control.props.style).flexShrink).toBe(0);
+      expect(StyleSheet.flatten(control.props.style).paddingHorizontal).toBeLessThanOrEqual(8);
       fireEvent.press(control);
       expect(control.props.accessibilityState.selected).toBe(true);
     }
@@ -318,7 +340,7 @@ describe('DeclarationListScreen controlled UI Kitten migration', () => {
       );
 
     expect(draftReference).not.toBe('');
-    fireEvent.changeText(input, draftReference.slice(0, 10).toLowerCase());
+    fireEvent.changeText(input, draftReference.toLowerCase());
     await waitFor(() => {
       expect(visibleIds()).toEqual(new Set([`declaration-card-${declarationIds.draft}`]));
     });

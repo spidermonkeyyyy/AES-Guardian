@@ -25,12 +25,7 @@ import {
   getLayoutRowDirection,
   getLayoutTextAlign,
 } from '../../../localization';
-import {
-  aesColors,
-  aesRadii,
-  aesSpacing,
-  aesTypography,
-} from '../../../theme/tokens';
+import { aesRadii, aesSpacing, aesTypography } from '../../../theme/tokens';
 import { RootStackParamList } from '../../../navigation/routes';
 import { formatPreventionDate } from '../prevention-date-format';
 import {
@@ -41,11 +36,13 @@ import {
   AesScreenHeader,
   AesStatusBadge,
 } from '../components';
+import { useAesThemePalette, type AesThemePalette } from '../../../theme/useAesThemePalette';
 
 type RouteProps = RouteProp<RootStackParamList, 'preventionActionDetail'>;
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
 export const PreventionActionDetailScreen: React.FC = () => {
+  const aesThemeColors = useAesThemePalette();
   const route = useRoute<RouteProps>();
   const navigation = useNavigation<NavProp>();
   const locale = useLocale();
@@ -53,7 +50,7 @@ export const PreventionActionDetailScreen: React.FC = () => {
   const rtl = layoutDirection === 'rtl';
   const rowDirection = getLayoutRowDirection(layoutDirection);
   const textAlign = getLayoutTextAlign(layoutDirection);
-  const styles = createStyles(rtl);
+  const styles = createStyles(rtl, aesThemeColors);
   const { activeContext } = useDemoRoleStore();
   const canView = canViewPreventionActions(activeContext);
   const canManage = canManagePreventionActions(activeContext);
@@ -293,7 +290,7 @@ export const PreventionActionDetailScreen: React.FC = () => {
         </AesCard>
       ) : loading ? (
         <View testID="prevention-detail-loading" style={styles.stateContainer}>
-          <ActivityIndicator size="large" color={aesColors.accentGreen} />
+          <ActivityIndicator size="large" color={aesThemeColors.accentGreen} />
           <AppText style={[styles.bodyText, rtl && styles.rtlText]}>{t('app.loading', locale)}</AppText>
         </View>
       ) : loadError ? (
@@ -561,7 +558,7 @@ export const PreventionActionDetailScreen: React.FC = () => {
   );
 };
 
-function createStyles(rtl: boolean) {
+function createStyles(rtl: boolean, aesThemeColors: AesThemePalette) {
   return StyleSheet.create({
     content: { paddingHorizontal: 0 },
     contentBody: {
@@ -590,37 +587,37 @@ function createStyles(rtl: boolean) {
     rowReverse: { flexDirection: 'row-reverse' },
     reference: {
       ...aesTypography.code,
-      color: aesColors.textSecondary,
+      color: aesThemeColors.textSecondary,
     },
     title: {
       ...aesTypography.heading1,
-      color: aesColors.textPrimary,
+      color: aesThemeColors.textPrimary,
       marginBottom: aesSpacing.sm,
     },
     description: {
       ...aesTypography.body,
-      color: aesColors.textSecondary,
+      color: aesThemeColors.textSecondary,
       lineHeight: 24,
     },
     detailCard: { marginBottom: aesSpacing.md },
     sectionTitle: {
       ...aesTypography.heading2,
-      color: aesColors.textPrimary,
+      color: aesThemeColors.textPrimary,
       marginBottom: aesSpacing.md,
     },
     infoRow: {
       paddingVertical: aesSpacing.sm,
       borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: aesColors.borderSubdued,
+      borderBottomColor: aesThemeColors.borderSubdued,
     },
     infoLabel: {
       ...aesTypography.label,
-      color: aesColors.textSecondary,
+      color: aesThemeColors.textSecondary,
       marginBottom: aesSpacing.xs,
     },
     infoValue: {
       ...aesTypography.body,
-      color: aesColors.textPrimary,
+      color: aesThemeColors.textPrimary,
     },
     actionRow: {
       flexDirection: 'row',
@@ -633,46 +630,46 @@ function createStyles(rtl: boolean) {
       marginTop: aesSpacing.md,
       padding: aesSpacing.md,
       borderWidth: 1,
-      borderColor: aesColors.borderMedium,
+      borderColor: aesThemeColors.borderMedium,
       borderRadius: aesRadii.card,
-      backgroundColor: aesColors.surfaceSubdued,
+      backgroundColor: aesThemeColors.surfaceSubdued,
     },
     panelTitle: {
       ...aesTypography.heading2,
-      color: aesColors.textPrimary,
+      color: aesThemeColors.textPrimary,
       marginBottom: aesSpacing.sm,
     },
     fieldLabel: {
       ...aesTypography.label,
-      color: aesColors.textPrimary,
+      color: aesThemeColors.textPrimary,
       marginBottom: aesSpacing.xs,
     },
     noteInput: {
       minHeight: 80,
       borderWidth: 1,
-      borderColor: aesColors.borderMedium,
+      borderColor: aesThemeColors.borderMedium,
       borderRadius: aesRadii.input,
       padding: aesSpacing.md,
-      backgroundColor: aesColors.surface,
-      color: aesColors.textPrimary,
+      backgroundColor: aesThemeColors.surface,
+      color: aesThemeColors.textPrimary,
     },
     errorBanner: {
       marginTop: aesSpacing.md,
       padding: aesSpacing.md,
       borderWidth: 1,
-      borderColor: aesColors.banners.error.border,
+      borderColor: aesThemeColors.banners.error.border,
       borderRadius: aesRadii.card,
-      backgroundColor: aesColors.banners.error.bg,
+      backgroundColor: aesThemeColors.banners.error.bg,
     },
     errorText: {
       ...aesTypography.bodySmall,
-      color: aesColors.banners.error.text,
+      color: aesThemeColors.banners.error.text,
       textAlign: rtl ? 'right' : 'left',
       marginBottom: aesSpacing.sm,
     },
     bodyText: {
       ...aesTypography.body,
-      color: aesColors.textPrimary,
+      color: aesThemeColors.textPrimary,
     },
     auditRow: {
       flexDirection: 'row',
@@ -684,21 +681,21 @@ function createStyles(rtl: boolean) {
       height: 10,
       borderRadius: 5,
       marginTop: aesSpacing.xs,
-      backgroundColor: aesColors.accentGreen,
+      backgroundColor: aesThemeColors.accentGreen,
     },
     auditContent: { flex: 1 },
     auditDescription: {
       ...aesTypography.bodySmall,
-      color: aesColors.textPrimary,
+      color: aesThemeColors.textPrimary,
     },
     auditDate: {
       ...aesTypography.caption,
-      color: aesColors.textSecondary,
+      color: aesThemeColors.textSecondary,
       marginTop: aesSpacing.xs,
     },
     disclaimer: {
       ...aesTypography.caption,
-      color: aesColors.textSecondary,
+      color: aesThemeColors.textSecondary,
       textAlign: rtl ? 'right' : 'left',
       paddingVertical: aesSpacing.md,
     },

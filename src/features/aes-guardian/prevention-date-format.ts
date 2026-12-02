@@ -1,4 +1,5 @@
 import type { SupportedLocale } from '../../localization';
+import { datePartsToUtcDate, parseIsoDate } from '../../components/saved/dateOnly';
 
 const LOCALE_TAGS: Record<SupportedLocale, string> = {
   fr: 'fr-FR',
@@ -9,26 +10,6 @@ const LOCALE_TAGS: Record<SupportedLocale, string> = {
 const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIMESTAMP_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})$/i;
 
-function parseDateOnly(value: string): Date | null {
-  const match = DATE_ONLY_PATTERN.exec(value);
-  if (!match) return null;
-
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const date = new Date(0);
-  date.setUTCHours(0, 0, 0, 0);
-  date.setUTCFullYear(year, month - 1, day);
-  if (
-    date.getUTCFullYear() !== year ||
-    date.getUTCMonth() !== month - 1 ||
-    date.getUTCDate() !== day
-  ) {
-    return null;
-  }
-  return date;
-}
-
 export function formatPreventionDate(
   value: string | null | undefined,
   locale: SupportedLocale,
@@ -38,11 +19,11 @@ export function formatPreventionDate(
 
   let date: Date;
   if (DATE_ONLY_PATTERN.test(value)) {
-    const parsedDate = parseDateOnly(value);
-    if (!parsedDate) return null;
-    date = parsedDate;
+    const parts = parseIsoDate(value);
+    if (!parts) return null;
+    date = datePartsToUtcDate(parts);
   } else {
-    if (!TIMESTAMP_PATTERN.test(value) || !parseDateOnly(value.slice(0, 10))) return null;
+    if (!TIMESTAMP_PATTERN.test(value) || !parseIsoDate(value.slice(0, 10))) return null;
     date = new Date(value);
     if (Number.isNaN(date.getTime())) return null;
   }

@@ -1,0 +1,8 @@
+.claude
+.git
+android\.gradle
+android\app\build
+android\build
+android\compat\build
+android\compat-pointer-events\build
+node_modules

@@ -18,8 +18,8 @@ import {
 export class NativeSQLiteAdapter {
   private db: any;
 
-  constructor() {
-    this.db = new DatabaseSync(':memory:');
+  constructor(databasePath = ':memory:') {
+    this.db = new DatabaseSync(databasePath);
     this.db.exec('PRAGMA foreign_keys = ON;');
   }
 

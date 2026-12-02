@@ -67,14 +67,17 @@ describe('Phase 2C.3.1: Correction Response Workflow', () => {
     beforeEach(async () => {
       const db = getDatabase();
       // User 1 is prof.demo.expose (exposed_professional)
-      declId = await db.createDraft({
-        declared_by_user_id: 1,
-        incident_date: '2024-06-01',
-        incident_type: 'percutaneous_exposure',
-        exposure_description: 'Piqûre index droit',
-        circumstances: 'Prélèvement sanguin aux urgences',
-      });
-      await db.submitDeclaration(declId);
+      declId = await db.createDraft(
+        {
+          declared_by_user_id: 1,
+          incident_date: '2024-06-01',
+          incident_type: 'percutaneous_exposure',
+          exposure_description: 'Piqûre index droit',
+          circumstances: 'Prélèvement sanguin aux urgences',
+        },
+        1,
+      );
+      await db.submitDeclaration(declId, 1);
 
       // User 2 is admin.demo.review (admin_reviewer)
       const reviewRes = await db.createAdministrativeReview({
@@ -189,6 +192,46 @@ describe('Phase 2C.3.1: Correction Response Workflow', () => {
       expect(mockGoBack).toHaveBeenCalled();
       alertSpy.mockRestore();
     });
+
+    it('hides a loaded correction request immediately after the active role changes', async () => {
+      useDemoRoleStore.getState().setRole('exposed_professional');
+      const db = getDatabase();
+      const getPendingRequest = db.getLatestPendingCorrectionRequest.bind(db);
+      let releaseRequest!: () => void;
+      const requestBarrier = new Promise<void>((resolve) => {
+        releaseRequest = resolve;
+      });
+      const requestSpy = jest
+        .spyOn(db, 'getLatestPendingCorrectionRequest')
+        .mockImplementation(async (declarationId, userId) => {
+          await requestBarrier;
+          return getPendingRequest(declarationId, userId);
+        });
+
+      const component = render(
+        <ThemeProvider>
+          <CorrectionResponseScreen />
+        </ThemeProvider>,
+      );
+      await waitFor(() => expect(requestSpy).toHaveBeenCalledWith(declId, 1));
+
+      act(() => {
+        useDemoRoleStore.getState().setRole('tech_admin');
+      });
+      await act(async () => {
+        releaseRequest();
+      });
+
+      await waitFor(() => {
+        expect(component.getByTestId('correction-response-unauthorized')).toBeTruthy();
+      });
+      expect(component.queryByText('Préciser le calibre de l aiguille et le port de gants.')).toBeNull();
+      expect(component.queryByText('Données indispensables pour l évaluation du risque.')).toBeNull();
+      requestSpy.mockRestore();
+      act(() => {
+        useDemoRoleStore.getState().setRole('exposed_professional');
+      });
+    });
   });
 
   describe('DeclarationDetailsScreen — Correction workflow', () => {
@@ -196,12 +239,15 @@ describe('Phase 2C.3.1: Correction Response Workflow', () => {
 
     it('renders correction banner when status is correction_requested', async () => {
       const db = getDatabase();
-      declId = await db.createDraft({
-        declared_by_user_id: 1,
-        incident_date: '2024-06-03',
-        incident_type: 'percutaneous_exposure',
-      });
-      await db.submitDeclaration(declId);
+      declId = await db.createDraft(
+        {
+          declared_by_user_id: 1,
+          incident_date: '2024-06-03',
+          incident_type: 'percutaneous_exposure',
+        },
+        1,
+      );
+      await db.submitDeclaration(declId, 1);
       await db.createAdministrativeReview({
         declaration_id: declId,
         reviewer_user_id: 2,
@@ -236,12 +282,15 @@ describe('Phase 2C.3.1: Correction Response Workflow', () => {
 
     it('does not render correction banner when status is submitted', async () => {
       const db = getDatabase();
-      declId = await db.createDraft({
-        declared_by_user_id: 1,
-        incident_date: '2024-06-04',
-        incident_type: 'mucocutaneous_exposure',
-      });
-      await db.submitDeclaration(declId);
+      declId = await db.createDraft(
+        {
+          declared_by_user_id: 1,
+          incident_date: '2024-06-04',
+          incident_type: 'mucocutaneous_exposure',
+        },
+        1,
+      );
+      await db.submitDeclaration(declId, 1);
       mockRouteParams = { declarationId: declId };
 
       const component = render(
@@ -282,12 +331,15 @@ describe('Phase 2C.3.1: Correction Response Workflow', () => {
 
     it('highlights resubmitted declaration with response indicator badge', async () => {
       const db = getDatabase();
-      const declId = await db.createDraft({
-        declared_by_user_id: 1,
-        incident_date: '2024-06-05',
-        incident_type: 'percutaneous_exposure',
-      });
-      await db.submitDeclaration(declId);
+      const declId = await db.createDraft(
+        {
+          declared_by_user_id: 1,
+          incident_date: '2024-06-05',
+          incident_type: 'percutaneous_exposure',
+        },
+        1,
+      );
+      await db.submitDeclaration(declId, 1);
       const revRes = await db.createAdministrativeReview({
         declaration_id: declId,
         reviewer_user_id: 2,
@@ -330,12 +382,15 @@ describe('Phase 2C.3.1: Correction Response Workflow', () => {
 
     it('displays declarant response panel and re-review button', async () => {
       const db = getDatabase();
-      const declId = await db.createDraft({
-        declared_by_user_id: 1,
-        incident_date: '2024-06-06',
-        incident_type: 'percutaneous_exposure',
-      });
-      await db.submitDeclaration(declId);
+      const declId = await db.createDraft(
+        {
+          declared_by_user_id: 1,
+          incident_date: '2024-06-06',
+          incident_type: 'percutaneous_exposure',
+        },
+        1,
+      );
+      await db.submitDeclaration(declId, 1);
       const revRes = await db.createAdministrativeReview({
         declaration_id: declId,
         reviewer_user_id: 2,

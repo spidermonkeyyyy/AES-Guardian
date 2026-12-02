@@ -1,0 +1,7 @@
+com.sanad.compat.pointerevents.compat-pointer-events-pngs-0 C:\Users\User\Desktop\sure\AES-Guardian-phase0.2\android\compat-pointer-events\build\generated\res\pngs\release
+com.sanad.compat.pointerevents.compat-pointer-events-resValues-1 C:\Users\User\Desktop\sure\AES-Guardian-phase0.2\android\compat-pointer-events\build\generated\res\resValues\release
+com.sanad.compat.pointerevents.compat-pointer-events-mergeReleaseResources-2 C:\Users\User\Desktop\sure\AES-Guardian-phase0.2\android\compat-pointer-events\build\intermediates\incremental\release\mergeReleaseResources\merged.dir
+com.sanad.compat.pointerevents.compat-pointer-events-mergeReleaseResources-3 C:\Users\User\Desktop\sure\AES-Guardian-phase0.2\android\compat-pointer-events\build\intermediates\incremental\release\mergeReleaseResources\stripped.dir
+com.sanad.compat.pointerevents.compat-pointer-events-release-4 C:\Users\User\Desktop\sure\AES-Guardian-phase0.2\android\compat-pointer-events\build\intermediates\merged_res\release\mergeReleaseResources
+com.sanad.compat.pointerevents.compat-pointer-events-main-5 C:\Users\User\Desktop\sure\AES-Guardian-phase0.2\android\compat-pointer-events\src\main\res
+com.sanad.compat.pointerevents.compat-pointer-events-release-6 C:\Users\User\Desktop\sure\AES-Guardian-phase0.2\android\compat-pointer-events\src\release\res

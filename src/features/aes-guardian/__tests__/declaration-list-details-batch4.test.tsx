@@ -373,29 +373,38 @@ describe('AES Guardian Phase 2E.1.4.3.1: Batch 4 Acceptance Audit & Targeted Ver
 
       // User 1 declarations:
       // 1. draft
-      d1 = await db.createDraft({
-        declared_by_user_id: 1,
-        incident_date: '2026-03-01',
-        incident_type: 'percutaneous_exposure',
-        circumstances: 'Sharp needlestick in ICU',
-      });
+      d1 = await db.createDraft(
+        {
+          declared_by_user_id: 1,
+          incident_date: '2026-03-01',
+          incident_type: 'percutaneous_exposure',
+          circumstances: 'Sharp needlestick in ICU',
+        },
+        1,
+      );
       // 2. submitted
-      d2 = await db.createDraft({
-        declared_by_user_id: 1,
-        incident_date: '2026-03-02',
-        incident_type: 'mucocutaneous_exposure',
-        circumstances: 'Blood splash in ER',
-      });
-      await db.submitDeclaration(d2);
+      d2 = await db.createDraft(
+        {
+          declared_by_user_id: 1,
+          incident_date: '2026-03-02',
+          incident_type: 'mucocutaneous_exposure',
+          circumstances: 'Blood splash in ER',
+        },
+        1,
+      );
+      await db.submitDeclaration(d2, 1);
 
       // 3. under_review (submitted -> under_review via review)
-      d3 = await db.createDraft({
-        declared_by_user_id: 1,
-        incident_date: '2026-03-03',
-        incident_type: 'other',
-        circumstances: 'Splash under review',
-      });
-      await db.submitDeclaration(d3);
+      d3 = await db.createDraft(
+        {
+          declared_by_user_id: 1,
+          incident_date: '2026-03-03',
+          incident_type: 'other',
+          circumstances: 'Splash under review',
+        },
+        1,
+      );
+      await db.submitDeclaration(d3, 1);
       await db.createAdministrativeReview({
         declaration_id: d3,
         reviewer_user_id: 2,
@@ -403,13 +412,16 @@ describe('AES Guardian Phase 2E.1.4.3.1: Batch 4 Acceptance Audit & Targeted Ver
       });
 
       // 4. resubmitted (submitted -> correction_requested -> resubmitted)
-      d4 = await db.createDraft({
-        declared_by_user_id: 1,
-        incident_date: '2026-03-04',
-        incident_type: 'percutaneous_exposure',
-        circumstances: 'Resubmitted case',
-      });
-      await db.submitDeclaration(d4);
+      d4 = await db.createDraft(
+        {
+          declared_by_user_id: 1,
+          incident_date: '2026-03-04',
+          incident_type: 'percutaneous_exposure',
+          circumstances: 'Resubmitted case',
+        },
+        1,
+      );
+      await db.submitDeclaration(d4, 1);
       const rev = await db.createAdministrativeReview({
         declaration_id: d4,
         reviewer_user_id: 2,
@@ -423,14 +435,22 @@ describe('AES Guardian Phase 2E.1.4.3.1: Batch 4 Acceptance Audit & Targeted Ver
         response_text: 'Double gloves were used',
       });
 
-      // 5. User 4 submitted declaration (another declarant)
-      d5 = await db.createDraft({
-        declared_by_user_id: 4,
-        incident_date: '2026-03-05',
-        incident_type: 'other',
-        circumstances: 'Foreign declarant exposure',
+      // 5. Foreign exposed_professional submitted declaration (another declarant)
+      const foreignUserId = await db.insertDemoUser({
+        username: 'prof.demo.foreign.batch4.list',
+        display_name: 'Autre Professionnel (Démo)',
+        role: 'exposed_professional',
       });
-      await db.submitDeclaration(d5);
+      d5 = await db.createDraft(
+        {
+          declared_by_user_id: foreignUserId,
+          incident_date: '2026-03-05',
+          incident_type: 'other',
+          circumstances: 'Foreign declarant exposure',
+        },
+        foreignUserId,
+      );
+      await db.submitDeclaration(d5, foreignUserId);
     });
 
     it('exposed_professional lists strictly own declarations and never foreign declarants', async () => {
@@ -614,12 +634,15 @@ describe('AES Guardian Phase 2E.1.4.3.1: Batch 4 Acceptance Audit & Targeted Ver
       const circumstances =
         'Needlestick during an urgent procedure; the exposed professional was wearing gloves, ' +
         'the instrument had been used for a vascular access attempt, and the event was immediately reported.';
-      await getDatabase().createDraft({
-        declared_by_user_id: 1,
-        incident_date: '2026-03-06',
-        incident_type: 'percutaneous_exposure',
-        circumstances,
-      });
+      await getDatabase().createDraft(
+        {
+          declared_by_user_id: 1,
+          incident_date: '2026-03-06',
+          incident_type: 'percutaneous_exposure',
+          circumstances,
+        },
+        1,
+      );
 
       const { findByText } = render(
         <ThemeProvider>
@@ -633,11 +656,14 @@ describe('AES Guardian Phase 2E.1.4.3.1: Batch 4 Acceptance Audit & Targeted Ver
 
     it('does not expose a database ID when a declaration reference is missing', async () => {
       useDemoRoleStore.getState().setRole('exposed_professional');
-      const declarationId = await getDatabase().createDraft({
-        declared_by_user_id: 1,
-        incident_date: '2026-03-06',
-        incident_type: 'percutaneous_exposure',
-      });
+      const declarationId = await getDatabase().createDraft(
+        {
+          declared_by_user_id: 1,
+          incident_date: '2026-03-06',
+          incident_type: 'percutaneous_exposure',
+        },
+        1,
+      );
       await (getDatabase() as any).db.execute(
         'UPDATE aes_declarations SET reference_number = ? WHERE id = ?',
         ['', declarationId],
@@ -667,17 +693,20 @@ describe('AES Guardian Phase 2E.1.4.3.1: Batch 4 Acceptance Audit & Targeted Ver
       const db = getDatabase();
 
       // 1. Submitted declaration with OH coordination
-      declId1 = await db.createDraft({
-        declared_by_user_id: 1,
-        incident_date: '2026-03-01',
-        incident_type: 'percutaneous_exposure',
-        department_code: 'SURG-01',
-        circumstances: 'Needlestick during suture',
-        exposure_description: 'Deep puncture through glove',
-        protective_measures_taken: 'Immediate washing with soap and water',
-        notes: 'Source patient known',
-      });
-      await db.submitDeclaration(declId1);
+      declId1 = await db.createDraft(
+        {
+          declared_by_user_id: 1,
+          incident_date: '2026-03-01',
+          incident_type: 'percutaneous_exposure',
+          department_code: 'SURG-01',
+          circumstances: 'Needlestick during suture',
+          exposure_description: 'Deep puncture through glove',
+          protective_measures_taken: 'Immediate washing with soap and water',
+          notes: 'Source patient known',
+        },
+        1,
+      );
+      await db.submitDeclaration(declId1, 1);
       const coordId = await db.createOhCoordination({
         declaration_id: declId1,
         created_by_user_id: 2,
@@ -686,19 +715,25 @@ describe('AES Guardian Phase 2E.1.4.3.1: Batch 4 Acceptance Audit & Targeted Ver
       await db.acknowledgeOhCoordination(coordId, 3);
 
       // 2. Draft declaration
-      declIdDraft = await db.createDraft({
-        declared_by_user_id: 1,
-        incident_date: '2026-03-02',
-        incident_type: 'mucocutaneous_exposure',
-      });
+      declIdDraft = await db.createDraft(
+        {
+          declared_by_user_id: 1,
+          incident_date: '2026-03-02',
+          incident_type: 'mucocutaneous_exposure',
+        },
+        1,
+      );
 
       // 3. Correction requested declaration
-      declIdCorrection = await db.createDraft({
-        declared_by_user_id: 1,
-        incident_date: '2026-03-03',
-        incident_type: 'other',
-      });
-      await db.submitDeclaration(declIdCorrection);
+      declIdCorrection = await db.createDraft(
+        {
+          declared_by_user_id: 1,
+          incident_date: '2026-03-03',
+          incident_type: 'other',
+        },
+        1,
+      );
+      await db.submitDeclaration(declIdCorrection, 1);
       await db.createAdministrativeReview({
         declaration_id: declIdCorrection,
         reviewer_user_id: 2,
@@ -706,14 +741,22 @@ describe('AES Guardian Phase 2E.1.4.3.1: Batch 4 Acceptance Audit & Targeted Ver
         correction_reason: 'Please specify room number',
       });
 
-      // 4. Foreign declaration (User 4)
-      declIdForeign = await db.createDraft({
-        declared_by_user_id: 4,
-        incident_date: '2026-03-05',
-        incident_type: 'other',
-        circumstances: 'Foreign incident details',
+      // 4. Foreign exposed_professional declaration
+      const foreignUserId = await db.insertDemoUser({
+        username: 'prof.demo.foreign.batch4.details',
+        display_name: 'Autre Professionnel (Démo)',
+        role: 'exposed_professional',
       });
-      await db.submitDeclaration(declIdForeign);
+      declIdForeign = await db.createDraft(
+        {
+          declared_by_user_id: foreignUserId,
+          incident_date: '2026-03-05',
+          incident_type: 'other',
+          circumstances: 'Foreign incident details',
+        },
+        foreignUserId,
+      );
+      await db.submitDeclaration(declIdForeign, foreignUserId);
 
       mockRouteParams = { declarationId: declId1 };
     });

@@ -2,10 +2,12 @@ import React from 'react';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { PreventionActionRegisterScreen } from '../screens/PreventionActionRegisterScreen';
+import { ThemeProvider } from '../../../theme/ThemeContext';
 import { useDemoRoleStore } from '../../../core/auth/use-demo-role';
 import { setLocale, t } from '../../../localization';
 import type { PreventionAction } from '../../../core/database/types';
 import { formatPreventionDate } from '../prevention-date-format';
+import { ThemeTestControls } from '../test-support/ThemeTestControls';
 
 const mockNavigate = jest.fn();
 const mockListPreventionActions = jest.fn();
@@ -119,6 +121,30 @@ describe('PreventionActionRegisterScreen AES UI', () => {
     setLocale('fr');
     useDemoRoleStore.getState().setRole('quality_staff');
     mockListPreventionActions.mockResolvedValue(actions);
+  });
+
+  test('updates register action surface and title colors when the theme changes', async () => {
+    const component = render(
+      <ThemeProvider>
+        <ThemeTestControls />
+        <PreventionActionRegisterScreen />
+      </ThemeProvider>,
+    );
+
+    await waitForAct(() => expect(component.getByTestId('prevention-register-action-21')).toBeTruthy());
+    await waitForAct(() => expect(component.queryByTestId('prevention-register-loading')).toBeNull());
+
+    fireEvent.press(component.getByTestId('theme-light'));
+    expect(StyleSheet.flatten(component.getByTestId('prevention-register-action-21').props.style).backgroundColor)
+      .toBe('#f8f5f0');
+    expect(StyleSheet.flatten(component.getByText('Replace damaged sharps containers').props.style).color)
+      .toBe('#3e2723');
+
+    fireEvent.press(component.getByTestId('theme-dark'));
+    expect(StyleSheet.flatten(component.getByTestId('prevention-register-action-21').props.style).backgroundColor)
+      .toBe('#2d3a2e');
+    expect(StyleSheet.flatten(component.getByText('Replace damaged sharps containers').props.style).color)
+      .toBe('#f0ebe5');
   });
 
   test('renders source-backed action reference, title, description, factor, type, and target date', async () => {

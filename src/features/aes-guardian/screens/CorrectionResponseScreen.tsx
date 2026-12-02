@@ -16,7 +16,7 @@
  * - Live character counter and structured quotation-style request card.
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   StyleSheet,
@@ -25,14 +25,7 @@ import {
 } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import {
-  aesColors,
-  aesBannerColors,
-  aesTypography,
-  aesSpacing,
-  aesRadii,
-  aesShadows,
-} from '../../../theme/tokens';
+import { aesTypography, aesSpacing, aesRadii, aesShadows } from '../../../theme/tokens';
 import {
   AesScreenContainer,
   AesScreenHeader,
@@ -51,11 +44,14 @@ import { t, useLocale } from '../../../localization';
 import AppText from '../../../components/AppText';
 import AppTextInput from '../../../components/AppTextInput';
 import { AppIconLabel } from '../../../components/AppIcon';
+import { useAesThemePalette, type AesThemePalette } from '../../../theme/useAesThemePalette';
 type ParamList = {
   correctionResponse: { declarationId: number; reviewId: number };
 };
 
 export const CorrectionResponseScreen: React.FC = () => {
+  const aesThemeColors = useAesThemePalette();
+  const styles = createStyles(aesThemeColors);
   const locale = useLocale();
   const navigation = useNavigation<NativeStackNavigationProp<any>>();
   const route = useRoute<RouteProp<ParamList, 'correctionResponse'>>();
@@ -70,42 +66,119 @@ export const CorrectionResponseScreen: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadedScope, setLoadedScope] = useState<{
+    declarationId: number;
+    reviewId: number;
+    userId: number;
+    role: string;
+  } | null>(null);
+  const requestVersionRef = useRef(0);
 
   const loadCorrectionRequest = useCallback(async () => {
+    const requestId = ++requestVersionRef.current;
+    const requestedContext = userContext;
+    const requestedUserId = requestedContext.userId;
+    const isCurrentRequest = () => {
+      const currentContext = useDemoRoleStore.getState().activeContext;
+      return (
+        requestVersionRef.current === requestId
+        && currentContext.userId === requestedUserId
+        && currentContext.role === requestedContext.role
+        && currentContext.isAuthenticated === requestedContext.isAuthenticated
+        && canRespondToCorrection(currentContext)
+      );
+    };
+
     setLoading(true);
     setError(null);
+    setCorrectionRequest(null);
+    setLoadedScope(null);
     try {
-      if (!isAuthorized || !userContext.userId) {
-        setError(t('correction.unauthorized'));
+      if (!isAuthorized || !requestedContext.isAuthenticated || !requestedUserId) {
+        setError(t('correction.unauthorized', locale));
         return;
       }
       const db = getDatabase();
-      const request = await db.getLatestPendingCorrectionRequest(declarationId, userContext.userId!);
+      const request = await db.getLatestPendingCorrectionRequest(declarationId, requestedUserId);
+      if (!isCurrentRequest()) return;
       if (!request) {
         // Fallback: load specific review by ID from history
-        const history = await db.getDeclarationReviewHistory(declarationId, userContext.userId!);
+        const history = await db.getDeclarationReviewHistory(declarationId, requestedUserId);
+        if (!isCurrentRequest()) return;
         const match = history.find((r) => r.id === reviewId);
         if (match && match.outcome === 'correction_requested') {
           setCorrectionRequest(match);
+          setLoadedScope({
+            declarationId,
+            reviewId,
+            userId: requestedUserId,
+            role: requestedContext.role,
+          });
         } else {
-          setError(t('correction.unauthorized'));
+          setError(t('correction.unauthorized', locale));
+          setLoadedScope({
+            declarationId,
+            reviewId,
+            userId: requestedUserId,
+            role: requestedContext.role,
+          });
         }
         return;
       }
       setCorrectionRequest(request);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : t('error.loadFailed'));
+      setLoadedScope({
+        declarationId,
+        reviewId,
+        userId: requestedUserId,
+        role: requestedContext.role,
+      });
+    } catch {
+      if (requestedUserId && isCurrentRequest()) {
+        setError(t('error.loadFailed', locale));
+        setLoadedScope({
+          declarationId,
+          reviewId,
+          userId: requestedUserId,
+          role: requestedContext.role,
+        });
+      }
     } finally {
-      setLoading(false);
+      if (isCurrentRequest() || requestVersionRef.current === requestId) {
+        setLoading(false);
+      }
     }
-  }, [declarationId, reviewId, isAuthorized, userContext.userId]);
+  }, [
+    declarationId,
+    reviewId,
+    isAuthorized,
+    userContext.userId,
+    userContext.role,
+    userContext.isAuthenticated,
+    locale,
+  ]);
 
   useEffect(() => {
     loadCorrectionRequest();
   }, [loadCorrectionRequest]);
 
+  const hasCurrentRequest = Boolean(
+    loadedScope
+    && loadedScope.declarationId === declarationId
+    && loadedScope.reviewId === reviewId
+    && loadedScope.userId === userContext.userId
+    && loadedScope.role === userContext.role
+    && userContext.isAuthenticated,
+  );
+
   const handleSubmit = useCallback(async () => {
-    if (!isAuthorized || !userContext.userId) {
+    const currentContext = useDemoRoleStore.getState().activeContext;
+    if (
+      !isAuthorized
+      || !hasCurrentRequest
+      || !correctionRequest
+      || !canRespondToCorrection(currentContext)
+      || currentContext.userId !== userContext.userId
+    ) {
       Alert.alert(t('error.generic', locale), t('correction.unauthorized', locale));
       return;
     }
@@ -123,10 +196,10 @@ export const CorrectionResponseScreen: React.FC = () => {
         {
           text: t('correction.submitButton'),
           onPress: async () => {
-            const currentContext = useDemoRoleStore.getState().activeContext;
+            const confirmedContext = useDemoRoleStore.getState().activeContext;
             if (
-              !canRespondToCorrection(currentContext) ||
-              currentContext.userId !== userContext.userId
+              !canRespondToCorrection(confirmedContext) ||
+              confirmedContext.userId !== userContext.userId
             ) {
               Alert.alert(t('error.generic', locale), t('correction.unauthorized', locale));
               return;
@@ -138,13 +211,13 @@ export const CorrectionResponseScreen: React.FC = () => {
               await db.createCorrectionResponse({
                 declaration_id: declarationId,
                 review_id: correctionRequest?.id ?? reviewId,
-                user_id: currentContext.userId!,
+                user_id: confirmedContext.userId!,
                 response_text: responseText.trim(),
               });
 
               await logAuditEvent({
                 eventType: 'CORRECTION_RESPONSE_SUBMITTED',
-                userId: currentContext.userId!,
+                userId: confirmedContext.userId!,
                 entityType: 'correction_response',
                 entityId: declarationId,
                 description: `Correction response submitted for declaration #${declarationId}`,
@@ -155,8 +228,8 @@ export const CorrectionResponseScreen: React.FC = () => {
                 t('correction.successMessage'),
                 [{ text: t('app.ok'), onPress: () => navigation.goBack() }],
               );
-            } catch (e) {
-              setError(e instanceof Error ? e.message : t('error.submitFailed'));
+            } catch {
+              setError(t('error.submitFailed', locale));
             } finally {
               setSubmitting(false);
             }
@@ -164,13 +237,33 @@ export const CorrectionResponseScreen: React.FC = () => {
         },
       ],
     );
-  }, [responseText, declarationId, reviewId, correctionRequest, userContext.userId, isAuthorized, navigation]);
+  }, [
+    responseText,
+    declarationId,
+    reviewId,
+    correctionRequest,
+    userContext.userId,
+    isAuthorized,
+    hasCurrentRequest,
+    navigation,
+    locale,
+  ]);
 
-  if (loading) {
+  if (!isAuthorized || !userContext.isAuthenticated || !userContext.userId) {
+    return (
+      <AesScreenContainer testID="correction-response-unauthorized">
+        <View style={styles.centered}>
+          <AppText style={styles.errorText}>{t('correction.unauthorized', locale)}</AppText>
+        </View>
+      </AesScreenContainer>
+    );
+  }
+
+  if (loading || !hasCurrentRequest) {
     return (
       <AesScreenContainer testID="correction-response-loading">
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color={aesColors.accentGreen} />
+          <ActivityIndicator size="large" color={aesThemeColors.accentGreen} />
         </View>
       </AesScreenContainer>
     );
@@ -258,7 +351,7 @@ export const CorrectionResponseScreen: React.FC = () => {
             multiline
             numberOfLines={6}
             placeholder={t('correction.inputPlaceholder')}
-            placeholderTextColor={aesColors.textTertiary}
+            placeholderTextColor={aesThemeColors.textTertiary}
             value={responseText}
             onChangeText={setResponseText}
             editable={!submitting}
@@ -284,7 +377,7 @@ export const CorrectionResponseScreen: React.FC = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (aesThemeColors: AesThemePalette) => StyleSheet.create({
   contentContainer: {
     paddingHorizontal: aesSpacing.screenHorizontal,
     paddingBottom: aesSpacing['5xl'],
@@ -297,47 +390,47 @@ const styles = StyleSheet.create({
     padding: aesSpacing.xl,
   },
   demoBanner: {
-    backgroundColor: aesBannerColors.warning.bg,
+    backgroundColor: aesThemeColors.banners.warning.bg,
     borderRadius: aesRadii.card,
     padding: aesSpacing.sm,
     borderWidth: 1,
-    borderColor: aesBannerColors.warning.border,
+    borderColor: aesThemeColors.banners.warning.border,
   },
   demoBannerText: {
-    color: aesBannerColors.warning.text,
+    color: aesThemeColors.banners.warning.text,
     ...aesTypography.labelSmall,
     fontSize: 12,
     textAlign: 'center',
     fontWeight: '600',
   },
   requestCard: {
-    backgroundColor: aesBannerColors.warning.bg,
+    backgroundColor: aesThemeColors.banners.warning.bg,
     borderRadius: aesRadii.card,
     padding: aesSpacing.cardPadding,
     borderWidth: 1,
-    borderColor: aesBannerColors.warning.border,
+    borderColor: aesThemeColors.banners.warning.border,
     borderLeftWidth: 4,
-    borderLeftColor: aesBannerColors.warning.text,
+    borderLeftColor: aesThemeColors.banners.warning.text,
     gap: aesSpacing.xs,
     ...aesShadows.card,
   },
   sectionHeader: {
     ...aesTypography.heading2,
     fontSize: 16,
-    color: aesBannerColors.warning.text,
+    color: aesThemeColors.banners.warning.text,
     marginBottom: aesSpacing.xs,
   },
   fieldLabel: {
     ...aesTypography.labelSmall,
     fontSize: 11,
     fontWeight: '700',
-    color: aesBannerColors.warning.text,
+    color: aesThemeColors.banners.warning.text,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
   fieldValue: {
     ...aesTypography.body,
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
     marginBottom: aesSpacing.xs,
     lineHeight: 20,
   },
@@ -345,19 +438,19 @@ const styles = StyleSheet.create({
     marginTop: aesSpacing.xs,
     paddingTop: aesSpacing.xs,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: aesBannerColors.warning.border,
+    borderTopColor: aesThemeColors.banners.warning.border,
   },
   separationNoticeText: {
     ...aesTypography.bodySmall,
-    color: aesBannerColors.warning.text,
+    color: aesThemeColors.banners.warning.text,
     fontStyle: 'italic',
     fontSize: 11,
   },
   inputSection: {
-    backgroundColor: aesColors.surface,
+    backgroundColor: aesThemeColors.surface,
     borderRadius: aesRadii.card,
     borderWidth: 1,
-    borderColor: aesColors.borderSubdued,
+    borderColor: aesThemeColors.borderSubdued,
     padding: aesSpacing.cardPadding,
     gap: aesSpacing.xs,
     ...aesShadows.card,
@@ -370,27 +463,27 @@ const styles = StyleSheet.create({
   },
   inputLabel: {
     ...aesTypography.label,
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
     fontWeight: '700',
   },
   characterCount: {
     ...aesTypography.labelSmall,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
     fontSize: 11,
   },
   textInput: {
     borderWidth: 1,
-    borderColor: aesColors.borderSubdued,
+    borderColor: aesThemeColors.borderSubdued,
     borderRadius: aesRadii.card,
     padding: aesSpacing.sm,
     fontSize: 14,
-    color: aesColors.textPrimary,
-    backgroundColor: aesColors.surfaceSubdued,
+    color: aesThemeColors.textPrimary,
+    backgroundColor: aesThemeColors.surfaceSubdued,
     minHeight: 120,
   },
   inlineError: {
     ...aesTypography.bodySmall,
-    color: aesColors.banners.error.text,
+    color: aesThemeColors.banners.error.text,
     textAlign: 'center',
   },
   submitContainer: {
@@ -398,7 +491,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     ...aesTypography.body,
-    color: aesColors.banners.error.text,
+    color: aesThemeColors.banners.error.text,
     textAlign: 'center',
     marginBottom: aesSpacing.md,
   },

@@ -26,13 +26,7 @@ import {
 } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import {
-  aesColors,
-  aesTypography,
-  aesSpacing,
-  aesRadii,
-  aesShadows,
-} from '../../../theme/tokens';
+import { aesTypography, aesSpacing, aesRadii, aesShadows } from '../../../theme/tokens';
 import {
   AesScreenContainer,
   AesScreenHeader,
@@ -45,17 +39,19 @@ import {
   useDemoRoleStore,
   OH_COORDINATION_REASONS,
   type OhCoordinationReason,
-  logAuditEvent,
 } from '../../../core';
 import { t, useLocale } from '../../../localization';
 
 import AppText from '../../../components/AppText';
 import { useAesToast } from '../../../components';
+import { useAesThemePalette, type AesThemePalette } from '../../../theme/useAesThemePalette';
 type ParamList = {
   createCoordination: { declarationId: number };
 };
 
 export const CreateCoordinationScreen: React.FC = () => {
+  const aesThemeColors = useAesThemePalette();
+  const styles = createStyles(aesThemeColors);
   const locale = useLocale();
   const aesToast = useAesToast();
   const navigation = useNavigation<NativeStackNavigationProp<any>>();
@@ -94,17 +90,10 @@ export const CreateCoordinationScreen: React.FC = () => {
             setSubmitting(true);
             try {
               const db = getDatabase();
-              const coordId = await db.createOhCoordination({
+              await db.createOhCoordination({
                 declaration_id: declarationId,
                 created_by_user_id: currentContext.userId!,
                 coordination_reason: selectedReason,
-              });
-              await logAuditEvent({
-                eventType: 'OH_COORDINATION_CREATED',
-                userId: currentContext.userId,
-                entityType: 'oh_coordination',
-                entityId: coordId,
-                description: `Coordination record created for declaration ${declarationId}`,
               });
               aesToast.show({
                 variant: 'success',
@@ -116,7 +105,7 @@ export const CreateCoordinationScreen: React.FC = () => {
               if (msg.includes('active coordination already exists')) {
                 Alert.alert(t('error.generic'), t('oh.error.alreadyActive'));
               } else {
-                Alert.alert(t('error.generic'), msg || t('error.saveFailed'));
+                Alert.alert(t('error.generic'), t('error.saveFailed'));
               }
             } finally {
               setSubmitting(false);
@@ -202,7 +191,7 @@ export const CreateCoordinationScreen: React.FC = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (aesThemeColors: AesThemePalette) => StyleSheet.create({
   formContainer: {
     paddingHorizontal: aesSpacing.lg,
     paddingBottom: aesSpacing.xl,
@@ -214,28 +203,28 @@ const styles = StyleSheet.create({
     padding: aesSpacing.lg,
   },
   disclaimerCard: {
-    backgroundColor: aesColors.accentGreenMuted,
+    backgroundColor: aesThemeColors.accentGreenMuted,
     borderRadius: aesRadii.card,
     borderWidth: 1,
-    borderColor: aesColors.status.ohCoordination.completed.border,
+    borderColor: aesThemeColors.status.ohCoordination.completed.border,
     padding: aesSpacing.md,
     marginBottom: aesSpacing.md,
   },
   disclaimerTitle: {
     fontSize: aesTypography.subheading.fontSize,
     fontWeight: '700',
-    color: aesColors.accentGreen,
+    color: aesThemeColors.accentGreen,
     marginBottom: 4,
   },
   disclaimerBody: {
     fontSize: aesTypography.bodySmall.fontSize,
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
     lineHeight: 18,
   },
   sectionLabel: {
     fontSize: aesTypography.subheading.fontSize,
     fontWeight: '700',
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
     marginBottom: aesSpacing.sm,
   },
   optionsGroup: {
@@ -246,40 +235,40 @@ const styles = StyleSheet.create({
     marginBottom: 0,
   },
   clinicalNoticeCard: {
-    backgroundColor: aesColors.surface,
+    backgroundColor: aesThemeColors.surface,
     borderRadius: aesRadii.card,
     borderWidth: 1,
-    borderColor: aesColors.borderSubdued,
+    borderColor: aesThemeColors.borderSubdued,
     padding: aesSpacing.md,
     marginBottom: aesSpacing.lg,
   },
   clinicalNoticeText: {
     fontSize: aesTypography.labelSmall.fontSize,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
     lineHeight: 16,
   },
   actionContainer: {
     marginBottom: aesSpacing.xl,
   },
   unauthorizedCard: {
-    backgroundColor: aesColors.surface,
+    backgroundColor: aesThemeColors.surface,
     padding: aesSpacing.lg,
     borderRadius: aesRadii.card,
     borderWidth: 1,
-    borderColor: aesColors.banners.error.border,
+    borderColor: aesThemeColors.banners.error.border,
     width: '100%',
     maxWidth: 360,
   },
   unauthorizedTitle: {
     fontSize: aesTypography.subheading.fontSize,
     fontWeight: '700',
-    color: aesColors.banners.error.text,
+    color: aesThemeColors.banners.error.text,
     marginBottom: aesSpacing.xs,
     textAlign: 'center',
   },
   unauthorizedText: {
     fontSize: aesTypography.body.fontSize,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
     textAlign: 'center',
   },
 });

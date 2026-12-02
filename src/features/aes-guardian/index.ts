@@ -29,6 +29,14 @@ export { AccessScreen } from './screens/AccessScreen';
 export { LanguageSelectionScreen } from './screens/LanguageSelectionScreen';
 export { PrototypeDisclaimerScreen } from './screens/PrototypeDisclaimerScreen';
 export { DemoAccountPickerScreen } from './screens/DemoAccountPickerScreen';
+export { AcademyLandingScreen } from './screens/AcademyLandingScreen';
+export { AcademyModuleScreen } from '../academy/screens/AcademyModuleScreen';
+export { AcademyLessonReaderScreen } from '../academy/screens/AcademyLessonReaderScreen';
+export { AcademyGlossaryScreen } from '../academy/screens/AcademyGlossaryScreen';
+export { AcademyProgressScreen } from '../academy/screens/AcademyProgressScreen';
+export { AcademyMissionsScreen } from '../academy/screens/AcademyMissionsScreen';
+export { AcademySearchScreen } from '../academy/screens/AcademySearchScreen';
+export * from '../academy';
 
 // Phase 2E.1.2: Reusable Presentation Components
 export {
@@ -60,13 +68,27 @@ export {
   resetFirstLaunchState,
 } from './utils/onboardingStorage';
 
-// Phase 2C.7: Central demonstration workspace
-export { AesGuardianWorkspaceScreen } from './screens/AesGuardianWorkspaceScreen';
+// Nurse-first workspace and Phase 1 journey shells
+export {
+  NurseHomeScreen,
+  NurseReportScreen,
+  NurseEducationHomeScreen,
+  NurseCareHubScreen,
+  UrgentFirstAidScreen,
+  ClinicianModeHomeScreen,
+} from './screens/NurseJourneyScreens';
+export { PersonalCareScreen } from './screens/PersonalCareScreen';
+export {
+  ClinicianCarePlanQueueScreen,
+  ClinicianCarePlanDetailScreen,
+} from './screens/ClinicianCarePlanScreens';
+export { NurseHomeScreen as AesGuardianWorkspaceScreen } from './screens/NurseJourneyScreens';
 
 export { DeclarationListScreen } from './screens/DeclarationListScreen';
 export { DeclarationFormScreen } from './screens/DeclarationFormScreen';
 export { DeclarationDetailsScreen } from './screens/DeclarationDetailsScreen';
 export { SubmissionConfirmationScreen } from './screens/SubmissionConfirmationScreen';
+export { NurseIncidentCaptureScreen } from './screens/NurseIncidentCaptureScreen';
 export { AdminReviewQueueScreen } from './screens/AdminReviewQueueScreen';
 export { AdminReviewActionScreen } from './screens/AdminReviewActionScreen';
 export { CorrectionResponseScreen } from './screens/CorrectionResponseScreen';
@@ -87,7 +109,10 @@ export { PreventionActionDetailScreen } from './screens/PreventionActionDetailSc
 export { HelpGlossaryScreen } from './screens/HelpGlossaryScreen';
 export { AesGuardianProfileScreen } from './screens/AesGuardianProfileScreen';
 // Phase 2D.2F: Notification navigation resolver
-export { resolveNotificationNavigation } from './navigation/notification-navigation-resolver';
+export {
+  resolveNotificationNavigation,
+  resolveFollowUpReminderNavigation,
+} from './navigation/notification-navigation-resolver';
 export type {
   NotificationDestinationRoute,
   NotificationNavigationResult,

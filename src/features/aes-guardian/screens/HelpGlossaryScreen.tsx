@@ -10,6 +10,7 @@
  */
 
 import React, { useState, useMemo } from 'react';
+import { useReducedMotion } from 'react-native-reanimated';
 import {
   View,
   StyleSheet,
@@ -26,7 +27,10 @@ import { RootStackParamList } from '../../../navigation/routes';
 import AppText from '../../../components/AppText';
 import AppTextInput from '../../../components/AppTextInput';
 import { AppIcon, AppIconLabel } from '../../../components/AppIcon';
+import { AnimatedAppIcon } from '../../../components/AnimatedAppIcon';
 import { AesLifecycleVisual } from '../components';
+import { canAccessNurseWorkspace, useDemoRoleStore } from '../../../core';
+import { useAesThemePalette } from '../../../theme/useAesThemePalette';
 type HelpGlossaryRouteProp = RouteProp<RootStackParamList, 'helpGlossary'>;
 
 interface HelpSectionItem {
@@ -77,6 +81,10 @@ export const HelpGlossaryScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<HelpGlossaryRouteProp>();
   const locale = useLocale();
+  const reduceMotion = useReducedMotion();
+  const { activeContext } = useDemoRoleStore();
+  const nurseMode = canAccessNurseWorkspace(activeContext);
+  const palette = useAesThemePalette();
   const styles = createStyles(colors);
 
   const initialTab = route.params?.initialSection === 'glossary' ? 'glossary' : 'help';
@@ -89,7 +97,7 @@ export const HelpGlossaryScreen: React.FC = () => {
 
   // Search & filter state for glossary
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedCategory, setSelectedCategory] = useState<string>(nurseMode ? 'exposure' : 'all');
   const [expandedTerms, setExpandedTerms] = useState<Record<string, boolean>>({});
 
   const toggleSection = (id: string) => {
@@ -105,6 +113,7 @@ export const HelpGlossaryScreen: React.FC = () => {
       value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
     return GLOSSARY_ITEMS.filter((item) => {
+      if (nurseMode && item.categoryGroup !== 'exposure') return false;
       const matchesCategory =
         selectedCategory === 'all' || item.categoryGroup === selectedCategory;
       if (!matchesCategory) return false;
@@ -116,9 +125,11 @@ export const HelpGlossaryScreen: React.FC = () => {
       const defText = normalizeSearchText(t(item.definitionKey, locale));
       return termText.includes(q) || defText.includes(q);
     });
-  }, [searchQuery, selectedCategory, locale]);
+  }, [searchQuery, selectedCategory, locale, nurseMode]);
 
-  const categoryChips = [
+  const categoryChips = nurseMode ? [
+    { id: 'exposure', labelKey: 'helpGlossary.categoryExposure' as TranslationKey },
+  ] : [
     { id: 'all', labelKey: 'helpGlossary.categoryAll' as TranslationKey },
     { id: 'exposure', labelKey: 'helpGlossary.categoryExposure' as TranslationKey },
     { id: 'declaration', labelKey: 'helpGlossary.categoryDeclaration' as TranslationKey },
@@ -178,7 +189,13 @@ export const HelpGlossaryScreen: React.FC = () => {
       {/* TAB 1: HELP CENTRE                                            */}
       {/* ───────────────────────────────────────────────────────────── */}
       {activeTab === 'help' && (
-        <View style={styles.sectionList}>
+        nurseMode ? (
+          <View style={[styles.card, { backgroundColor: palette.banners.info.bg, borderColor: palette.banners.info.border }]} testID="nurse-education-content-review">
+            <AppText style={[styles.cardContent, { color: palette.banners.info.text }]}>
+              {t('nurse.education.reviewNotice', locale)}
+            </AppText>
+          </View>
+        ) : <View style={styles.sectionList}>
           {HELP_SECTIONS.map((sec) => {
             const isExpanded = !!expandedSections[sec.id];
             return (
@@ -197,7 +214,14 @@ export const HelpGlossaryScreen: React.FC = () => {
                     </View>
                     <AppText style={styles.cardTitle}>{t(sec.titleKey, locale)}</AppText>
                   </View>
-                  <AppIcon name={isExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.mutedForeground} />
+                  <AnimatedAppIcon
+                    name={reduceMotion && isExpanded ? 'chevron-up' : 'chevron-down'}
+                    animationName="chevron-rotate"
+                    active={isExpanded}
+                    size={18}
+                    color={colors.mutedForeground}
+                    testID={`help-chevron-${sec.id}`}
+                  />
                 </TouchableOpacity>
 
                 {isExpanded && (
@@ -220,7 +244,7 @@ export const HelpGlossaryScreen: React.FC = () => {
       {activeTab === 'glossary' && (
         <View style={styles.glossaryContainer}>
           {/* Search Input Box */}
-          <View style={styles.searchBox}>
+          <View style={styles.searchBox} testID="glossary-search-box">
             <AppIcon name="search" size={18} color={colors.mutedForeground} />
             <AppTextInput
               bare
@@ -234,9 +258,11 @@ export const HelpGlossaryScreen: React.FC = () => {
             />
             {searchQuery.length > 0 && (
               <TouchableOpacity
+                style={styles.clearSearchButton}
                 onPress={() => setSearchQuery('')}
                 accessibilityRole="button"
                 accessibilityLabel={t('helpGlossary.clearSearch', locale)}
+                testID="glossary-clear-search"
               >
                 <AppIcon name="cancel" size={18} color={colors.mutedForeground} />
               </TouchableOpacity>
@@ -305,7 +331,14 @@ export const HelpGlossaryScreen: React.FC = () => {
                         </View>
                       </View>
                     </View>
-                    <AppIcon name={isExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedForeground} />
+                    <AnimatedAppIcon
+                      name={reduceMotion && isExpanded ? 'chevron-up' : 'chevron-down'}
+                      animationName="chevron-rotate"
+                      active={isExpanded}
+                      size={16}
+                      color={colors.mutedForeground}
+                      testID={`glossary-chevron-${item.id}`}
+                    />
                   </View>
 
                   {isExpanded && (
@@ -340,6 +373,12 @@ function createStyles(colors: any) {
     root: {
       flex: 1,
       backgroundColor: colors.background,
+    },
+    clearSearchButton: {
+      minWidth: spacing.minTouchTarget,
+      minHeight: spacing.minTouchTarget,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     container: {
       padding: spacing.md,
@@ -391,6 +430,7 @@ function createStyles(colors: any) {
     },
     tabButton: {
       flex: 1,
+      minHeight: spacing.minTouchTarget,
       paddingVertical: spacing.sm,
       alignItems: 'center',
       justifyContent: 'center',
@@ -405,7 +445,7 @@ function createStyles(colors: any) {
       color: colors.foreground,
     },
     tabTextActive: {
-      color: colors.primaryForeground ?? '#ffffff',
+      color: colors.primaryForeground,
       fontWeight: typography.fontWeight.bold,
     },
     tabLabel: {
@@ -483,7 +523,7 @@ function createStyles(colors: any) {
       borderWidth: 1,
       borderColor: colors.border,
       paddingHorizontal: spacing.sm,
-      height: 42,
+      minHeight: spacing.minTouchTarget,
     },
     searchIcon: {
       fontSize: 14,
@@ -508,6 +548,8 @@ function createStyles(colors: any) {
       paddingVertical: 2,
     },
     chip: {
+      minHeight: spacing.minTouchTarget,
+      justifyContent: 'center',
       paddingHorizontal: spacing.sm,
       paddingVertical: 4,
       borderRadius: shapes.full,
@@ -525,7 +567,7 @@ function createStyles(colors: any) {
       fontWeight: typography.fontWeight.medium,
     },
     chipTextActive: {
-      color: colors.primaryForeground ?? '#ffffff',
+      color: colors.primaryForeground,
       fontWeight: typography.fontWeight.bold,
     },
     glossaryCard: {

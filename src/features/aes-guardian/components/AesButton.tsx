@@ -14,10 +14,14 @@ import {
   TextStyle,
   View,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { aesSpacing, aesRadii } from '../../../theme/tokens';
 import { useTheme } from '../../../theme/ThemeContext';
 import { AppText } from '../../../components/AppText';
 import { useLayoutDirection } from '../../../localization';
+import { usePressFeedback } from '../../../hooks/usePressFeedback';
+
+const AnimatedTouchableOpacity = Animated.createAnimatedComponent(TouchableOpacity);
 
 export type AesButtonVariant =
   | 'primary'
@@ -58,6 +62,7 @@ export const AesButton: React.FC<AesButtonProps> = ({
   const { colors } = useTheme();
   const layoutDirection = useLayoutDirection();
   const isInteractive = !disabled && !loading;
+  const pressFeedback = usePressFeedback(!isInteractive);
   const palette =
     disabled
       ? { backgroundColor: colors.muted, color: colors.mutedForeground, borderColor: colors.muted }
@@ -72,7 +77,7 @@ export const AesButton: React.FC<AesButtonProps> = ({
                 : { backgroundColor: colors.primary, color: colors.primaryForeground, borderColor: colors.primary };
 
   return (
-    <TouchableOpacity
+    <AnimatedTouchableOpacity
       style={[
         styles.baseContainer,
         fullWidth && styles.fullWidth,
@@ -82,10 +87,13 @@ export const AesButton: React.FC<AesButtonProps> = ({
           borderWidth: variant === 'outline' ? 1 : 0,
         },
         style,
+        pressFeedback.animatedStyle,
       ]}
       onPress={onPress}
+      onPressIn={pressFeedback.onPressIn}
+      onPressOut={pressFeedback.onPressOut}
       disabled={!isInteractive}
-      activeOpacity={0.85}
+      activeOpacity={1}
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
@@ -122,17 +130,18 @@ export const AesButton: React.FC<AesButtonProps> = ({
           ) : null}
         </View>
       )}
-    </TouchableOpacity>
+    </AnimatedTouchableOpacity>
   );
 };
 
 const styles = StyleSheet.create({
   baseContainer: {
-    height: 48,
+    minHeight: 48,
     borderRadius: aesRadii.pill,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: aesSpacing.xl,
+    paddingVertical: aesSpacing.sm,
     flexDirection: 'row',
   },
   fullWidth: {

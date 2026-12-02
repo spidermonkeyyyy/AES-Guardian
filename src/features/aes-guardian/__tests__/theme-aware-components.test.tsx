@@ -1,12 +1,14 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 import { AppText } from '../../../components/AppText';
 import { AppTextInput } from '../../../components/AppTextInput';
 import { ThemeProvider, useTheme } from '../../../theme/ThemeContext';
 import { AesScreenContainer } from '../components/AesScreenContainer';
 import { AesStatusBadge } from '../components/AesStatusBadge';
 import { AesButton } from '../components/AesButton';
+import { AesOptionCard } from '../components/AesOptionCard';
+import { ThemeTestControls } from '../test-support/ThemeTestControls';
 
 function SetDarkModeOnMount() {
   const { setThemeMode } = useTheme();
@@ -17,6 +19,33 @@ function SetDarkModeOnMount() {
 }
 
 describe('theme-aware presentation components', () => {
+  it('updates AesOptionCard surface and text colors when the theme changes', () => {
+    const component = render(
+      <ThemeProvider>
+        <ThemeTestControls />
+        <AesOptionCard
+          title="Needlestick injury"
+          subtitle="Exposure during care"
+          selected
+          onPress={() => {}}
+          testID="theme-option-card"
+        />
+      </ThemeProvider>,
+    );
+
+    fireEvent.press(component.getByTestId('theme-light'));
+    expect(StyleSheet.flatten(component.getByTestId('theme-option-card').props.style).backgroundColor)
+      .toBe('#f8f5f0');
+    expect(StyleSheet.flatten(component.getByText('Needlestick injury').props.style).color)
+      .toBe('#3e2723');
+
+    fireEvent.press(component.getByTestId('theme-dark'));
+    expect(StyleSheet.flatten(component.getByTestId('theme-option-card').props.style).backgroundColor)
+      .toBe('#2d3a2e');
+    expect(StyleSheet.flatten(component.getByText('Needlestick injury').props.style).color)
+      .toBe('#f0ebe5');
+  });
+
   it('uses the active semantic text colors and supports text input theming', () => {
     const { getByTestId } = render(
       <ThemeProvider>
@@ -31,6 +60,17 @@ describe('theme-aware presentation components', () => {
     expect(getByTestId('input').props.style).toEqual(
       expect.arrayContaining([expect.objectContaining({ color: '#3e2723' })]),
     );
+  });
+
+  it('uses a content-driven minimum button height instead of a fixed height', () => {
+    const { getByTestId } = render(
+      <ThemeProvider>
+        <AesButton title="A long localized action label" onPress={() => {}} testID="responsive-button" />
+      </ThemeProvider>,
+    );
+    const style = StyleSheet.flatten(getByTestId('responsive-button').props.style);
+    expect(style.minHeight).toBeGreaterThanOrEqual(48);
+    expect(style.height).toBeUndefined();
   });
 
   it('switches screen surfaces and status badges with the canonical theme', () => {
@@ -56,7 +96,7 @@ describe('theme-aware presentation components', () => {
     );
   });
 
-  it('applies top and landscape-side safe-area edges without claiming the bottom inset', () => {
+  it('applies system-bar and landscape-side safe-area edges', () => {
     const { getByTestId } = render(
       <ThemeProvider>
         <AesScreenContainer testID="safe-area-screen">
@@ -68,7 +108,7 @@ describe('theme-aware presentation components', () => {
     expect(getByTestId('safe-area-screen').props.edges).toEqual({
       top: 'additive',
       right: 'additive',
-      bottom: 'off',
+      bottom: 'additive',
       left: 'additive',
     });
   });

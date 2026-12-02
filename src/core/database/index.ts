@@ -50,6 +50,22 @@ export type {
   TransactionalDatabase,
   CapaCreationOperation,
   CapaCreationOperationStatus,
+  NurseIncident,
+  NurseIncidentDraft,
+  NurseIncidentStatus,
+  NurseFirstAidStepRecord,
+  ConsultationOccurred,
+  ConsultationProvenance,
+  J0SerologyStatus,
+  CareMilestoneCode,
+  CareMilestoneStatus,
+  FollowUpReminderCategory,
+  FollowUpMilestone,
+  NurseCarePlanProjection,
+  ClinicianCarePlanProjection,
+  CarePlanDraft,
+  FollowUpReminder,
+  ClinicianUnassignedIncident,
 } from './types';
 
 export {
@@ -85,6 +101,7 @@ export {
 export { seedDemoScenarioIfEmpty, seedStandardScenario, type SeedResult } from './demo-scenario-seeder';
 
 let _aesDb: AesGuardianDatabase | null = null;
+let _databaseInitialization: Promise<AesGuardianDatabase> | null = null;
 
 export interface InitializeDatabaseOptions {
   seedDemoScenario?: boolean;
@@ -96,24 +113,38 @@ export async function initializeDatabase(
   if (_aesDb) {
     return _aesDb;
   }
-
-  const service = DatabaseService.getInstance({
-    name: 'aes_guardian.db',
-    enableWAL: true,
-  });
-
-  await service.open();
-
-  const db = new AesGuardianDatabase(service);
-  await db.initialize();
-
-  const shouldSeed = options.seedDemoScenario ?? (process.env.NODE_ENV !== 'test');
-  if (shouldSeed) {
-    await seedDemoScenarioIfEmpty(db);
+  if (_databaseInitialization) {
+    return _databaseInitialization;
   }
 
-  _aesDb = db;
-  return _aesDb;
+  const initialization = (async () => {
+    const service = DatabaseService.getInstance({
+      name: 'aes_guardian.db',
+      enableWAL: true,
+    });
+
+    await service.open();
+
+    const db = new AesGuardianDatabase(service);
+    await db.initialize();
+
+    const shouldSeed = options.seedDemoScenario === true;
+    if (shouldSeed) {
+      await seedDemoScenarioIfEmpty(db);
+    }
+
+    _aesDb = db;
+    return db;
+  })();
+  _databaseInitialization = initialization;
+
+  try {
+    return await initialization;
+  } finally {
+    if (_databaseInitialization === initialization) {
+      _databaseInitialization = null;
+    }
+  }
 }
 
 export function getDatabase(): AesGuardianDatabase {
@@ -129,4 +160,5 @@ export function getDatabase(): AesGuardianDatabase {
 export function resetDatabaseForTesting(): void {
   DatabaseService.resetForTesting();
   _aesDb = null;
+  _databaseInitialization = null;
 }

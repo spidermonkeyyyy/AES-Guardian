@@ -13,7 +13,7 @@
  *   All other roles: blocked entirely
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   ScrollView,
@@ -22,9 +22,9 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
-import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { useNavigation, useRoute, useIsFocused, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { aesColors, aesSpacing, aesTypography, aesRadii, aesBannerColors } from '../../../theme/tokens';
+import { aesSpacing, aesTypography, aesRadii } from '../../../theme/tokens';
 import {
   getDatabase,
   AesDeclaration,
@@ -35,11 +35,12 @@ import {
   useDemoRoleStore,
   canRespondToCorrection,
 } from '../../../core';
-import { t, useLocale, type SupportedLocale } from '../../../localization';
+import { t, useLocale, type SupportedLocale, type TranslationKey } from '../../../localization';
 import { resolveDemoNarrative } from '../../../localization/demoNarratives';
 import { AesScreenContainer, AesScreenHeader, AesStatusBadge } from '../components';
 
 import AppText from '../../../components/AppText';
+import { useAesThemePalette, type AesThemePalette } from '../../../theme/useAesThemePalette';
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 type ParamList = {
@@ -79,6 +80,8 @@ function formatAppDate(value: string, locale: SupportedLocale): string {
 // ─── Helper components ────────────────────────────────────────────────────────
 
 const LabelValue: React.FC<{ label: string; value: string }> = ({ label, value }) => {
+  const aesThemeColors = useAesThemePalette();
+  const styles = createStyles(aesThemeColors);
   const locale = useLocale();
   const isRtl = locale === 'ar';
   return (
@@ -86,7 +89,7 @@ const LabelValue: React.FC<{ label: string; value: string }> = ({ label, value }
       <AppText
         style={[
           styles.fieldLabel,
-          { color: aesColors.textSecondary, textAlign: isRtl ? 'right' : 'left' },
+          { color: aesThemeColors.textSecondary, textAlign: isRtl ? 'right' : 'left' },
         ]}
       >
         {label}
@@ -95,7 +98,7 @@ const LabelValue: React.FC<{ label: string; value: string }> = ({ label, value }
         style={[
           styles.fieldValue,
           {
-            color: aesColors.textPrimary,
+            color: aesThemeColors.textPrimary,
             textAlign: isRtl ? 'right' : 'left',
             writingDirection: isRtl ? 'rtl' : 'ltr',
           },
@@ -110,11 +113,14 @@ const LabelValue: React.FC<{ label: string; value: string }> = ({ label, value }
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export const DeclarationDetailsScreen: React.FC = () => {
+  const aesThemeColors = useAesThemePalette();
+  const styles = createStyles(aesThemeColors);
   const navigation = useNavigation<NativeStackNavigationProp<any>>();
   const route = useRoute<RouteProp<ParamList, 'declarationDetails'>>();
+  const isFocused = useIsFocused();
   const { declarationId } = route.params;
   const { activeContext } = useDemoRoleStore();
-  const { role, userId } = activeContext;
+  const { role, userId, isAuthenticated } = activeContext;
   const locale = useLocale();
 
   const [declaration, setDeclaration] = useState<AesDeclaration | null>(null);
@@ -122,72 +128,186 @@ export const DeclarationDetailsScreen: React.FC = () => {
   const [ohCoordination, setOhCoordination] = useState<
     OhCoordination | AdminOhCoordinationSummary | ExposedOhCoordinationSummary | null
   >(null);
+  const [loadedScope, setLoadedScope] = useState<{
+    declarationId: number;
+    userId: number | null;
+    role: string;
+  } | null>(null);
   const [activeTab, setActiveTab] = useState<TabKey>('summary');
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+
+  const isMountedRef = useRef(true);
+  const requestVersionRef = useRef(0);
+  const activeScopeRef = useRef({
+    declarationId,
+    userId,
+    role,
+    isAuthenticated,
+  });
+  activeScopeRef.current = { declarationId, userId, role, isAuthenticated };
+  const wasFocusedRef = useRef(isFocused);
 
   const isPermitted = (PERMITTED_ROLES as readonly string[]).includes(role);
+  const hasCurrentData = Boolean(
+    loadedScope &&
+      loadedScope.declarationId === declarationId &&
+      loadedScope.userId === userId &&
+      loadedScope.role === role,
+  );
+  const hasCurrentDataRef = useRef(hasCurrentData);
+  hasCurrentDataRef.current = hasCurrentData;
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      requestVersionRef.current += 1;
+    };
+  }, []);
 
   // ─── Load ─────────────────────────────────────────────────────────────────
 
-  const loadData = useCallback(async () => {
-    if (!isPermitted) return;
-    setLoading(true);
-    setNotFound(false);
-    try {
-      const db = getDatabase();
+  const loadData = useCallback(
+    async (options: { background?: boolean } = {}) => {
+      if (!isPermitted || !isAuthenticated || !userId) {
+        if (isMountedRef.current) {
+          setLoading(false);
+        }
+        return;
+      }
 
-      // Load declaration — catch Unauthorized separately
-      let decl: AesDeclaration | null = null;
+      const requestId = ++requestVersionRef.current;
+      const requestedScope = {
+        declarationId,
+        userId,
+        role,
+        isAuthenticated,
+      };
+      const isCurrentRequest = () => {
+        const latestContext = useDemoRoleStore.getState().activeContext;
+        return (
+          isMountedRef.current &&
+          requestVersionRef.current === requestId &&
+          activeScopeRef.current.declarationId === requestedScope.declarationId &&
+          latestContext.isAuthenticated === requestedScope.isAuthenticated &&
+          latestContext.userId === requestedScope.userId &&
+          latestContext.role === requestedScope.role
+        );
+      };
+
+      if (!options.background) {
+        setLoading(true);
+      }
+      setNotFound(false);
+
       try {
-        decl = await db.getDeclarationById(declarationId, userId);
-      } catch (e: any) {
-        const msg: string = e?.message ?? '';
-        if (msg.toLowerCase().includes('unauthorized') || msg.toLowerCase().includes('not found')) {
+        const db = getDatabase();
+
+        // Load declaration — catch Unauthorized separately
+        let decl: AesDeclaration | null = null;
+        try {
+          decl = await db.getDeclarationById(requestedScope.declarationId, requestedScope.userId);
+        } catch (e: any) {
+          if (!isCurrentRequest()) return;
+          const msg: string = e?.message ?? '';
+          if (msg.toLowerCase().includes('unauthorized') || msg.toLowerCase().includes('not found')) {
+            setDeclaration(null);
+            setReviewHistory([]);
+            setOhCoordination(null);
+            setLoadedScope(requestedScope);
+            setNotFound(true);
+            setLoading(false);
+            return;
+          }
+          throw e;
+        }
+
+        if (!isCurrentRequest()) return;
+
+        if (!decl) {
+          setDeclaration(null);
+          setReviewHistory([]);
+          setOhCoordination(null);
+          setLoadedScope(requestedScope);
           setNotFound(true);
           setLoading(false);
           return;
         }
-        throw e;
-      }
 
-      if (!decl) {
-        setNotFound(true);
-        setLoading(false);
-        return;
-      }
-      setDeclaration(decl);
+        // Load review history — graceful fallback
+        let history: AdministrativeReview[] = [];
+        try {
+          history =
+            (await db.getDeclarationReviewHistory(
+              requestedScope.declarationId,
+              requestedScope.userId,
+            )) ?? [];
+        } catch {
+          history = [];
+        }
+        if (!isCurrentRequest()) return;
 
-      // Load review history — graceful fallback
-      try {
-        const history = await db.getDeclarationReviewHistory(declarationId, userId);
-        setReviewHistory(history ?? []);
+        // Load OH coordination — graceful null
+        let coord:
+          | OhCoordination
+          | AdminOhCoordinationSummary
+          | ExposedOhCoordinationSummary
+          | null = null;
+        try {
+          coord =
+            (await db.getOhCoordinationByDeclaration(
+              requestedScope.declarationId,
+              requestedScope.userId,
+            )) ?? null;
+        } catch {
+          coord = null;
+        }
+        if (!isCurrentRequest()) return;
+
+        setDeclaration(decl);
+        setReviewHistory(history);
+        setOhCoordination(coord);
+        setLoadedScope(requestedScope);
       } catch {
-        setReviewHistory([]);
+        if (isCurrentRequest()) {
+          Alert.alert(t('error.generic'), t('error.loadFailed'));
+        }
+      } finally {
+        if (isCurrentRequest()) {
+          setLoading(false);
+        }
       }
+    },
+    [declarationId, userId, role, isAuthenticated, isPermitted],
+  );
 
-      // Load OH coordination — graceful null
-      try {
-        const coord = await db.getOhCoordinationByDeclaration(declarationId, userId);
-        setOhCoordination(coord ?? null);
-      } catch {
-        setOhCoordination(null);
-      }
-    } catch (e: any) {
-      Alert.alert(t('error.generic'), e?.message ?? t('error.loadFailed'));
-    } finally {
-      setLoading(false);
-    }
-  }, [declarationId, userId, role, isPermitted]);
-
+  // Reset and reload when declarationId or active identity changes
   useEffect(() => {
+    requestVersionRef.current += 1;
     setDeclaration(null);
     setReviewHistory([]);
     setOhCoordination(null);
+    setLoadedScope(null);
+    setNotFound(false);
     setActiveTab('summary');
-    loadData();
-  }, [declarationId, userId, role]);
+    setLoading(Boolean(isPermitted && isAuthenticated && userId));
+    if (isFocused) {
+      void loadData({ background: false });
+    }
+    return () => {
+      requestVersionRef.current += 1;
+    };
+    // Intentionally scoped to route/identity changes; focus transitions are handled separately.
+  }, [declarationId, userId, role, isAuthenticated, isPermitted]);
+
+  // Refresh persisted declaration, reviews, and coordination on focus regain
+  useEffect(() => {
+    if (!wasFocusedRef.current && isFocused) {
+      void loadData({ background: hasCurrentDataRef.current });
+    }
+    wasFocusedRef.current = isFocused;
+  }, [isFocused, loadData]);
 
   // ─── Restricted ───────────────────────────────────────────────────────────
 
@@ -199,7 +319,7 @@ export const DeclarationDetailsScreen: React.FC = () => {
           onBack={() => navigation.goBack()}
         />
         <View style={styles.centeredState}>
-          <AppText style={[styles.stateText, { color: aesColors.textSecondary }]}>
+          <AppText style={[styles.stateText, { color: aesThemeColors.textSecondary }]}>
             {t('details.restrictedAccess')}
           </AppText>
         </View>
@@ -209,12 +329,16 @@ export const DeclarationDetailsScreen: React.FC = () => {
 
   // ─── Loading ──────────────────────────────────────────────────────────────
 
-  if (loading) {
+  const hasStaleState =
+    !hasCurrentData &&
+    (declaration !== null || reviewHistory.length > 0 || ohCoordination !== null || notFound);
+
+  if (loading || hasStaleState) {
     return (
       <AesScreenContainer>
         <AesScreenHeader title="" onBack={() => navigation.goBack()} />
         <View style={styles.centeredState}>
-          <ActivityIndicator color={aesColors.accentGreen} />
+          <ActivityIndicator color={aesThemeColors.accentGreen} />
         </View>
       </AesScreenContainer>
     );
@@ -230,7 +354,7 @@ export const DeclarationDetailsScreen: React.FC = () => {
           onBack={() => navigation.goBack()}
         />
         <View style={styles.centeredState}>
-          <AppText style={[styles.stateText, { color: aesColors.textSecondary }]}>
+          <AppText style={[styles.stateText, { color: aesThemeColors.textSecondary }]}>
             {t('details.notFound')}
           </AppText>
         </View>
@@ -271,7 +395,7 @@ export const DeclarationDetailsScreen: React.FC = () => {
             style={[
               styles.referenceText,
               {
-                color: aesColors.textPrimary,
+                color: aesThemeColors.textPrimary,
                 textAlign: locale === 'ar' ? 'right' : 'left',
                 writingDirection: 'ltr',
               },
@@ -300,14 +424,14 @@ export const DeclarationDetailsScreen: React.FC = () => {
         <View
           style={[
             styles.banner,
-            { backgroundColor: aesBannerColors.warning.bg, borderColor: aesBannerColors.warning.border },
+            { backgroundColor: aesThemeColors.banners.warning.bg, borderColor: aesThemeColors.banners.warning.border },
           ]}
         >
-          <AppText style={[styles.sectionLabel, { color: aesBannerColors.warning.text }]}>
+          <AppText style={[styles.sectionLabel, { color: aesThemeColors.banners.warning.text }]}>
             {t('details.pendingCorrectionTitle')}
           </AppText>
           {pendingCorrectionReview.correction_reason ? (
-            <AppText style={[styles.bannerText, { color: aesBannerColors.warning.text }]}>
+            <AppText style={[styles.bannerText, { color: aesThemeColors.banners.warning.text }]}>
               {resolveDemoNarrative(
                 declaration.reference_number,
                 'correction_reason',
@@ -316,19 +440,18 @@ export const DeclarationDetailsScreen: React.FC = () => {
               )}
             </AppText>
           ) : (
-            <AppText style={[styles.bannerText, { color: aesBannerColors.warning.text }]}>
+            <AppText style={[styles.bannerText, { color: aesThemeColors.banners.warning.text }]}>
               {t('details.correctionPending')}
             </AppText>
           )}
           <TouchableOpacity
-            disabled={submitting}
             onPress={() =>
               navigation.navigate('correctionResponse', {
                 declarationId: declaration.id,
                 reviewId: pendingCorrectionReview.id,
               })
             }
-            style={[styles.actionButton, submitting && styles.actionButtonDisabled]}
+            style={styles.actionButton}
             accessibilityRole="button"
             testID="respond-correction-button"
           >
@@ -341,9 +464,8 @@ export const DeclarationDetailsScreen: React.FC = () => {
       {role === 'exposed_professional' && declaration.status === 'draft' ? (
         <View style={styles.actionRow}>
           <TouchableOpacity
-            disabled={submitting}
             onPress={() => navigation.navigate('newDeclaration', { declarationId: declaration.id })}
-            style={[styles.actionButton, submitting && styles.actionButtonDisabled]}
+            style={styles.actionButton}
             accessibilityRole="button"
             testID="edit-draft-button"
           >
@@ -432,7 +554,7 @@ export const DeclarationDetailsScreen: React.FC = () => {
             />
           ) : null}
           {!hasData ? (
-            <AppText style={[styles.emptyTabText, { color: aesColors.textSecondary }]}>
+            <AppText style={[styles.emptyTabText, { color: aesThemeColors.textSecondary }]}>
               {t('details.notSet')}
             </AppText>
           ) : null}
@@ -451,7 +573,7 @@ export const DeclarationDetailsScreen: React.FC = () => {
             { flexDirection: locale === 'ar' ? 'row-reverse' : 'row' },
           ]}
         >
-          <AppText style={[styles.fieldLabel, { color: aesColors.textSecondary }]}>
+          <AppText style={[styles.fieldLabel, { color: aesThemeColors.textSecondary }]}>
             {t('details.status')}
           </AppText>
           <AesStatusBadge status={declaration.status} domain="declaration" />
@@ -460,41 +582,122 @@ export const DeclarationDetailsScreen: React.FC = () => {
         {/* Review history */}
         {reviewHistory.length > 0 ? (
           <>
-            <AppText style={[styles.sectionLabel, { color: aesColors.textPrimary }]}>
+            <AppText style={[styles.sectionLabel, { color: aesThemeColors.textPrimary }]}>
               {t('details.reviewHistory')}
             </AppText>
-            {reviewHistory.map((review, idx) => (
-              <View key={review.id ?? idx} style={styles.reviewRow}>
-                <View
-                  style={[
-                    styles.reviewRowHeader,
-                    { flexDirection: locale === 'ar' ? 'row-reverse' : 'row' },
-                  ]}
-                >
-                  <AppText style={[styles.reviewDate, { color: aesColors.textSecondary }]}>
-                    {review.reviewed_at
-                      ? formatAppDate(review.reviewed_at, locale)
-                      : review.created_at
-                      ? formatAppDate(review.created_at, locale)
-                      : ''}
-                  </AppText>
-                  <AesStatusBadge
-                    status={review.outcome ?? 'acknowledged'}
-                    domain="declaration"
-                  />
+            {reviewHistory.map((review, idx) => {
+              const outcome = review.outcome ?? 'acknowledged';
+              const outcomeStyle =
+                outcome === 'correction_requested'
+                  ? aesThemeColors.banners.warning
+                  : outcome === 'transmission_verified'
+                  ? aesThemeColors.banners.success
+                  : aesThemeColors.banners.info;
+
+              return (
+                <View key={review.id ?? idx} style={styles.reviewRow}>
+                  <View
+                    style={[
+                      styles.reviewRowHeader,
+                      { flexDirection: locale === 'ar' ? 'row-reverse' : 'row' },
+                    ]}
+                  >
+                    <AppText style={[styles.reviewDate, { color: aesThemeColors.textSecondary }]}>
+                      {review.reviewed_at
+                        ? formatAppDate(review.reviewed_at, locale)
+                        : review.created_at
+                        ? formatAppDate(review.created_at, locale)
+                        : ''}
+                    </AppText>
+                    <View
+                      testID={`details-review-outcome-${review.id ?? idx}`}
+                      style={[
+                        styles.reviewOutcomeBadge,
+                        {
+                          backgroundColor: outcomeStyle.bg,
+                          borderColor: outcomeStyle.border,
+                        },
+                      ]}
+                    >
+                      <AppText style={[styles.reviewOutcomeText, { color: outcomeStyle.text }]}>
+                        {t(`review.outcome.${outcome}` as TranslationKey, locale)}
+                      </AppText>
+                    </View>
+                  </View>
+                  {review.correction_reason ? (
+                    <AppText
+                      testID={`details-review-correction-reason-${review.id ?? idx}`}
+                      style={[
+                        styles.reviewCorrectionReason,
+                        {
+                          color: aesThemeColors.banners.warning.text,
+                          textAlign: locale === 'ar' ? 'right' : 'left',
+                        },
+                      ]}
+                    >
+                      {t('reviewAction.correctionReasonLabel', locale)}
+                      {resolveDemoNarrative(
+                        declaration.reference_number,
+                        'correction_reason',
+                        review.correction_reason,
+                        locale,
+                      )}
+                    </AppText>
+                  ) : null}
+                  {review.comments ? (
+                    <AppText
+                      style={[
+                        styles.reviewComment,
+                        {
+                          color: aesThemeColors.textSecondary,
+                          textAlign: locale === 'ar' ? 'right' : 'left',
+                        },
+                      ]}
+                    >
+                      {resolveDemoNarrative(
+                        declaration.reference_number,
+                        'review_comments',
+                        review.comments,
+                        locale,
+                      )}
+                    </AppText>
+                  ) : null}
+                  {review.response ? (
+                    <View
+                      testID={`details-review-response-${review.id ?? idx}`}
+                      style={[styles.reviewResponseBox, { backgroundColor: aesThemeColors.surfaceSubdued }]}
+                    >
+                      <View
+                        style={[
+                          styles.reviewResponseHeaderRow,
+                          { flexDirection: locale === 'ar' ? 'row-reverse' : 'row' },
+                        ]}
+                      >
+                        <AppText style={[styles.reviewResponseLabel, { color: aesThemeColors.textPrimary }]}>
+                          {t('review.declarantResponseHeader', locale)}
+                        </AppText>
+                        {review.response.responded_at ? (
+                          <AppText style={[styles.reviewDate, { color: aesThemeColors.textSecondary }]}>
+                            {formatAppDate(review.response.responded_at, locale)}
+                          </AppText>
+                        ) : null}
+                      </View>
+                      <AppText
+                        style={[
+                          styles.reviewResponseText,
+                          {
+                            color: aesThemeColors.textPrimary,
+                            textAlign: locale === 'ar' ? 'right' : 'left',
+                          },
+                        ]}
+                      >
+                        {review.response.response_text}
+                      </AppText>
+                    </View>
+                  ) : null}
                 </View>
-                {review.comments ? (
-                  <AppText style={[styles.reviewComment, { color: aesColors.textSecondary }]}>
-                    {resolveDemoNarrative(
-                      declaration.reference_number,
-                      'review_comments',
-                      review.comments,
-                      locale,
-                    )}
-                  </AppText>
-                ) : null}
-              </View>
-            ))}
+              );
+            })}
           </>
         ) : null}
 
@@ -502,26 +705,24 @@ export const DeclarationDetailsScreen: React.FC = () => {
         {canAdminReview ? (
           <View style={styles.actionRow}>
             <TouchableOpacity
-              disabled={submitting}
               onPress={() =>
                 navigation.navigate('adminReviewAction', { declarationId: declaration.id })
               }
-              style={[styles.actionButton, submitting && styles.actionButtonDisabled]}
+              style={styles.actionButton}
               accessibilityRole="button"
               testID="admin-review-action-button"
             >
               <AppText style={styles.actionButtonText}>{t('details.reviewAction')}</AppText>
             </TouchableOpacity>
             <TouchableOpacity
-              disabled={submitting}
               onPress={() =>
                 navigation.navigate('createCoordination', { declarationId: declaration.id })
               }
-              style={[styles.actionButtonSecondary, submitting && styles.actionButtonDisabled]}
+              style={styles.actionButtonSecondary}
               accessibilityRole="button"
               testID="create-coordination-button"
             >
-              <AppText style={[styles.actionButtonText, { color: aesColors.textPrimary }]}>
+              <AppText style={[styles.actionButtonText, { color: aesThemeColors.textPrimary }]}>
                 {t('details.createCoordination')}
               </AppText>
             </TouchableOpacity>
@@ -532,14 +733,13 @@ export const DeclarationDetailsScreen: React.FC = () => {
         {canCorrect && pendingCorrectionReview ? (
           <View style={styles.actionRow}>
             <TouchableOpacity
-              disabled={submitting}
               onPress={() =>
                 navigation.navigate('correctionResponse', {
                   declarationId: declaration.id,
                   reviewId: pendingCorrectionReview.id,
                 })
               }
-              style={[styles.actionButton, submitting && styles.actionButtonDisabled]}
+              style={styles.actionButton}
               accessibilityRole="button"
               testID="correction-response-button-status"
             >
@@ -555,7 +755,7 @@ export const DeclarationDetailsScreen: React.FC = () => {
     if (!ohCoordination) {
       return (
         <View style={styles.centeredState}>
-          <AppText style={[styles.emptyTabText, { color: aesColors.textSecondary }]}>
+          <AppText style={[styles.emptyTabText, { color: aesThemeColors.textSecondary }]}>
             {t('details.followup.noCoordination')}
           </AppText>
         </View>
@@ -575,7 +775,7 @@ export const DeclarationDetailsScreen: React.FC = () => {
                 { flexDirection: locale === 'ar' ? 'row-reverse' : 'row' },
               ]}
             >
-              <AppText style={[styles.fieldLabel, { color: aesColors.textSecondary }]}>
+              <AppText style={[styles.fieldLabel, { color: aesThemeColors.textSecondary }]}>
                 {t('details.followup.coordinationStatus')}
               </AppText>
               <AesStatusBadge
@@ -608,7 +808,7 @@ export const DeclarationDetailsScreen: React.FC = () => {
     return (
       <ScrollView style={styles.tabContent} contentContainerStyle={styles.tabContentPadding}>
         <View style={styles.sectionCard}>
-          <AppText style={[styles.sectionLabel, { color: aesColors.textPrimary }]}>
+          <AppText style={[styles.sectionLabel, { color: aesThemeColors.textPrimary }]}>
             {t('details.followup.adminSummary')}
           </AppText>
           <View
@@ -617,7 +817,7 @@ export const DeclarationDetailsScreen: React.FC = () => {
               { flexDirection: locale === 'ar' ? 'row-reverse' : 'row' },
             ]}
           >
-            <AppText style={[styles.fieldLabel, { color: aesColors.textSecondary }]}>
+            <AppText style={[styles.fieldLabel, { color: aesThemeColors.textSecondary }]}>
               {t('details.followup.coordinationStatus')}
             </AppText>
             <AesStatusBadge
@@ -688,7 +888,7 @@ export const DeclarationDetailsScreen: React.FC = () => {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        style={[styles.tabBar, { borderBottomColor: aesColors.borderSubdued }]}
+        style={[styles.tabBar, { borderBottomColor: aesThemeColors.borderSubdued }]}
         contentContainerStyle={[
           styles.tabBarContent,
           { flexDirection: locale === 'ar' ? 'row-reverse' : 'row' },
@@ -704,7 +904,7 @@ export const DeclarationDetailsScreen: React.FC = () => {
               style={[
                 styles.tabItem,
                 isActive && {
-                  borderBottomColor: aesColors.accentGreen,
+                  borderBottomColor: aesThemeColors.accentGreen,
                   borderBottomWidth: 2,
                 },
               ]}
@@ -716,7 +916,7 @@ export const DeclarationDetailsScreen: React.FC = () => {
                 style={[
                   styles.tabLabel,
                   {
-                    color: isActive ? aesColors.accentGreen : aesColors.textSecondary,
+                    color: isActive ? aesThemeColors.accentGreen : aesThemeColors.textSecondary,
                     fontWeight: isActive ? '700' : '500',
                   },
                 ]}
@@ -738,7 +938,7 @@ export default DeclarationDetailsScreen;
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
+const createStyles = (aesThemeColors: AesThemePalette) => StyleSheet.create({
   centeredState: {
     flex: 1,
     justifyContent: 'center',
@@ -762,6 +962,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: aesSpacing.md,
     paddingVertical: aesSpacing.sm,
     marginBottom: -1,
+    minHeight: 48,
+    justifyContent: 'center',
   },
   tabLabel: {
     ...aesTypography.bodySmall,
@@ -778,10 +980,10 @@ const styles = StyleSheet.create({
   },
   // Cards and sections
   sectionCard: {
-    backgroundColor: aesColors.surface,
+    backgroundColor: aesThemeColors.surface,
     borderRadius: aesRadii.card,
     borderWidth: 1,
-    borderColor: aesColors.borderSubdued,
+    borderColor: aesThemeColors.borderSubdued,
     padding: aesSpacing.cardPadding,
     gap: aesSpacing.sm,
   },
@@ -824,7 +1026,7 @@ const styles = StyleSheet.create({
   reviewRow: {
     paddingVertical: aesSpacing.xs,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: aesColors.borderSubdued,
+    borderTopColor: aesThemeColors.borderSubdued,
     gap: aesSpacing.xs,
   },
   reviewRowHeader: {
@@ -835,9 +1037,40 @@ const styles = StyleSheet.create({
   reviewDate: {
     ...aesTypography.labelSmall,
   },
+  reviewOutcomeBadge: {
+    paddingHorizontal: aesSpacing.sm,
+    paddingVertical: 2,
+    borderRadius: aesRadii.badge,
+    borderWidth: 1,
+  },
+  reviewOutcomeText: {
+    ...aesTypography.labelSmall,
+    fontWeight: '600',
+  },
+  reviewCorrectionReason: {
+    ...aesTypography.bodySmall,
+    fontWeight: '600',
+  },
   reviewComment: {
     ...aesTypography.bodySmall,
     fontStyle: 'italic',
+  },
+  reviewResponseBox: {
+    padding: aesSpacing.sm,
+    borderRadius: aesRadii.input,
+    gap: aesSpacing.xs,
+  },
+  reviewResponseHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  reviewResponseLabel: {
+    ...aesTypography.labelSmall,
+    fontWeight: '600',
+  },
+  reviewResponseText: {
+    ...aesTypography.bodySmall,
   },
   // Actions
   actionRow: {
@@ -845,24 +1078,24 @@ const styles = StyleSheet.create({
     gap: aesSpacing.sm,
   },
   actionButton: {
-    backgroundColor: aesColors.primaryAction,
+    backgroundColor: aesThemeColors.primaryAction,
     padding: aesSpacing.md,
     borderRadius: aesRadii.pill,
     alignItems: 'center',
   },
   actionButtonSecondary: {
-    backgroundColor: aesColors.secondaryAction,
+    backgroundColor: aesThemeColors.secondaryAction,
     padding: aesSpacing.md,
     borderRadius: aesRadii.pill,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: aesColors.borderMedium,
+    borderColor: aesThemeColors.borderMedium,
   },
   actionButtonDisabled: {
     opacity: 0.5,
   },
   actionButtonText: {
-    color: aesColors.textInverse,
+    color: aesThemeColors.textInverse,
     ...aesTypography.bodySmall,
     fontWeight: '600',
   },

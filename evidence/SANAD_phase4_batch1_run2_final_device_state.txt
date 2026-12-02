@@ -1,0 +1,10 @@
+INITIAL/PRESENT RESTORATION CHECK
+0
+1
+1
+1.0
+1
+en-US
+0
+null
+Active default network: 103

@@ -27,6 +27,11 @@ export const AppTextInput = React.forwardRef<TextInput, AppTextInputProps>(({
       {...props}
       editable={editable}
       placeholderTextColor={props.placeholderTextColor ?? colors.mutedForeground}
+      aria-invalid={invalid || undefined}
+      accessibilityState={{
+        ...props.accessibilityState,
+        disabled: editable === false,
+      }}
       style={[
         textStyle,
         bare ? styles.bareInput : styles.input,

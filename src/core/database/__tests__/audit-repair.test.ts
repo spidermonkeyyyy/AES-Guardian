@@ -12,6 +12,98 @@ import { AesGuardianDatabase } from '../AesGuardianDatabase';
 import { NativeSQLiteAdapter } from '../NativeSQLiteAdapter';
 
 describe('Audit Foreign Key Repair Verification (Phase 2C.6.1)', () => {
+  it('retries a rolled-back migration and propagates non-schema initialization errors', async () => {
+    const adapter = new NativeSQLiteAdapter();
+    const db = new AesGuardianDatabase(adapter as any);
+    (db as any).MIGRATIONS = [{
+      version: 1,
+      description: 'Failure recovery test',
+      up: [
+        `CREATE TABLE schema_versions (
+          version INTEGER PRIMARY KEY,
+          applied_at TEXT NOT NULL DEFAULT '2026-01-01',
+          description TEXT NOT NULL
+        )`,
+        'INVALID MIGRATION STATEMENT',
+      ],
+    }];
+
+    await expect(db.initialize()).rejects.toThrow();
+    await expect(adapter.query('SELECT version FROM schema_versions')).rejects.toThrow();
+
+    (db as any).MIGRATIONS[0].up = [
+      `CREATE TABLE schema_versions (
+        version INTEGER PRIMARY KEY,
+        applied_at TEXT NOT NULL DEFAULT '2026-01-01',
+        description TEXT NOT NULL
+      )`,
+    ];
+    await db.initialize();
+    expect((await db.getAppliedVersions()).map(version => version.version)).toEqual([1]);
+    adapter.close();
+
+    const failedQueryAdapter = {
+      query: jest.fn().mockRejectedValue(new Error('disk I/O error')),
+      execute: jest.fn(),
+      transaction: jest.fn(),
+    };
+    const failedQueryDb = new AesGuardianDatabase(failedQueryAdapter as any);
+    await expect(failedQueryDb.initialize()).rejects.toThrow('disk I/O error');
+    expect(failedQueryAdapter.transaction).not.toHaveBeenCalled();
+  });
+
+  it('does not report successful initialization when legacy audit repair fails', async () => {
+    const adapter = new NativeSQLiteAdapter();
+    await adapter.execute(
+      'CREATE TABLE schema_versions (version INTEGER PRIMARY KEY, applied_at TEXT, description TEXT)',
+    );
+    await adapter.execute(
+      "INSERT INTO schema_versions (version, description) VALUES (10, 'Current')",
+    );
+    await adapter.execute('CREATE TABLE demo_users (id INTEGER PRIMARY KEY)');
+    await adapter.execute('PRAGMA foreign_keys = OFF;');
+    await adapter.execute(`CREATE TABLE audit_events (
+      id INTEGER PRIMARY KEY,
+      event_type TEXT NOT NULL,
+      user_id INTEGER REFERENCES demo_users_v1(id),
+      entity_type TEXT,
+      entity_id INTEGER,
+      description TEXT NOT NULL,
+      occurred_at TEXT NOT NULL
+    )`);
+    await adapter.execute(
+      "INSERT INTO audit_events VALUES (1, 'TEST_EVENT', NULL, NULL, NULL, 'Preserved', '2026-01-01')",
+    );
+
+    const failingDatabase = {
+      execute: adapter.execute.bind(adapter),
+      query: adapter.query.bind(adapter),
+      transaction: <T>(work: (tx: any) => Promise<T>) =>
+        adapter.transaction(tx =>
+          work({
+            ...tx,
+            execute: (sql: string, params?: unknown[]) => {
+              if (sql.includes('CREATE TABLE audit_events_fixed')) {
+                throw new Error('SIMULATED_REPAIR_FAILURE');
+              }
+              return tx.execute(sql, params);
+            },
+          }),
+        ),
+    };
+    const db = new AesGuardianDatabase(failingDatabase as any);
+
+    await expect(db.initialize()).rejects.toThrow('SIMULATED_REPAIR_FAILURE');
+    const rows = await adapter.query<{ description: string }>(
+      'SELECT description FROM audit_events',
+    );
+    expect(rows.rows).toEqual([{ description: 'Preserved' }]);
+    expect(
+      (await adapter.query("SELECT name FROM sqlite_master WHERE name = 'audit_events_fixed'")).rows,
+    ).toHaveLength(0);
+    adapter.close();
+  });
+
   describe('1. Legacy Defect Repair with Existing Rows', () => {
     let adapter: NativeSQLiteAdapter;
     let db: AesGuardianDatabase;

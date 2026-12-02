@@ -241,6 +241,31 @@ describe('Phase 2C.4 — OH Coordination Workflow', () => {
     ).rejects.toThrow(/cancelled/);
   });
 
+  test('Follow-up events cannot skip acknowledgement', async () => {
+    await seedDeclaration(10, exposedUserId);
+    const coordId = await db.createOhCoordination({
+      declaration_id: 10,
+      created_by_user_id: adminUserId,
+      coordination_reason: 'routine_followup',
+    });
+
+    await expect(
+      db.createOhFollowUpEvent({
+        coordination_id: coordId,
+        event_category: 'contact_attempt_recorded',
+        event_date: '2025-07-20',
+        recorded_by_user_id: ohUserId,
+      }),
+    ).rejects.toThrow(/must be acknowledged/);
+    expect(await db.getOhFollowUpEvents(coordId, ohUserId)).toHaveLength(0);
+    expect(
+      (await db.query(
+        `SELECT id FROM in_app_notifications
+         WHERE event_type = 'oh_milestone_recorded'`,
+      )).rows,
+    ).toHaveLength(0);
+  });
+
   // ─── Invalid status transitions ──────────────────────────────
 
   test('Cannot acknowledge an already-acknowledged coordination', async () => {
@@ -345,6 +370,25 @@ describe('Phase 2C.4 — OH Coordination Workflow', () => {
     });
 
     await expect(db.cancelOhCoordination(coordId, ohUserId)).rejects.toThrow(/admin_reviewer/);
+  });
+
+  test('admin_reviewer cannot cancel a coordination created by another admin', async () => {
+    await seedDeclaration(10, exposedUserId);
+    await (db as any).db.execute(
+      `INSERT INTO demo_users (id, username, display_name, role)
+       VALUES (99, 'alternate_admin', 'Alternate Admin', 'admin_reviewer')`,
+      [],
+    );
+    const coordId = await db.createOhCoordination({
+      declaration_id: 10,
+      created_by_user_id: adminUserId,
+      coordination_reason: 'routine_followup',
+    });
+
+    await expect(db.cancelOhCoordination(coordId, 99)).rejects.toThrow(/creating admin_reviewer/);
+    expect((await db.getOhCoordinationById(coordId, adminUserId))?.status).toBe(
+      'pending_acknowledgement',
+    );
   });
 
   test('admin_reviewer cannot record follow-up events', async () => {
@@ -547,6 +591,73 @@ describe('Phase 2C.4 — OH Coordination Workflow', () => {
         recorded_by_user_id: ohUserId,
       }),
     ).rejects.toThrow(/Invalid event_category/);
+  });
+
+  test('Invalid or impossible event_date is rejected at the persistence boundary', async () => {
+    await seedDeclaration(10, exposedUserId);
+    const coordId = await db.createOhCoordination({
+      declaration_id: 10,
+      created_by_user_id: adminUserId,
+      coordination_reason: 'routine_followup',
+    });
+    await expect(
+      db.createOhFollowUpEvent({
+        coordination_id: coordId,
+        event_category: 'contact_attempt_recorded',
+        event_date: '2025-02-30',
+        recorded_by_user_id: ohUserId,
+      }),
+    ).rejects.toThrow(/valid YYYY-MM-DD date/);
+    expect(await db.getOhFollowUpEvents(coordId, ohUserId)).toHaveLength(0);
+  });
+
+  test('Follow-up event order is stable when event date and creation time tie', async () => {
+    await seedDeclaration(10, exposedUserId);
+    const coordId = await db.createOhCoordination({
+      declaration_id: 10,
+      created_by_user_id: adminUserId,
+      coordination_reason: 'routine_followup',
+    });
+    await db.acknowledgeOhCoordination(coordId, ohUserId);
+    const firstId = await db.createOhFollowUpEvent({
+      coordination_id: coordId,
+      event_category: 'contact_attempt_recorded',
+      event_date: '2025-07-10',
+      recorded_by_user_id: ohUserId,
+    });
+    const secondId = await db.createOhFollowUpEvent({
+      coordination_id: coordId,
+      event_category: 'contact_established',
+      event_date: '2025-07-10',
+      recorded_by_user_id: ohUserId,
+    });
+    await (db as any).db.execute(
+      `UPDATE oh_follow_up_events SET created_at = '2025-07-10T12:00:00.000Z'
+       WHERE id = ?`,
+      [firstId],
+    );
+    await (db as any).db.execute(
+      `UPDATE oh_follow_up_events SET created_at = '2025-07-10T12:00:00.000Z'
+       WHERE id = ?`,
+      [secondId],
+    );
+
+    const events = await db.getOhFollowUpEvents(coordId, ohUserId);
+    expect(events.map(event => event.id)).toEqual([firstId, secondId]);
+  });
+
+  test('Malformed OH mutation identity is rejected without changing the coordination', async () => {
+    await seedDeclaration(10, exposedUserId);
+    const coordId = await db.createOhCoordination({
+      declaration_id: 10,
+      created_by_user_id: adminUserId,
+      coordination_reason: 'routine_followup',
+    });
+    await expect(db.acknowledgeOhCoordination(coordId, Number.NaN)).rejects.toThrow(
+      /caller identity is invalid/,
+    );
+    const coordination = await db.getOhCoordinationById(coordId, ohUserId);
+    expect(coordination?.status).toBe('pending_acknowledgement');
   });
 
   test('Creating coordination for non-existent declaration is rejected', async () => {

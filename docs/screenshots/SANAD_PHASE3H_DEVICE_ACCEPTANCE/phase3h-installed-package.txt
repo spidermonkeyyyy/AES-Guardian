@@ -1,0 +1,8 @@
+    versionCode=1 minSdk=24 targetSdk=35
+    versionName=0.1.0
+    lastUpdateTime=2026-11-25 20:05:25
+      firstInstallTime=2026-11-12 23:35:57
+package:/data/app/~~ksJJjuABDhNow6-ZgHLoHg==/com.sanad-TfL29xtu273jbWQyeeTGMA==/base.apk
+14008
+Physical size: 1220x2712
+Physical density: 480

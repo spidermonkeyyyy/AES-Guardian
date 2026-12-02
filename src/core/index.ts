@@ -61,6 +61,22 @@ export type {
   NotificationFilters,
   CapaCreationOperation,
   CapaCreationOperationStatus,
+  NurseIncident,
+  NurseIncidentDraft,
+  NurseIncidentStatus,
+  NurseFirstAidStepRecord,
+  ConsultationOccurred,
+  ConsultationProvenance,
+  J0SerologyStatus,
+  CareMilestoneCode,
+  CareMilestoneStatus,
+  FollowUpReminderCategory,
+  FollowUpMilestone,
+  NurseCarePlanProjection,
+  ClinicianCarePlanProjection,
+  CarePlanDraft,
+  FollowUpReminder,
+  ClinicianUnassignedIncident,
 } from './database';
 
 export {
@@ -82,6 +98,9 @@ export {
 // Authentication boundaries & demonstration role store
 export {
   UNAUTHENTICATED_CONTEXT,
+  getProductRole,
+  canAccessNurseWorkspace,
+  canAccessClinicianCare,
   SYNTHETIC_DEMO_CONTEXT,
   SYNTHETIC_ADMIN_REVIEWER_CONTEXT,
   SYNTHETIC_OH_PROFESSIONAL_CONTEXT,
@@ -98,9 +117,10 @@ export {
   canViewPreventionActions,
   useDemoRoleStore,
   DEMO_ROLE_DEFINITIONS,
+  useAcademyAccessStore,
 } from './auth';
 
-export type { AuthContext, DemoRoleDefinition, DemoRoleState } from './auth';
+export type { AuthContext, DemoRoleDefinition, DemoRoleState, ProductRole } from './auth';
 
 // Audit logger
 export { logAuditEvent, listRecentAuditEvents } from './audit/AuditLogger';

@@ -88,10 +88,10 @@ const styles = StyleSheet.create({
     minHeight: spacing.minTouchTarget,
   },
   leftIconContainer: {
-    marginRight: spacing.xs,
+    marginEnd: spacing.xs,
   },
   rightIconContainer: {
-    marginLeft: spacing.xs,
+    marginStart: spacing.xs,
   },
   input: {
     flex: 1,

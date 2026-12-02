@@ -8,7 +8,7 @@
  * Authorization: exposed_professional (own declaration only).
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   StyleSheet,
@@ -46,28 +46,90 @@ export const DeclarationCoordinationStatusScreen: React.FC = () => {
   >(undefined);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [loadedScope, setLoadedScope] = useState<{
+    declarationId: number;
+    userId: number;
+    role: string;
+  } | null>(null);
+  const requestVersionRef = useRef(0);
+
+  const hasCurrentData = Boolean(
+    loadedScope
+    && loadedScope.declarationId === declarationId
+    && loadedScope.userId === authContext.userId
+    && loadedScope.role === authContext.role
+    && authContext.isAuthenticated,
+  );
 
   const loadStatus = useCallback(async () => {
-    if (!isAuthorized || !authContext.userId) {
+    const requestId = ++requestVersionRef.current;
+    const requestedContext = authContext;
+    const requestedUserId = requestedContext.userId;
+    const isCurrentRequest = () => {
+      const currentContext = useDemoRoleStore.getState().activeContext;
+      return (
+        requestVersionRef.current === requestId
+        && currentContext.userId === requestedUserId
+        && currentContext.role === requestedContext.role
+        && currentContext.isAuthenticated === requestedContext.isAuthenticated
+        && canDeclare(currentContext)
+      );
+    };
+
+    if (!isAuthorized || !requestedContext.isAuthenticated || !requestedUserId) {
       setCoordination(null);
+      setLoadedScope(null);
+      setError(null);
       setLoading(false);
       return;
     }
     setLoading(true);
+    setError(null);
     try {
+      if (!Number.isSafeInteger(declarationId) || declarationId <= 0) {
+        setCoordination(null);
+        setLoadedScope({
+          declarationId,
+          userId: requestedUserId,
+          role: requestedContext.role,
+        });
+        setError(t('error.loadFailed'));
+        return;
+      }
       const db = getDatabase();
       const result = await db.getOhCoordinationByDeclaration(
         declarationId,
-        authContext.userId,
+        requestedUserId,
       );
+      if (!isCurrentRequest()) return;
       setCoordination(result);
-      setError(null);
-    } catch (err: any) {
-      setError(err?.message ?? t('error.loadFailed'));
+      setLoadedScope({
+        declarationId,
+        userId: requestedUserId,
+        role: requestedContext.role,
+      });
+    } catch {
+      if (isCurrentRequest()) {
+        setCoordination(null);
+        setLoadedScope({
+          declarationId,
+          userId: requestedUserId,
+          role: requestedContext.role,
+        });
+        setError(t('error.loadFailed'));
+      }
     } finally {
-      setLoading(false);
+      if (isCurrentRequest() || requestVersionRef.current === requestId) {
+        setLoading(false);
+      }
     }
-  }, [declarationId, authContext.userId, isAuthorized]);
+  }, [
+    declarationId,
+    authContext.userId,
+    authContext.role,
+    authContext.isAuthenticated,
+    isAuthorized,
+  ]);
 
   useEffect(() => {
     loadStatus();
@@ -100,7 +162,7 @@ export const DeclarationCoordinationStatusScreen: React.FC = () => {
     );
   }
 
-  if (loading) {
+  if (loading || !hasCurrentData) {
     return (
       <View style={[styles.container, styles.loadingContainer, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.primary} />
@@ -112,7 +174,12 @@ export const DeclarationCoordinationStatusScreen: React.FC = () => {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         <AppText style={[styles.errorText, { color: colors.destructive }]}>{error}</AppText>
-        <TouchableOpacity style={styles.retryButton} onPress={loadStatus}>
+        <TouchableOpacity
+          style={styles.retryButton}
+          onPress={loadStatus}
+          accessibilityRole="button"
+          accessibilityLabel={t('oh.queue.refresh')}
+        >
           <AppText style={{ color: colors.primary, fontSize: typography.fontSize.bodySmall }}>
             {t('oh.queue.refresh')}
           </AppText>
@@ -168,5 +235,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   noteText: { fontSize: typography.fontSize.xs },
-  retryButton: { marginTop: spacing.sm, alignSelf: 'center' },
+  retryButton: {
+    marginTop: spacing.sm,
+    alignSelf: 'center',
+    minHeight: 48,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.sm,
+  },
 });

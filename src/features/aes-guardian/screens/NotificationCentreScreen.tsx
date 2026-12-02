@@ -35,8 +35,11 @@ import {
   getDatabase,
   useDemoRoleStore,
   InAppNotification,
+  NOTIFICATION_EVENT_TYPES,
+  NotificationEventType,
 } from '../../../core';
 import { formatNotification, useLocale, t } from '../../../localization';
+import type { SupportedLocale } from '../../../localization';
 import { resolveNotificationNavigation } from '../navigation/notification-navigation-resolver';
 import type { RootStackParamList } from '../../../navigation/routes';
 
@@ -55,6 +58,86 @@ import { useAesToast } from '../../../components';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 type BulkReadLockState = 'idle' | 'dialog' | 'confirming';
+
+const NOTIFICATION_TRANSLATION_KEYS: Record<
+  NotificationEventType,
+  { title: string; message: string }
+> = {
+  declaration_submitted: {
+    title: 'notification.declarationSubmitted.title',
+    message: 'notification.declarationSubmitted.message',
+  },
+  review_completed: {
+    title: 'notification.reviewCompleted.title',
+    message: 'notification.reviewCompleted.message',
+  },
+  correction_requested: {
+    title: 'notification.correctionRequested.title',
+    message: 'notification.correctionRequested.message',
+  },
+  correction_submitted: {
+    title: 'notification.correctionSubmitted.title',
+    message: 'notification.correctionSubmitted.message',
+  },
+  oh_coordination_created: {
+    title: 'notification.ohCoordinationCreated.title',
+    message: 'notification.ohCoordinationCreated.message',
+  },
+  oh_coordination_acknowledged: {
+    title: 'notification.ohCoordinationAcknowledged.title',
+    message: 'notification.ohCoordinationAcknowledged.message',
+  },
+  oh_milestone_recorded: {
+    title: 'notification.ohMilestoneRecorded.title',
+    message: 'notification.ohMilestoneRecorded.message',
+  },
+  oh_coordination_completed: {
+    title: 'notification.ohCoordinationCompleted.title',
+    message: 'notification.ohCoordinationCompleted.message',
+  },
+  capa_created: {
+    title: 'notification.capaCreated.title',
+    message: 'notification.capaCreated.message',
+  },
+  capa_status_changed: {
+    title: 'notification.capaStatusChanged.title',
+    message: 'notification.capaStatusChanged.message',
+  },
+  capa_finalized: {
+    title: 'notification.capaFinalized.title',
+    message: 'notification.capaFinalized.message',
+  },
+};
+
+function isSupportedNotificationEvent(value: unknown): value is NotificationEventType {
+  return typeof value === 'string'
+    && (NOTIFICATION_EVENT_TYPES as readonly string[]).includes(value);
+}
+
+function formatSafeNotification(item: InAppNotification, locale: string) {
+  if (!isSupportedNotificationEvent(item.event_type)) {
+    return {
+      title: t('notificationCentre.unsupported', locale as SupportedLocale),
+      message: t('notificationCentre.errorUnsupported', locale as SupportedLocale),
+    };
+  }
+
+  const keys = NOTIFICATION_TRANSLATION_KEYS[item.event_type];
+  const reference = typeof item.entity_reference === 'string'
+    && item.entity_reference.length <= 64
+    && /^(?:AES|CAPA)-[A-Z0-9]+(?:-[A-Z0-9]+)*$/i.test(item.entity_reference)
+    ? item.entity_reference
+    : undefined;
+
+  return formatNotification(
+    {
+      title_key: keys.title,
+      message_key: keys.message,
+      entity_reference: reference,
+    },
+    { locale: locale as SupportedLocale },
+  );
+}
 
 // ─── Date formatting helper ───────────────────────────────────────────────────
 
@@ -99,7 +182,7 @@ interface NotificationItemProps {
 function NotificationItem({ item, locale, onPress, processing, colors }: NotificationItemProps) {
   const styles = createStyles(colors, locale === 'ar');
   const isUnread = item.is_read === 0;
-  const formatted = formatNotification(item, { locale: locale as any });
+  const formatted = formatSafeNotification(item, locale);
   const dateLabel = formatNotificationDate(item.created_at, locale);
 
   return (
@@ -180,6 +263,7 @@ export const NotificationCentreScreen: React.FC = () => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [processing, setProcessing] = useState(false);
+  const notificationTapLockRef = useRef(false);
   const notificationLoadRequestRef = useRef(0);
   // Phase 2D.2G.3: Synchronous concurrency lock state machine
   const bulkReadStateRef = useRef<BulkReadLockState>('idle');
@@ -262,12 +346,13 @@ export const NotificationCentreScreen: React.FC = () => {
   // ── Handle notification tap ──────────────────────────────────────────────────
   const handleNotificationPress = useCallback(
     async (notification: InAppNotification) => {
-      if (processing) return;
+      if (notificationTapLockRef.current) return;
       // Re-read active context at tap time — not from closure
       const { activeContext: currentContext } = useDemoRoleStore.getState();
       if (!currentContext.userId || !currentContext.isAuthenticated) {
         return;
       }
+      notificationTapLockRef.current = true;
       setProcessing(true);
       try {
         const db = getDatabase();
@@ -293,6 +378,8 @@ export const NotificationCentreScreen: React.FC = () => {
           const msg =
             result.status === 'not_found'
               ? t('notificationCentre.errorStale', locale)
+              : result.status === 'invalid_event'
+                ? t('notificationCentre.errorUnsupported', locale)
               : t('notificationCentre.errorNavigation', locale);
           Alert.alert('', msg, [{ text: t('app.ok', locale) }]);
           // Do NOT navigate, do NOT mark read; refresh list in case record disappeared
@@ -303,10 +390,11 @@ export const NotificationCentreScreen: React.FC = () => {
           { text: t('app.ok', locale) },
         ]);
       } finally {
+        notificationTapLockRef.current = false;
         setProcessing(false);
       }
     },
-    [processing, navigation, loadData, locale],
+    [navigation, loadData, locale],
   );
 
   // ── Handle mark all as read ──────────────────────────────────────────────────
@@ -493,6 +581,7 @@ export const NotificationCentreScreen: React.FC = () => {
             </AppText>
           </View>
           <TouchableOpacity
+            style={styles.markAllButton}
             onPress={handleMarkAllRead}
             disabled={processing}
             accessibilityRole="button"
@@ -561,6 +650,7 @@ function createStyles(colors: ColorToken, isRtl: boolean) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
+      flexWrap: 'wrap',
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm,
       borderBottomWidth: StyleSheet.hairlineWidth,
@@ -568,6 +658,7 @@ function createStyles(colors: ColorToken, isRtl: boolean) {
     summaryLeft: {
       flexDirection: isRtl ? 'row-reverse' : 'row',
       alignItems: 'center',
+      flexShrink: 1,
       gap: spacing.xs,
     },
     countBadge: {
@@ -586,10 +677,17 @@ function createStyles(colors: ColorToken, isRtl: boolean) {
     summaryText: {
       fontSize: typography.fontSize.sm,
       fontWeight: typography.fontWeight.medium,
+      flexShrink: 1,
     },
     markAllText: {
       fontSize: typography.fontSize.sm,
       fontWeight: typography.fontWeight.semibold,
+    },
+    markAllButton: {
+      minHeight: 48,
+      justifyContent: 'center',
+      paddingHorizontal: spacing.xs,
+      flexShrink: 1,
     },
     notificationItem: {
       backgroundColor: colors.background,

@@ -1,0 +1,690 @@
+--------- beginning of main
+11-25 17:47:53.802  7606  7606 I com.sanad: Late-enabling -Xcheck:jni
+11-25 17:47:53.855  7606  7606 I com.sanad: Using CollectorTypeCC GC.
+11-25 17:47:53.867  7606  7606 W com.sanad: Unexpected CPU variant for x86: x86_64.
+11-25 17:47:53.867  7606  7606 W com.sanad: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, default
+11-25 17:47:53.968  7606  7606 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+11-25 17:47:54.499  7606  7606 D nativeloader: Configuring clns-9 for other apk /data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/lib/x86_64:/data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.sanad
+11-25 17:47:54.512  7606  7606 D CompatChangeReporter: Compat change id reported: 202956589; UID 10213; state: ENABLED
+11-25 17:47:54.526  7606  7606 I com.sanad: AssetManager2(0x7b5e03f825b8) locale list changing from [] to [en-US]
+11-25 17:47:54.547  7606  7606 V GraphicsEnvironment: Currently set values for:
+11-25 17:47:54.547  7606  7606 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+11-25 17:47:54.548  7606  7606 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+11-25 17:47:54.548  7606  7606 V GraphicsEnvironment: com.sanad is not listed in per-application setting
+11-25 17:47:54.549  7606  7606 V GraphicsEnvironment: ANGLE allowlist from config: com.dreamgames.royalmatch com.dts.freefiremax com.dxx.firenow com.gramgames.mergedragons com.ludo.king com.mojang.minecraftpe com.my.defense com.nintendo.zaka com.os.airforce com.playrix.fishdomdd.gplay io.teslatech.callbreak jp.konami.prospia net.peakgames.toonblast
+11-25 17:47:54.549  7606  7606 V GraphicsEnvironment: com.sanad is not listed in ANGLE allowlist or settings, returning default
+11-25 17:47:54.549  7606  7606 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+11-25 17:47:54.641  7606  7606 D CompatChangeReporter: Compat change id reported: 279646685; UID 10213; state: ENABLED
+11-25 17:47:54.684  7606  7606 W SoLoader: Initializing SoLoader: 0
+11-25 17:47:54.692  7606  7606 W SoLoader: Recording new base apk path: /data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk
+11-25 17:47:54.692  7606  7606 W SoLoader: Previously recorded 0 base apk paths.
+11-25 17:47:54.699  7606  7606 D CompatChangeReporter: Compat change id reported: 312399441; UID 10213; state: ENABLED
+11-25 17:47:54.700  7606  7606 I SoLoader: Preparing SO source: DirectorySoSource[root = /vendor/lib64 flags = 2]
+11-25 17:47:54.701  7606  7606 I SoLoader: Preparing SO source: DirectorySoSource[root = /system/lib64 flags = 2]
+11-25 17:47:54.702  7606  7606 I SoLoader: Preparing SO source: DirectApkSoSource[root = [/data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk!/lib/x86_64]]
+11-25 17:47:54.796  7606  7606 I SoLoader: Preparing SO source: ApplicationSoSource[DirectorySoSource[root = /data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/lib/x86_64 flags = 0]]
+11-25 17:47:54.798  7606  7606 I SoLoader: init finish: 4 SO sources prepared
+11-25 17:47:54.799  7606  7606 W SoLoader: SoLoader initialized: 8
+--------- beginning of system
+11-25 17:47:54.823  7606  7621 I DisplayManager: Choreographer implicitly registered for the refresh rate.
+11-25 17:47:54.830  7606  7606 I com.sanad: AssetManager2(0x7b5e03f8c518) locale list changing from [] to [en-US]
+11-25 17:47:54.936  7606  7621 I EGL_emulation: Opening libGLESv1_CM_emulation.so
+11-25 17:47:54.940  7606  7621 I EGL_emulation: Opening libGLESv2_emulation.so
+11-25 17:47:54.959  7606  7621 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+11-25 17:47:54.959  7606  7621 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+11-25 17:47:55.037  7606  7606 D AppCompatDelegate: Checking for metadata for AppLocalesMetadataHolderService : Service not found
+11-25 17:47:55.039  7606  7606 I com.sanad: AssetManager2(0x7b5e03f8bed8) locale list changing from [] to [en-US]
+11-25 17:47:55.058  7606  7606 E ashmem  : Pinning is deprecated since Android Q. Please use trim or other methods.
+11-25 17:47:55.260  7606  7606 W SoLoader: SoLoader already initialized
+11-25 17:47:55.394  7606  7606 D nativeloader: Load /data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk!/lib/x86_64/libc++_shared.so using class loader ns clns-9 (caller=/data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk): ok
+11-25 17:47:55.470  7606  7606 D nativeloader: Load /data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk!/lib/x86_64/libjsi.so using class loader ns clns-9 (caller=/data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk): ok
+11-25 17:47:55.535  7606  7606 D nativeloader: Load /data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk!/lib/x86_64/libfbjni.so using class loader ns clns-9 (caller=/data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk): ok
+11-25 17:47:56.086  7606  7606 D nativeloader: Load /data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk!/lib/x86_64/libhermes.so using class loader ns clns-9 (caller=/data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk): ok
+11-25 17:47:57.542  7606  7606 D nativeloader: Load /data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk!/lib/x86_64/libreactnative.so using class loader ns clns-9 (caller=/data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk): ok
+11-25 17:47:57.542  7606  7606 D jni_lib_merge: Entering merged library JNI_OnLoad.
+11-25 17:47:57.543  7606  7606 D jni_lib_merge: Preparing 12 pre-merged libs (including stub)
+11-25 17:47:57.543  7606  7606 D jni_lib_merge: Preparing to register libfabricjni_so.  onload_func: 0x7b5c7f404a60
+11-25 17:47:57.543  7606  7606 D jni_lib_merge: Preparing to register libmapbufferjni_so.  onload_func: 0x7b5c7f4dfbb0
+11-25 17:47:57.543  7606  7606 D jni_lib_merge: Preparing to register libreact_devsupportjni_so.  onload_func: 0x7b5c7f631fe0
+11-25 17:47:57.543  7606  7606 D jni_lib_merge: Preparing to register libreact_featureflagsjni_so.  onload_func: 0x7b5c7f63db90
+11-25 17:47:57.543  7606  7606 D jni_lib_merge: Preparing to register libreact_newarchdefaults_so.  onload_func: 0x7b5c7f6aeb00
+11-25 17:47:57.543  7606  7606 D jni_lib_merge: Preparing to register libreactnativeblob_so.  onload_func: 0x7b5c7f8b9460
+11-25 17:47:57.544  7606  7606 D jni_lib_merge: Preparing to register libreactnativejni_so.  onload_func: 0x7b5c7f915750
+11-25 17:47:57.544  7606  7606 D jni_lib_merge: Preparing to register librninstance_so.  onload_func: 0x7b5c7f962eb0
+11-25 17:47:57.544  7606  7606 D jni_lib_merge: Preparing to register libturbomodulejsijni_so.  onload_func: 0x7b5c7fa31410
+11-25 17:47:57.544  7606  7606 D jni_lib_merge: Preparing to register libuimanagerjni_so.  onload_func: 0x7b5c7fa4bbd0
+11-25 17:47:57.544  7606  7606 D jni_lib_merge: Preparing to register libyoga_so.  onload_func: 0x7b5c7fa59950
+11-25 17:47:57.544  7606  7606 D jni_lib_merge: About to register 11 actual methods.
+11-25 17:47:57.600  7606  7606 D nativeloader: Load /data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk!/lib/x86_64/libhermestooling.so using class loader ns clns-9 (caller=/data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk): ok
+11-25 17:47:57.600  7606  7606 D jni_lib_merge: Entering merged library JNI_OnLoad.
+11-25 17:47:57.601  7606  7606 D jni_lib_merge: Preparing 4 pre-merged libs (including stub)
+11-25 17:47:57.601  7606  7606 D jni_lib_merge: Preparing to register libhermes_executor_so.  onload_func: 0x7b5c7b0cf2a0
+11-25 17:47:57.602  7606  7606 D jni_lib_merge: Preparing to register libhermesinstancejni_so.  onload_func: 0x7b5c7b101190
+11-25 17:47:57.602  7606  7606 D jni_lib_merge: Preparing to register libjsijniprofiler_so.  onload_func: 0x7b5c7b103150
+11-25 17:47:57.602  7606  7606 D jni_lib_merge: About to register 3 actual methods.
+11-25 17:47:57.613  7606  7606 W SoLoader: SoLoader already initialized
+11-25 17:47:58.192  7606  7606 D CompatChangeReporter: Compat change id reported: 309578419; UID 10213; state: ENABLED
+11-25 17:47:58.199  7606  7606 D DesktopModeFlags: Toggle override initialized to: OVERRIDE_UNSET
+11-25 17:47:58.287  7606  7606 I com.sanad: hiddenapi: Accessing hidden method Landroid/view/ViewGroup;->makeOptionalFitsSystemWindows()V (runtime_flags=0, domain=platform, api=unsupported) from Landroidx/appcompat/widget/ViewUtils; (domain=app) using reflection: allowed
+11-25 17:47:58.357  7606  7606 D CompatChangeReporter: Compat change id reported: 352594277; UID 10213; state: ENABLED
+11-25 17:47:58.376  7606  7606 D CompatChangeReporter: Compat change id reported: 349153669; UID 10213; state: ENABLED
+11-25 17:47:58.383  7606  7606 W HWUI    : Unknown dataspace 0
+11-25 17:47:58.422  7606  7606 W unknown:ReactNative: Packager connection already open, nooping.
+11-25 17:47:58.871  7606  7606 D InsetsController: hide(ime(), fromIme=false)
+11-25 17:47:58.883  7606  7606 I ImeTracker: com.sanad:3f21beff: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+11-25 17:48:00.032  7606  7611 I com.sanad: Compiler allocated 5057KB to compile void android.view.ViewRootImpl.performTraversals()
+11-25 17:48:00.260  7606  7636 W unknown:ReactNative: The packager does not seem to be running as we got an IOException requesting its status: Failed to connect to /10.0.2.2:8081
+11-25 17:48:00.269  7606  7648 D ProfileInstaller: Installing profile for com.sanad
+11-25 17:48:00.273  7606  7637 W unknown:ReconnectingWebSocket: Couldn't connect to "ws://10.0.2.2:8081/message?device=sdk_gphone16k_x86_64%20-%2016%20-%20API%2036&app=com.sanad&clientid=BridgeDevSupportManager", will silently retry
+11-25 17:48:00.372  7606  7650 D nativeloader: Load /data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk!/lib/x86_64/libop-sqlite.so using class loader ns clns-9 (caller=/data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk!classes6.dex): ok
+11-25 17:48:00.526  7606  7606 W unknown:ReactNative: Packager connection already open, nooping.
+11-25 17:48:00.971  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.debuggingoverlay.DebuggingOverlayManager
+11-25 17:48:00.993  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.uimanager.LayoutShadowNode
+11-25 17:48:01.000  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.drawer.ReactDrawerLayoutManager
+11-25 17:48:01.002  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.scroll.ReactHorizontalScrollViewManager
+11-25 17:48:01.008  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.scroll.ReactHorizontalScrollContainerViewManager
+11-25 17:48:01.010  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.progressbar.ReactProgressBarViewManager
+11-25 17:48:01.011  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.progressbar.ProgressBarShadowNode
+11-25 17:48:01.016  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.scroll.ReactScrollViewManager
+11-25 17:48:01.023  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.switchview.ReactSwitchManager
+11-25 17:48:01.026  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.switchview.ReactSwitchManager$ReactSwitchShadowNode
+11-25 17:48:01.027  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.safeareaview.ReactSafeAreaViewManager
+11-25 17:48:01.028  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.safeareaview.ReactSafeAreaViewShadowNode
+11-25 17:48:01.030  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.swiperefresh.SwipeRefreshLayoutManager
+11-25 17:48:01.032  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.text.frescosupport.FrescoBasedReactTextInlineImageViewManager
+11-25 17:48:01.033  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.text.frescosupport.FrescoBasedReactTextInlineImageShadowNode
+11-25 17:48:01.046  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.image.ReactImageManager
+11-25 17:48:01.048  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.modal.ReactModalHostManager
+11-25 17:48:01.049  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.text.ReactRawTextManager
+11-25 17:48:01.051  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.text.ReactRawTextShadowNode
+11-25 17:48:01.053  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.textinput.ReactTextInputManager
+11-25 17:48:01.061  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.textinput.ReactTextInputShadowNode
+11-25 17:48:01.067  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.text.ReactTextViewManager
+11-25 17:48:01.071  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.text.ReactTextShadowNode
+11-25 17:48:01.074  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.view.ReactViewManager
+11-25 17:48:01.079  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.text.ReactVirtualTextViewManager
+11-25 17:48:01.080  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.text.ReactVirtualTextShadowNode
+11-25 17:48:01.081  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.facebook.react.views.unimplementedview.ReactUnimplementedViewManager
+11-25 17:48:01.083  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.swmansion.gesturehandler.react.RNGestureHandlerRootViewManager
+11-25 17:48:01.086  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.swmansion.gesturehandler.react.RNGestureHandlerButtonViewManager
+11-25 17:48:01.087  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaProviderManager
+11-25 17:48:01.088  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaViewManager
+11-25 17:48:01.090  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.th3rdwave.safeareacontext.SafeAreaViewShadowNode
+11-25 17:48:01.093  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.swmansion.rnscreens.ScreenContainerViewManager
+11-25 17:48:01.095  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.swmansion.rnscreens.ScreenViewManager
+11-25 17:48:01.099  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.swmansion.rnscreens.ModalScreenViewManager
+11-25 17:48:01.101  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.swmansion.rnscreens.ScreenStackViewManager
+11-25 17:48:01.104  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.swmansion.rnscreens.ScreenStackHeaderConfigViewManager
+11-25 17:48:01.108  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.swmansion.rnscreens.ScreenStackHeaderSubviewManager
+11-25 17:48:01.111  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.swmansion.rnscreens.SearchBarManager
+11-25 17:48:01.114  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$DefsViewManager
+11-25 17:48:01.128  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.VirtualViewManager$RenderableShadowNode
+11-25 17:48:01.137  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeMergeManager
+11-25 17:48:01.144  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$LinearGradientManager
+11-25 17:48:01.151  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeGaussianBlurManager
+11-25 17:48:01.158  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeColorMatrixManager
+11-25 17:48:01.164  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ClipPathViewManager
+11-25 17:48:01.178  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$SymbolManager
+11-25 17:48:01.183  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$PatternManager
+11-25 17:48:01.191  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeBlendManager
+11-25 17:48:01.194  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.SvgViewManager
+11-25 17:48:01.198  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$UseViewManager
+11-25 17:48:01.203  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$CircleViewManager
+11-25 17:48:01.206  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TSpanViewManager
+11-25 17:48:01.210  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FilterManager
+11-25 17:48:01.213  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$MarkerManager
+11-25 17:48:01.219  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ForeignObjectManager
+11-25 17:48:01.224  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$EllipseViewManager
+11-25 17:48:01.228  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$LineViewManager
+11-25 17:48:01.232  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeFloodManager
+11-25 17:48:01.235  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$GroupViewManager
+11-25 17:48:01.245  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TextViewManager
+11-25 17:48:01.255  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$ImageViewManager
+11-25 17:48:01.259  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeCompositeManager
+11-25 17:48:01.262  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$RadialGradientManager
+11-25 17:48:01.267  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$MaskManager
+11-25 17:48:01.272  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$RectViewManager
+11-25 17:48:01.280  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$TextPathViewManager
+11-25 17:48:01.285  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$FeOffsetManager
+11-25 17:48:01.290  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.horcrux.svg.RenderableViewManager$PathViewManager
+11-25 17:48:01.349  7606  7652 I com.sanad: hiddenapi: Accessing hidden field Ljava/lang/reflect/Field;->accessFlags:I (runtime_flags=0, domain=core-platform, api=unsupported) from Lcom/swmansion/reanimated/layoutReanimation/ReanimatedNativeHierarchyManager; (domain=app) using reflection: allowed
+11-25 17:48:02.015  7606  7651 I ReactNativeJS: Running "sanad-rn"
+11-25 17:48:02.517  7606  7651 D nativeloader: Load /data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk!/lib/x86_64/libworklets.so using class loader ns clns-9 (caller=/data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk): ok
+11-25 17:48:02.647  7606  7651 D nativeloader: Load /data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk!/lib/x86_64/libreanimated.so using class loader ns clns-9 (caller=/data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk): ok
+11-25 17:48:02.649  7606  7651 W com.sanad: CheckJNI: method to register "installJSIBindings" not in the given class. This is slow, consider changing your RegisterNatives calls.
+11-25 17:48:02.788  7606  7651 D nativeloader: Load /data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk!/lib/x86_64/librnscreens.so using class loader ns clns-9 (caller=/data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk!classes12.dex): ok
+11-25 17:48:02.998  7606  7652 W unknown:ViewManagerPropertyUpdater: Could not find generated setter for class com.swmansion.rnscreens.ScreensShadowNode
+11-25 17:48:03.108  7606  7606 D CompatChangeReporter: Compat change id reported: 63938206; UID 10213; state: ENABLED
+11-25 17:48:03.324  7606  7606 I com.sanad: hiddenapi: Accessing hidden field Landroid/widget/ScrollView;->mScroller:Landroid/widget/OverScroller; (runtime_flags=0, domain=platform, api=unsupported) from Lcom/facebook/react/views/scroll/ReactScrollView; (domain=app) using reflection: allowed
+11-25 17:48:03.768  7606  7658 D nativeloader: Load /data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk!/lib/x86_64/libimagepipeline.so using class loader ns clns-9 (caller=/data/app/~~HyRMgjmyMtjoAuSrgsALgQ==/com.sanad-6AM2ms8YlrFEv5A86gbBPA==/base.apk): ok
+11-25 17:48:04.005  7606  7660 W HWUI    : Image decoding logging dropped!
+11-25 17:48:04.139  7606  7616 I HWUI    : Davey! duration=968ms; Flags=0, FrameTimelineVsyncId=8735350, IntendedVsync=21560466539870, Vsync=21560466539870, InputEventId=0, HandleInputStart=21560474739000, AnimationStart=21560474819700, PerformTraversalsStart=21561100129000, DrawStart=21561114024900, FrameDeadline=21560483206536, FrameStartTime=21560474680400, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=21561175548400, SyncStart=21561176181400, IssueDrawCommandsStart=21561183174900, SwapBuffers=21561423306000, FrameCompleted=21561435320500, DequeueBufferDuration=56000, QueueBufferDuration=651300, GpuCompleted=21561435320500, SwapBuffersCompleted=21561425028400, DisplayPresentTime=0, CommandSubmissionCompleted=21561423306000, 
+11-25 17:48:04.304  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:48:04.596  7606  7612 I com.sanad: Background concurrent copying GC freed 7631KB AllocSpace bytes, 16(1216KB) LOS objects, 49% free, 7065KB/13MB, paused 3.359ms,1.950ms total 708.863ms
+11-25 17:48:04.851  7606  7661 W HWUI    : Image decoding logging dropped!
+11-25 17:48:08.360  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:48:12.400  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:48:16.451  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:48:20.486  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:48:24.543  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:48:28.565  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:48:32.627  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:48:36.684  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:48:40.704  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:48:44.764  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:48:48.803  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:48:52.868  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:48:56.899  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:00.946  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:04.972  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:09.020  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:13.066  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:13.968  7606  7606 I com.sanad: hiddenapi: Accessing hidden field Landroid/widget/HorizontalScrollView;->mScroller:Landroid/widget/OverScroller; (runtime_flags=0, domain=platform, api=unsupported) from Lcom/facebook/react/views/scroll/ReactHorizontalScrollView; (domain=app) using reflection: allowed
+11-25 17:49:14.286  7606  7612 I com.sanad: Background young concurrent copying GC freed 5547KB AllocSpace bytes, 0(0B) LOS objects, 33% free, 9349KB/13MB, paused 758us,5.320ms total 176.538ms
+11-25 17:49:17.093  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:21.127  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:25.165  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:29.209  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:33.244  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:37.298  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:41.340  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:45.384  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:49.791  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:49.814  7606  7617 I HWUI    : Davey! duration=701ms; Flags=0, FrameTimelineVsyncId=8779803, IntendedVsync=21666399868966, Vsync=21666616535624, InputEventId=0, HandleInputStart=21666626507400, AnimationStart=21666626581300, PerformTraversalsStart=21666926990900, DrawStart=21666927624900, FrameDeadline=21667116535604, FrameStartTime=21666624868200, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=21667063100900, SyncStart=21667080267500, IssueDrawCommandsStart=21667090681500, SwapBuffers=21667111472400, FrameCompleted=21667118833900, DequeueBufferDuration=70600, QueueBufferDuration=1969100, GpuCompleted=21667118833900, SwapBuffersCompleted=21667114977000, DisplayPresentTime=0, CommandSubmissionCompleted=21667111472400, 
+11-25 17:49:49.875  7606  7612 I com.sanad: Background young concurrent copying GC freed 2169KB AllocSpace bytes, 0(0B) LOS objects, 18% free, 11MB/13MB, paused 3.586ms,141us total 153.711ms
+11-25 17:49:53.838  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:57.885  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:49:59.673  7606  7612 I com.sanad: Background concurrent copying GC freed 6072KB AllocSpace bytes, 0(0B) LOS objects, 49% free, 10118KB/19MB, paused 538us,157us total 316.144ms
+11-25 17:50:02.066  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:06.099  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:10.144  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:12.663  7606  7612 I com.sanad: Background young concurrent copying GC freed 8555KB AllocSpace bytes, 0(0B) LOS objects, 35% free, 12MB/19MB, paused 1.345ms,802us total 245.681ms
+11-25 17:50:14.201  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:18.233  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:22.297  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:26.374  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:30.404  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:34.453  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:38.488  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:42.523  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:46.744  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:50.779  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:54.818  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:50:55.119  7606  7612 I com.sanad: Background young concurrent copying GC freed 4543KB AllocSpace bytes, 0(0B) LOS objects, 23% free, 15MB/19MB, paused 405us,141us total 118.787ms
+11-25 17:50:55.436  7606  7652 W HWUI    : Image decoding logging dropped!
+11-25 17:50:55.442  7606  7652 W HWUI    : Image decoding logging dropped!
+11-25 17:50:55.443  7606  7652 W HWUI    : Image decoding logging dropped!
+11-25 17:50:55.461  7606  7652 D CompatChangeReporter: Compat change id reported: 303326708; UID 10213; state: ENABLED
+11-25 17:50:55.729  7606  7606 W HWUI    : Image decoding logging dropped!
+11-25 17:50:55.733  7606  7606 W HWUI    : Image decoding logging dropped!
+11-25 17:50:55.735  7606  7606 W HWUI    : Image decoding logging dropped!
+11-25 17:50:55.956  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 17:50:55.958  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 17:50:55.958  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 17:50:55.959  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 17:50:55.959  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 17:50:55.959  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 17:50:56.255  7606  7612 I com.sanad: Background young concurrent copying GC freed 3240KB AllocSpace bytes, 6(192KB) LOS objects, 14% free, 16MB/19MB, paused 1.916ms,450us total 135.052ms
+11-25 17:50:58.869  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:02.893  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:06.962  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:10.990  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:15.023  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:19.053  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:23.094  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:27.138  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:31.183  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:35.222  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:39.251  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:43.296  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:47.336  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:51.387  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:55.440  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:51:58.531  7606  7606 I ImeTracker: com.sanad:2095626f: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false
+11-25 17:51:58.546  7606  7606 D InsetsController: show(ime(), fromIme=false)
+11-25 17:51:58.548  7606  7606 D InsetsController: Setting requestedVisibleTypes to -1 (was -9)
+11-25 17:51:58.606  7606  7606 I AssistStructure: Flattened final assist data: 9508 bytes, containing 1 windows, 72 views
+11-25 17:51:58.691  7606  7606 D InsetsController: show(ime(), fromIme=false)
+11-25 17:51:58.695  7606  7606 I ImeTracker: com.google.android.inputmethod.latin:833118f: onCancelled at PHASE_CLIENT_REPORT_REQUESTED_VISIBLE_TYPES
+11-25 17:51:58.698  7606  7606 D InsetsController: show(ime(), fromIme=false)
+11-25 17:51:58.700  7606  7606 I ImeTracker: com.google.android.inputmethod.latin:833118f: onCancelled at PHASE_CLIENT_REPORT_REQUESTED_VISIBLE_TYPES
+11-25 17:51:59.482  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:00.907  7606  8126 W InteractionJankMonitor: Initializing without READ_DEVICE_CONFIG permission. enabled=true, interval=1, missedFrameThreshold=3, frameTimeThreshold=64, package=com.sanad
+11-25 17:52:01.154  7606  7606 I ImeTracker: com.sanad:2095626f: onShown
+11-25 17:52:03.528  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:07.587  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:11.437  7606  7606 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@0@com.sanad>
+11-25 17:52:11.437  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8837163, 5508242, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.sanad>
+11-25 17:52:11.438  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8837192, 3659576, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.sanad>
+11-25 17:52:11.438  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8837221, 7893510, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.sanad>
+11-25 17:52:11.439  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8837250, 5340844, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.sanad>
+11-25 17:52:11.440  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8837279, 9932378, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.sanad>
+11-25 17:52:11.441  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8837301, 12398812, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.sanad>
+11-25 17:52:11.441  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8837344, 10208946, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.sanad>
+11-25 17:52:11.445  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8837373, 9961180, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.sanad>
+11-25 17:52:11.445  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8837402, 3336814, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.sanad>
+11-25 17:52:11.446  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8837460, 2467582, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.sanad>
+11-25 17:52:11.447  7606  8127 V PerfettoTrigger: Triggering /system/bin/trigger_perfetto com.android.telemetry.interaction-jank-monitor-80
+11-25 17:52:11.647  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:15.692  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:19.722  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:23.782  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:27.828  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:31.860  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:35.886  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:39.927  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:43.951  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:47.985  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:52.027  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:52:53.801  7606  7606 D InsetsController: hide(ime(), fromIme=false)
+11-25 17:52:53.802  7606  7606 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ImeBackAnimationController@e2919f5
+11-25 17:52:53.803  7606  7606 D InsetsController: Setting requestedVisibleTypes to -9 (was -1)
+11-25 17:52:53.805  7606  7606 D InsetsController: hide(ime(), fromIme=false)
+11-25 17:52:53.807  7606  7606 I ImeTracker: com.google.android.inputmethod.latin:ced09881: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+11-25 17:52:53.970  7606  7606 I ImeTracker: com.sanad:c1aa1056: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+11-25 17:52:53.971  7606  7606 D InsetsController: hide(ime(), fromIme=false)
+11-25 17:52:53.971  7606  7606 I ImeTracker: com.sanad:c1aa1056: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+11-25 17:52:54.122  7606  7606 I ImeTracker: com.sanad:c4a2edf3: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_CLOSE_CURRENT_SESSION fromUser false
+11-25 17:52:54.123  7606  7606 D InsetsController: hide(ime(), fromIme=false)
+11-25 17:52:54.123  7606  7606 I ImeTracker: com.sanad:c4a2edf3: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+11-25 17:52:54.206  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8862732, 4031224, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.sanad>
+11-25 17:52:54.206  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8862761, 1748858, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.sanad>
+11-25 17:52:54.207  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8862783, 4113192, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.sanad>
+11-25 17:52:54.207  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8862805, 7228026, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.sanad>
+11-25 17:52:54.207  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8862827, 9849260, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.sanad>
+11-25 17:52:54.207  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8862849, 12870994, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.sanad>
+11-25 17:52:54.208  7606  8127 V PerfettoTrigger: Triggering /system/bin/trigger_perfetto com.android.telemetry.interaction-jank-monitor-81
+11-25 17:52:54.215  7606  7606 I ImeTracker: system_server:c348556a: onCancelled at PHASE_CLIENT_ON_CONTROLS_CHANGED
+11-25 17:52:54.298  7606  7606 W RemoteInputConnectionImpl: getSurroundingText on inactive InputConnection
+11-25 17:52:54.354  7606  7606 W RemoteInputConnectionImpl: getTextBeforeCursor on inactive InputConnection
+11-25 17:52:54.453  7606  7606 W RemoteInputConnectionImpl: getTextBeforeCursor on inactive InputConnection
+11-25 17:52:54.475  7606  7606 W RemoteInputConnectionImpl: setImeConsumesInput on inactive InputConnection
+11-25 17:52:54.501  7606  7606 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 36022050
+11-25 17:52:56.221  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:00.260  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:04.297  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:08.327  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:12.376  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:16.403  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:20.446  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:24.482  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:28.510  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:32.577  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:36.629  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:40.669  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:44.713  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:48.737  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:52.778  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:56.812  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:53:57.726  7606  7606 I ImeTracker: com.sanad:df4d102f: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false
+11-25 17:53:57.731  7606  7606 D InsetsController: show(ime(), fromIme=false)
+11-25 17:53:57.731  7606  7606 D InsetsController: Setting requestedVisibleTypes to -1 (was -9)
+11-25 17:53:57.742  7606  7606 W RemoteInputConnectionImpl: requestCursorUpdates on inactive InputConnection
+11-25 17:53:58.479  7606  7606 I ImeTracker: com.sanad:df4d102f: onShown
+11-25 17:53:58.737  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8890294, 4794102, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.sanad>
+11-25 17:53:58.738  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8890309, 3143136, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.sanad>
+11-25 17:53:58.740  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8890324, 6628270, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.sanad>
+11-25 17:53:58.740  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8890353, 6527604, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.sanad>
+11-25 17:53:58.740  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8890368, 8176638, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.sanad>
+11-25 17:53:58.742  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8890394, 7023272, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.sanad>
+11-25 17:53:58.743  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8890441, 5205774, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.sanad>
+11-25 17:53:58.743  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8890463, 8861642, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.sanad>
+11-25 17:53:58.746  7606  8127 V PerfettoTrigger: Not triggering com.android.telemetry.interaction-jank-monitor-80 - not enough time since last trigger
+11-25 17:54:00.893  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:05.452  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:09.515  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:13.559  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:17.593  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:21.643  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:25.708  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:29.752  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:33.803  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:37.832  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:41.871  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:45.924  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:49.946  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:53.982  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:54:58.019  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:02.049  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:06.087  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:10.166  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:14.227  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:18.274  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:22.302  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:26.360  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:29.332  7606  7606 I ImeTracker: com.sanad:8be169bd: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+11-25 17:55:29.333  7606  7606 D InsetsController: hide(ime(), fromIme=false)
+11-25 17:55:29.334  7606  7606 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ImeBackAnimationController@e2919f5
+11-25 17:55:29.335  7606  7606 D InsetsController: Setting requestedVisibleTypes to -9 (was -1)
+11-25 17:55:29.383  7606  7606 I ImeTracker: com.sanad:7d84a000: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT_CLOSE_CURRENT_SESSION fromUser false
+11-25 17:55:29.385  7606  7606 D InsetsController: hide(ime(), fromIme=false)
+11-25 17:55:29.385  7606  7606 I ImeTracker: com.sanad:7d84a000: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+11-25 17:55:29.668  7606  7606 I ImeTracker: system_server:f895df4d: onCancelled at PHASE_CLIENT_ON_CONTROLS_CHANGED
+11-25 17:55:29.693  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8932016, 56992544, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.sanad>
+11-25 17:55:29.695  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8932068, 3391580, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.sanad>
+11-25 17:55:29.695  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8932090, 3782814, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.sanad>
+11-25 17:55:29.696  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8932112, 4892048, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.sanad>
+11-25 17:55:29.697  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8932134, 4520582, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.sanad>
+11-25 17:55:29.698  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8932163, 4269216, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.sanad>
+11-25 17:55:29.698  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8932185, 3417750, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.sanad>
+11-25 17:55:29.700  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8932207, 6237684, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.sanad>
+11-25 17:55:29.703  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8932229, 5698818, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.sanad>
+11-25 17:55:29.703  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8932251, 4946752, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.sanad>
+11-25 17:55:29.704  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8932280, 5613786, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.sanad>
+11-25 17:55:29.704  7606  7606 W FrameTracker: Missed SF frame:JANK_COMPOSER, 8932302, 4940020, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.sanad>
+11-25 17:55:29.705  7606  8127 V PerfettoTrigger: Not triggering com.android.telemetry.interaction-jank-monitor-81 - not enough time since last trigger
+11-25 17:55:29.706  7606  7606 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 36022050
+11-25 17:55:30.404  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:34.422  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:38.451  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:42.488  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:46.539  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:50.598  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:54.643  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:55:58.706  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:02.760  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:06.786  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:10.828  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:11.939  7606  7606 W unknown:ReactNative: Unsupported type for radius property: Null
+11-25 17:56:14.897  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:18.946  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:23.003  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:27.029  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:31.083  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:35.121  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:39.167  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:43.220  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:47.257  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:51.303  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:55.344  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:56:59.379  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:03.410  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:07.461  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:11.494  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:15.559  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:19.586  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:23.611  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:27.651  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:31.697  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:35.741  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:39.782  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:43.832  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:47.890  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:51.912  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:55.950  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:57:59.984  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:04.018  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:08.054  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:12.084  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:16.126  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:20.149  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:24.182  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:28.214  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:32.257  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:36.287  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:36.866  7606  7612 I com.sanad: Background concurrent copying GC freed 10MB AllocSpace bytes, 0(0B) LOS objects, 49% free, 11MB/22MB, paused 363us,139us total 169.897ms
+11-25 17:58:40.356  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:44.403  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:48.441  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:52.479  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:56.526  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:58:58.450  7606  7652 W HWUI    : Image decoding logging dropped!
+11-25 17:58:58.451  7606  7652 W HWUI    : Image decoding logging dropped!
+11-25 17:58:58.455  7606  7652 W HWUI    : Image decoding logging dropped!
+11-25 17:58:58.628  7606  7606 W HWUI    : Image decoding logging dropped!
+11-25 17:58:58.630  7606  7606 W HWUI    : Image decoding logging dropped!
+11-25 17:58:58.632  7606  7606 W HWUI    : Image decoding logging dropped!
+11-25 17:58:58.764  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 17:58:58.771  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 17:58:58.773  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 17:58:58.791  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 17:58:58.791  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 17:58:58.791  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 17:59:00.582  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:04.631  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:08.669  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:12.707  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:16.735  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:20.771  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:24.798  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:28.819  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:32.858  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:36.886  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:40.927  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:44.962  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:48.995  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:53.048  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 17:59:57.084  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:00.923  7606  7612 I com.sanad: Background young concurrent copying GC freed 7747KB AllocSpace bytes, 0(0B) LOS objects, 34% free, 14MB/22MB, paused 828us,173us total 273.982ms
+11-25 18:00:01.165  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:05.215  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:09.258  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:13.292  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:17.316  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:21.354  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:25.387  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:29.444  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:33.481  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:37.520  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:41.563  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:45.592  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:49.633  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:52.137  7606  7652 W HWUI    : Image decoding logging dropped!
+11-25 18:00:52.138  7606  7652 W HWUI    : Image decoding logging dropped!
+11-25 18:00:52.140  7606  7652 W HWUI    : Image decoding logging dropped!
+11-25 18:00:52.228  7606  7606 W HWUI    : Image decoding logging dropped!
+11-25 18:00:52.229  7606  7606 W HWUI    : Image decoding logging dropped!
+11-25 18:00:52.231  7606  7606 W HWUI    : Image decoding logging dropped!
+11-25 18:00:52.281  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 18:00:52.282  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 18:00:52.282  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 18:00:52.296  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 18:00:52.297  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 18:00:52.297  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 18:00:53.681  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:00:57.719  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:01.785  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:05.809  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:09.878  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:13.902  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:17.930  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:21.970  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:26.008  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:30.054  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:34.105  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:38.163  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:42.214  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:46.261  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:50.285  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:54.327  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:01:58.361  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:02.551  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:06.589  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:10.619  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:14.226  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 18:02:14.227  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 18:02:14.228  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 18:02:14.240  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 18:02:14.241  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 18:02:14.242  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 18:02:14.265  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 18:02:14.266  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 18:02:14.266  7606  7652 W unknown:ReactNative: Attempt to set local data for view with unknown tag: -1
+11-25 18:02:14.302  7606  7606 D AutofillManager: view not autofillable - has multiline input type
+11-25 18:02:14.303  7606  7606 D AutofillManager: view not autofillable - has multiline input type
+11-25 18:02:14.306  7606  7606 D AutofillManager: view not autofillable - has multiline input type
+11-25 18:02:14.307  7606  7606 D AutofillManager: view not autofillable - has multiline input type
+11-25 18:02:14.667  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:18.707  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:22.739  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:26.777  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:30.827  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:31.054  7606  7606 D AutofillManager: view not autofillable - has multiline input type
+11-25 18:02:31.055  7606  7606 D AutofillManager: view not autofillable - has multiline input type
+11-25 18:02:34.868  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:38.912  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:42.959  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:46.991  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:51.046  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:53.880  7606  7606 E unknown:ReactNative: Tried to remove non-existent frame callback
+11-25 18:02:53.891  7606  7606 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$ExternalSyntheticLambda13@239f79
+11-25 18:02:53.899  7606  7606 D ViewRootImpl: Skipping stats log for color mode
+11-25 18:02:53.912  7606  7606 I com.sanad: AssetManager2(0x7b5e03fc4918) locale list changing from [] to [en-US]
+11-25 18:02:53.916  7606  7606 I com.sanad: AssetManager2(0x7b5e03fb48d8) locale list changing from [] to [en-US]
+11-25 18:02:53.926  7606  7652 W unknown:ReactNative: StatusBarModule: Ignored status bar change, current activity is null.
+11-25 18:02:53.930  7606  7652 W unknown:ReactNative: StatusBarModule: Ignored status bar change, current activity is null.
+11-25 18:02:53.960  7606  7606 D AutofillManager: Fill dialog is enabled:false, hints=[]
+11-25 18:02:54.015  7606  7651 I ReactNativeJS: Running "sanad-rn"
+11-25 18:02:54.183  7606  7606 W RemoteInputConnectionImpl: getSurroundingText on inactive InputConnection
+11-25 18:02:54.317  7606  7606 W RemoteInputConnectionImpl: requestCursorUpdates on inactive InputConnection
+11-25 18:02:54.632  7606  9397 W HWUI    : Image decoding logging dropped!
+11-25 18:02:55.079  7606  9395 W HWUI    : Image decoding logging dropped!
+11-25 18:02:55.212  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:55.249  7606  7606 D InsetsController: hide(ime(), fromIme=false)
+11-25 18:02:55.249  7606  7606 I ImeTracker: com.sanad:3b64a599: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+11-25 18:02:55.267  7606  7606 W RemoteInputConnectionImpl: requestCursorUpdates on inactive InputConnection
+11-25 18:02:56.079  7606  9390 W unknown:ReconnectingWebSocket: Couldn't connect to "ws://10.0.2.2:8081/message?device=sdk_gphone16k_x86_64%20-%2016%20-%20API%2036&app=com.sanad&clientid=BridgeDevSupportManager", will silently retry
+11-25 18:02:57.659  7606  7606 E unknown:ReactNative: Tried to remove non-existent frame callback
+11-25 18:02:57.668  7606  7606 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$ExternalSyntheticLambda13@eece3ea
+11-25 18:02:57.681  7606  7606 D ViewRootImpl: Skipping stats log for color mode
+11-25 18:02:57.683  7606  7652 W unknown:ReactNative: StatusBarModule: Ignored status bar change, current activity is null.
+11-25 18:02:57.683  7606  7652 W unknown:ReactNative: StatusBarModule: Ignored status bar change, current activity is null.
+11-25 18:02:57.694  7606  7606 I com.sanad: AssetManager2(0x7b5e03f97418) locale list changing from [] to [en-US]
+11-25 18:02:57.695  7606  7606 I com.sanad: AssetManager2(0x7b5e03fc77f8) locale list changing from [] to [en-US]
+11-25 18:02:57.718  7606  7606 D AutofillManager: Fill dialog is enabled:false, hints=[]
+11-25 18:02:57.778  7606  7651 I ReactNativeJS: Running "sanad-rn"
+11-25 18:02:58.296  7606  7660 W HWUI    : Image decoding logging dropped!
+11-25 18:02:58.424  7606  7606 D InsetsController: hide(ime(), fromIme=false)
+11-25 18:02:58.425  7606  7606 I ImeTracker: com.sanad:99c8ed08: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+11-25 18:02:59.247  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:02:59.359  7606  7661 W HWUI    : Image decoding logging dropped!
+11-25 18:02:59.877  7606  9423 W unknown:ReconnectingWebSocket: Couldn't connect to "ws://10.0.2.2:8081/message?device=sdk_gphone16k_x86_64%20-%2016%20-%20API%2036&app=com.sanad&clientid=BridgeDevSupportManager", will silently retry
+11-25 18:03:03.294  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:07.345  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:11.384  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:15.428  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:19.473  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:23.521  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:27.559  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:31.611  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:35.655  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:39.728  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:43.794  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:47.836  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:51.872  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:55.906  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:03:59.935  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:03.968  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:06.931  7606  7612 I com.sanad: Background young concurrent copying GC freed 4684KB AllocSpace bytes, 0(0B) LOS objects, 14% free, 19MB/22MB, paused 1.292ms,110us total 194.235ms
+11-25 18:04:07.994  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:12.049  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:16.093  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:20.116  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:22.779  7606  7612 W com.sanad: Cleared Reference was only reachable from finalizer (only reported once)
+11-25 18:04:22.818  7606  7612 I com.sanad: Background concurrent copying GC freed 10MB AllocSpace bytes, 0(0B) LOS objects, 49% free, 12MB/24MB, paused 7.620ms,852us total 369.155ms
+11-25 18:04:24.150  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:28.171  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:32.223  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:36.268  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:40.305  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:42.726  7606  7606 E unknown:ReactNative: Tried to remove non-existent frame callback
+11-25 18:04:42.727  7606  7606 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$ExternalSyntheticLambda13@53302df
+11-25 18:04:42.736  7606  7606 D ViewRootImpl: Skipping stats log for color mode
+11-25 18:04:42.753  7606  7606 I com.sanad: AssetManager2(0x7b5e03fc9a58) locale list changing from [] to [en-US]
+11-25 18:04:42.808  7606  7606 D AutofillManager: Fill dialog is enabled:false, hints=[]
+11-25 18:04:42.860  7606  7651 I ReactNativeJS: Running "sanad-rn"
+11-25 18:04:43.228  7606  9397 W HWUI    : Image decoding logging dropped!
+11-25 18:04:43.600  7606  7606 D InsetsController: hide(ime(), fromIme=false)
+11-25 18:04:43.601  7606  7606 I ImeTracker: com.sanad:34e7566f: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+11-25 18:04:44.345  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:44.436  7606  9395 W HWUI    : Image decoding logging dropped!
+11-25 18:04:44.895  7606  9624 W unknown:ReconnectingWebSocket: Couldn't connect to "ws://10.0.2.2:8081/message?device=sdk_gphone16k_x86_64%20-%2016%20-%20API%2036&app=com.sanad&clientid=BridgeDevSupportManager", will silently retry
+11-25 18:04:46.470  7606  7606 E unknown:ReactNative: Tried to remove non-existent frame callback
+11-25 18:04:46.472  7606  7606 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$ExternalSyntheticLambda13@dc0c4ae
+11-25 18:04:46.473  7606  7652 W unknown:ReactNative: StatusBarModule: Ignored status bar change, current activity is null.
+11-25 18:04:46.474  7606  7652 W unknown:ReactNative: StatusBarModule: Ignored status bar change, current activity is null.
+11-25 18:04:46.482  7606  7606 D ViewRootImpl: Skipping stats log for color mode
+11-25 18:04:46.498  7606  7606 I com.sanad: AssetManager2(0x7b5e03fdd2d8) locale list changing from [] to [en-US]
+11-25 18:04:46.501  7606  7606 I com.sanad: AssetManager2(0x7b5e03fc71b8) locale list changing from [] to [en-US]
+11-25 18:04:46.534  7606  7606 D AutofillManager: Fill dialog is enabled:false, hints=[]
+11-25 18:04:46.598  7606  7651 I ReactNativeJS: Running "sanad-rn"
+11-25 18:04:47.148  7606  7606 D InsetsController: hide(ime(), fromIme=false)
+11-25 18:04:47.148  7606  7606 I ImeTracker: com.sanad:cc8a52a0: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+11-25 18:04:47.288  7606  7660 W HWUI    : Image decoding logging dropped!
+11-25 18:04:48.146  7606  7661 W HWUI    : Image decoding logging dropped!
+11-25 18:04:48.380  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:48.633  7606  9652 W unknown:ReconnectingWebSocket: Couldn't connect to "ws://10.0.2.2:8081/message?device=sdk_gphone16k_x86_64%20-%2016%20-%20API%2036&app=com.sanad&clientid=BridgeDevSupportManager", will silently retry
+11-25 18:04:52.427  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:04:56.474  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:00.495  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:04.527  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:08.574  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:12.606  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:16.632  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:16.904  7606  7606 E unknown:ReactNative: Tried to remove non-existent frame callback
+11-25 18:05:16.907  7606  7606 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$ExternalSyntheticLambda13@eda5877
+11-25 18:05:16.914  7606  7606 D ViewRootImpl: Skipping stats log for color mode
+11-25 18:05:16.926  7606  7652 W unknown:ReactNative: StatusBarModule: Ignored status bar change, current activity is null.
+11-25 18:05:16.926  7606  7652 W unknown:ReactNative: StatusBarModule: Ignored status bar change, current activity is null.
+11-25 18:05:16.929  7606  7606 I com.sanad: AssetManager2(0x7b5e03f94538) locale list changing from [] to [en-US]
+11-25 18:05:16.954  7606  7606 D AutofillManager: Fill dialog is enabled:false, hints=[]
+11-25 18:05:17.011  7606  7651 I ReactNativeJS: Running "sanad-rn"
+11-25 18:05:17.477  7606  9397 W HWUI    : Image decoding logging dropped!
+11-25 18:05:17.850  7606  7606 D InsetsController: hide(ime(), fromIme=false)
+11-25 18:05:17.852  7606  7606 I ImeTracker: com.sanad:2311656b: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+11-25 18:05:18.617  7606  9395 W HWUI    : Image decoding logging dropped!
+11-25 18:05:19.050  7606  9672 W unknown:ReconnectingWebSocket: Couldn't connect to "ws://10.0.2.2:8081/message?device=sdk_gphone16k_x86_64%20-%2016%20-%20API%2036&app=com.sanad&clientid=BridgeDevSupportManager", will silently retry
+11-25 18:05:20.708  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:24.763  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:28.795  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:32.830  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:36.857  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:40.888  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:44.483  7606  7606 E unknown:ReactNative: Tried to remove non-existent frame callback
+11-25 18:05:44.484  7606  7606 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$ExternalSyntheticLambda13@88c4aa8
+11-25 18:05:44.495  7606  7606 D ViewRootImpl: Skipping stats log for color mode
+11-25 18:05:44.514  7606  7606 I com.sanad: AssetManager2(0x7b5e03fcfe58) locale list changing from [] to [en-US]
+11-25 18:05:44.518  7606  7652 W unknown:ReactNative: StatusBarModule: Ignored status bar change, current activity is null.
+11-25 18:05:44.521  7606  7652 W unknown:ReactNative: StatusBarModule: Ignored status bar change, current activity is null.
+11-25 18:05:44.536  7606  7606 D AutofillManager: Fill dialog is enabled:false, hints=[]
+11-25 18:05:44.612  7606  7651 I ReactNativeJS: Running "sanad-rn"
+11-25 18:05:44.912  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:45.169  7606  7660 W HWUI    : Image decoding logging dropped!
+11-25 18:05:45.350  7606  7606 D InsetsController: hide(ime(), fromIme=false)
+11-25 18:05:45.351  7606  7606 I ImeTracker: com.sanad:f29fd6dc: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+11-25 18:05:46.436  7606  7661 W HWUI    : Image decoding logging dropped!
+11-25 18:05:46.676  7606  9739 W unknown:ReconnectingWebSocket: Couldn't connect to "ws://10.0.2.2:8081/message?device=sdk_gphone16k_x86_64%20-%2016%20-%20API%2036&app=com.sanad&clientid=BridgeDevSupportManager", will silently retry
+11-25 18:05:48.947  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:52.979  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:05:57.001  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:01.062  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:05.102  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:09.121  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:13.177  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:17.204  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:21.246  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:22.478  7606  7612 I com.sanad: Background young concurrent copying GC freed 9183KB AllocSpace bytes, 2(64KB) LOS objects, 37% free, 15MB/24MB, paused 1.536ms,116us total 133.180ms
+11-25 18:06:25.344  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:29.384  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:33.418  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:37.464  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:41.504  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:45.534  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:49.591  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:53.624  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:06:57.663  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:07:01.695  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:07:05.723  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:07:09.754  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:07:13.795  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:07:16.586  7606  7606 D VRI[MainActivity]: visibilityChanged oldVisibility=true newVisibility=false
+11-25 18:07:16.670  7606  7651 I ReactNativeJNI: Memory warning (pressure level: TRIM_MEMORY_UI_HIDDEN) received by JS VM, ignoring because it's non-severe
+11-25 18:07:17.367  7606  7606 D ViewRootImpl: Skipping stats log for color mode
+11-25 18:07:17.738  7606  7606 D InsetsController: hide(ime(), fromIme=false)
+11-25 18:07:17.739  7606  7606 I ImeTracker: com.sanad:d4b743a6: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+11-25 18:07:17.855  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:07:19.458  7606  9901 W unknown:ReconnectingWebSocket: Couldn't connect to "ws://10.0.2.2:8081/message?device=sdk_gphone16k_x86_64%20-%2016%20-%20API%2036&app=com.sanad&clientid=BridgeDevSupportManager", will silently retry
+11-25 18:07:21.892  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:07:25.918  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:07:29.962  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081
+11-25 18:07:34.012  7606  7606 I ReactNativeJNI: Error occurred, shutting down websocket connection: WebSocket exception Failed to connect to /10.0.2.2:8081

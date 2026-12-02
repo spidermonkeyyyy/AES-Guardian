@@ -25,6 +25,7 @@ import {
   CircleProgress,
 } from '../../../components';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useIsFocused } from '@react-navigation/native';
 import {
   View,
   ScrollView,
@@ -61,7 +62,7 @@ import {
   SYNTHETIC_OH_PROFESSIONAL_CONTEXT,
   SYNTHETIC_DEMO_CONTEXT,
   SYNTHETIC_TECH_ADMIN_CONTEXT,
-  AuthContext,
+  AesGuardianRole,
   SurveillanceDashboardMetrics,
   SurveillanceFilters,
   DeclarationStatus,
@@ -70,6 +71,7 @@ import {
   OhCoordinationStatus,
   DECLARATION_STATUSES,
   AES_INCIDENT_TYPES,
+  useDemoRoleStore,
 } from '../../../core';
 
 const MIN_TOUCH_TARGET = 48;
@@ -82,6 +84,9 @@ export const SurveillanceDashboardScreen: React.FC = () => {
   const layoutDirection = useLayoutDirection();
   const rowDirection = getLayoutRowDirection(layoutDirection);
   const textAlign = getLayoutTextAlign(layoutDirection);
+  const isFocused = useIsFocused();
+  const activeRoleContext = useDemoRoleStore(state => state.activeContext);
+  const setRole = useDemoRoleStore(state => state.setRole);
 
   const DEMO_ROLES_LOCALIZED = useMemo(() => [
     { key: 'quality_staff', label: t('role.quality_staff', locale), context: SYNTHETIC_QUALITY_STAFF_CONTEXT },
@@ -105,12 +110,14 @@ export const SurveillanceDashboardScreen: React.FC = () => {
     other: t('form.incidentType.other', locale),
   }), [locale]);
 
-  const [activeRoleContext, setActiveRoleContext] = useState<AuthContext>(SYNTHETIC_QUALITY_STAFF_CONTEXT);
-  const isAuthorized = canViewSurveillanceDashboard(activeRoleContext);
+  const isAuthorized =
+    activeRoleContext.userId !== null &&
+    canViewSurveillanceDashboard(activeRoleContext);
 
   const [metrics, setMetrics] = useState<SurveillanceDashboardMetrics | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  const metricsRequestId = React.useRef(0);
 
   const [selectedStatus, setSelectedStatus] = useState<DeclarationStatus | undefined>(undefined);
   const [selectedExposure, setSelectedExposure] = useState<AesIncidentType | undefined>(undefined);
@@ -122,7 +129,22 @@ export const SurveillanceDashboardScreen: React.FC = () => {
   >(null);
 
   const loadMetrics = useCallback(async () => {
+    const requestId = ++metricsRequestId.current;
+    const requestedContext = useDemoRoleStore.getState().activeContext;
+    const isCurrentRequest = () => {
+      const currentContext = useDemoRoleStore.getState().activeContext;
+      return (
+        requestId === metricsRequestId.current &&
+        currentContext.userId === requestedContext.userId &&
+        currentContext.role === requestedContext.role &&
+        currentContext.isAuthenticated &&
+        isFocused
+      );
+    };
+
     if (!isAuthorized) {
+      setMetrics(null);
+      setError(false);
       setLoading(false);
       return;
     }
@@ -130,11 +152,13 @@ export const SurveillanceDashboardScreen: React.FC = () => {
     if (dateError) {
       setDateFilterError(dateError);
       setLoading(false);
-      setError(null);
+      setError(false);
       return;
     }
     setDateFilterError(null);
-    setDateFilterError(null);
+    setMetrics(null);
+    setError(false);
+    setLoading(true);
     try {
       const db = getDatabase();
       const filters: SurveillanceFilters = {};
@@ -143,19 +167,25 @@ export const SurveillanceDashboardScreen: React.FC = () => {
       if (startDate.trim()) filters.startDate = startDate.trim();
       if (endDate.trim()) filters.endDate = endDate.trim();
 
-      const data = await db.getSurveillanceDashboardMetrics(activeRoleContext.userId!, filters);
-      setMetrics(data);
-      setError(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t('error.loadFailed'));
+      const data = await db.getSurveillanceDashboardMetrics(requestedContext.userId!, filters);
+      if (isCurrentRequest()) setMetrics(data);
+    } catch {
+      if (isCurrentRequest()) setError(true);
     } finally {
-      setLoading(false);
+      if (isCurrentRequest()) setLoading(false);
     }
-  }, [isAuthorized, activeRoleContext, selectedStatus, selectedExposure, startDate, endDate]);
+  }, [isAuthorized, activeRoleContext, selectedStatus, selectedExposure, startDate, endDate, isFocused]);
 
   useEffect(() => {
-    loadMetrics();
-  }, [loadMetrics]);
+    if (isFocused) {
+      void loadMetrics();
+    } else {
+      metricsRequestId.current += 1;
+    }
+    return () => {
+      metricsRequestId.current += 1;
+    };
+  }, [isFocused, loadMetrics]);
 
   const clearFilters = () => {
     setSelectedStatus(undefined);
@@ -215,7 +245,7 @@ export const SurveillanceDashboardScreen: React.FC = () => {
                   borderColor: active ? 'transparent' : themeColors.border,
                 },
               ]}
-              onPress={() => setActiveRoleContext(r.context)}
+              onPress={() => setRole(r.context.role as AesGuardianRole)}
               disabled={active}
               testID={`role-pill-${r.key}`}
               accessibilityRole="button"
@@ -301,7 +331,7 @@ export const SurveillanceDashboardScreen: React.FC = () => {
           <AlertIcon>
             <AppIcon name="alert-triangle" size={32} decorative />
           </AlertIcon>
-          <AlertDescription>{error ?? t('error.loadFailed')}</AlertDescription>
+          <AlertDescription>{t('error.loadFailed', locale)}</AlertDescription>
           <AlertAction>
             <AesButton
               title={t('oh.queue.refresh')}

@@ -19,22 +19,17 @@
  * - Standard AES Guardian design system (AesScreenContainer, AesScreenHeader, AesOptionCard, AesButton).
  */
 
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   View,
   StyleSheet,
   ActivityIndicator,
   Alert,
+  BackHandler,
 } from 'react-native';
-import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { useNavigation, useRoute, useIsFocused, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import {
-  aesColors,
-  aesTypography,
-  aesSpacing,
-  aesRadii,
-  aesShadows,
-} from '../../../theme/tokens';
+import { aesTypography, aesSpacing, aesRadii, aesShadows } from '../../../theme/tokens';
 import {
   AesScreenContainer,
   AesScreenHeader,
@@ -47,7 +42,6 @@ import {
   useDemoRoleStore,
   OH_FOLLOW_UP_EVENT_CATEGORIES,
   type OhFollowUpEventCategory,
-  logAuditEvent,
 } from '../../../core';
 import { t } from '../../../localization';
 
@@ -55,13 +49,17 @@ import AppText from '../../../components/AppText';
 import AppTextInput from '../../../components/AppTextInput';
 import { AesDatePicker, useAesToast } from '../../../components';
 import { formatLocalIsoDate, parseIsoDate } from '../../../components/saved/dateOnly';
+import { useAesThemePalette, type AesThemePalette } from '../../../theme/useAesThemePalette';
 type ParamList = {
   recordFollowUpEvent: { coordinationId: number };
 };
 
 export const OhFollowUpEventScreen: React.FC = () => {
+  const aesThemeColors = useAesThemePalette();
+  const styles = createStyles(aesThemeColors);
   const navigation = useNavigation<NativeStackNavigationProp<any>>();
   const aesToast = useAesToast();
+  const isFocused = useIsFocused();
   const route = useRoute<RouteProp<ParamList, 'recordFollowUpEvent'>>();
   const { coordinationId } = route.params;
 
@@ -77,6 +75,36 @@ export const OhFollowUpEventScreen: React.FC = () => {
   const [adminNote, setAdminNote] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
   const submittingRef = useRef(false);
+  const initialDateRef = useRef(formatLocalIsoDate());
+  const isDirty =
+    selectedCategory !== 'contact_attempt_recorded' ||
+    eventDate !== initialDateRef.current ||
+    adminNote.length > 0;
+
+  const requestBack = useCallback(() => {
+    if (submittingRef.current) return;
+    if (!isDirty) {
+      navigation.goBack();
+      return;
+    }
+    Alert.alert(
+      t('oh.event.leaveTitle'),
+      t('oh.event.leaveMessage'),
+      [
+        { text: t('oh.event.leaveCancel'), style: 'cancel' },
+        { text: t('oh.event.leaveConfirm'), style: 'destructive', onPress: () => navigation.goBack() },
+      ],
+    );
+  }, [isDirty, navigation]);
+
+  useEffect(() => {
+    if (!isFocused) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      requestBack();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [isFocused, requestBack]);
 
   const handleDateChange = (val: string) => {
     setEventDate(val);
@@ -95,31 +123,42 @@ export const OhFollowUpEventScreen: React.FC = () => {
       return;
     }
 
+    const currentContext = useDemoRoleStore.getState().activeContext;
+    if (
+      !canFollowUp(currentContext) ||
+      !currentContext.userId ||
+      currentContext.userId !== authContext.userId
+    ) {
+      Alert.alert(t('error.generic'), t('oh.error.unauthorized'));
+      return;
+    }
+
     submittingRef.current = true;
     setSubmitting(true);
     try {
       const db = getDatabase();
-      const eventId = await db.createOhFollowUpEvent({
+      await db.createOhFollowUpEvent({
         coordination_id: coordinationId,
         event_category: selectedCategory,
         event_date: trimmedDate,
-        recorded_by_user_id: authContext.userId!,
+        recorded_by_user_id: currentContext.userId,
         administrative_note: adminNote.trim() || undefined,
       });
-      await logAuditEvent({
-        eventType: 'OH_FOLLOW_UP_EVENT_RECORDED',
-        userId: authContext.userId,
-        entityType: 'oh_follow_up_event',
-        entityId: eventId,
-        description: `Follow-up event '${selectedCategory}' recorded on coordination ${coordinationId}`,
-      });
+      const postContext = useDemoRoleStore.getState().activeContext;
+      if (
+        postContext.userId !== currentContext.userId ||
+        postContext.role !== currentContext.role ||
+        postContext.isAuthenticated !== currentContext.isAuthenticated
+      ) {
+        return;
+      }
       aesToast.show({
         variant: 'success',
         title: t('toast.followUpSaved'),
       });
       navigation.goBack();
-    } catch (err: any) {
-      Alert.alert(t('error.generic'), err?.message || t('error.saveFailed'));
+    } catch {
+      Alert.alert(t('error.generic'), t('error.saveFailed'));
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -140,7 +179,7 @@ export const OhFollowUpEventScreen: React.FC = () => {
       <AesScreenContainer testID="record-follow-up-event-unauthorized">
         <AesScreenHeader
           title={t('oh.event.title')}
-          onBack={() => navigation.goBack()}
+          onBack={requestBack}
         />
         <View style={styles.centerContainer}>
           <View style={styles.unauthorizedCard} testID="oh-event-unauthorized-card">
@@ -158,7 +197,7 @@ export const OhFollowUpEventScreen: React.FC = () => {
     <AesScreenContainer scrollable testID="record-follow-up-event-screen">
       <AesScreenHeader
         title={t('oh.event.title')}
-        onBack={() => navigation.goBack()}
+        onBack={requestBack}
       />
 
       <View style={styles.formContainer}>
@@ -220,7 +259,7 @@ export const OhFollowUpEventScreen: React.FC = () => {
             value={adminNote}
             onChangeText={setAdminNote}
             placeholder={t('oh.event.notePlaceholder')}
-            placeholderTextColor={aesColors.textPlaceholder}
+            placeholderTextColor={aesThemeColors.textPlaceholder}
             multiline
             maxLength={300}
             numberOfLines={4}
@@ -252,7 +291,7 @@ export const OhFollowUpEventScreen: React.FC = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (aesThemeColors: AesThemePalette) => StyleSheet.create({
   formContainer: {
     paddingHorizontal: aesSpacing.lg,
     paddingBottom: aesSpacing.xl,
@@ -266,7 +305,7 @@ const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: aesTypography.subheading.fontSize,
     fontWeight: '700',
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
     marginBottom: aesSpacing.xs,
   },
   optionsGroup: {
@@ -286,30 +325,30 @@ const styles = StyleSheet.create({
   },
   charCounter: {
     fontSize: aesTypography.labelSmall.fontSize,
-    color: aesColors.textTertiary,
+    color: aesThemeColors.textTertiary,
   },
   charCounterWarning: {
-    color: aesColors.banners.error.text,
+    color: aesThemeColors.banners.error.text,
     fontWeight: '700',
   },
   noteCaption: {
     fontSize: aesTypography.labelSmall.fontSize,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
     marginBottom: aesSpacing.xs,
   },
   textInput: {
-    backgroundColor: aesColors.surface,
+    backgroundColor: aesThemeColors.surface,
     borderRadius: aesRadii.input,
     borderWidth: 1,
-    borderColor: aesColors.borderMedium,
+    borderColor: aesThemeColors.borderMedium,
     paddingHorizontal: aesSpacing.md,
     paddingVertical: aesSpacing.sm,
     fontSize: aesTypography.body.fontSize,
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
     minHeight: 48,
   },
   textInputError: {
-    borderColor: aesColors.banners.error.text,
+    borderColor: aesThemeColors.banners.error.text,
   },
   textArea: {
     minHeight: 96,
@@ -317,44 +356,44 @@ const styles = StyleSheet.create({
   },
   errorCaption: {
     fontSize: aesTypography.labelSmall.fontSize,
-    color: aesColors.banners.error.text,
+    color: aesThemeColors.banners.error.text,
     marginTop: 4,
   },
   clinicalNoticeCard: {
-    backgroundColor: aesColors.surface,
+    backgroundColor: aesThemeColors.surface,
     borderRadius: aesRadii.card,
     borderWidth: 1,
-    borderColor: aesColors.borderSubdued,
+    borderColor: aesThemeColors.borderSubdued,
     padding: aesSpacing.md,
     marginBottom: aesSpacing.lg,
   },
   clinicalNoticeText: {
     fontSize: aesTypography.labelSmall.fontSize,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
     lineHeight: 16,
   },
   actionContainer: {
     marginBottom: aesSpacing.xl,
   },
   unauthorizedCard: {
-    backgroundColor: aesColors.surface,
+    backgroundColor: aesThemeColors.surface,
     padding: aesSpacing.lg,
     borderRadius: aesRadii.card,
     borderWidth: 1,
-    borderColor: aesColors.banners.error.border,
+    borderColor: aesThemeColors.banners.error.border,
     width: '100%',
     maxWidth: 360,
   },
   unauthorizedTitle: {
     fontSize: aesTypography.subheading.fontSize,
     fontWeight: '700',
-    color: aesColors.banners.error.text,
+    color: aesThemeColors.banners.error.text,
     marginBottom: aesSpacing.xs,
     textAlign: 'center',
   },
   unauthorizedText: {
     fontSize: aesTypography.body.fontSize,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
     textAlign: 'center',
   },
 });

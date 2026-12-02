@@ -32,10 +32,18 @@ import {
   DEMO_ROLE_DEFINITIONS,
   AesGuardianRole,
 } from '../../../core';
-import { t, useLocale, type TranslationKey } from '../../../localization';
+import {
+  getLayoutRowDirection,
+  getLayoutTextAlign,
+  resolveLayoutDirection,
+  t,
+  useLocale,
+  type TranslationKey,
+} from '../../../localization';
 
 import AppText from '../../../components/AppText';
 import { AppIcon, AppIconLabel, type AppIconName } from '../../../components/AppIcon';
+import { AnimatedAppIcon } from '../../../components/AnimatedAppIcon';
 import { AesButton, AesCard, DashboardMetricCard } from '../components';
 
 type WorkspaceDashboardData =
@@ -97,13 +105,15 @@ export const AesGuardianWorkspaceScreen: React.FC = () => {
   const [resetting, setResetting] = useState(false);
   const [dashboardState, setDashboardState] = useState<WorkspaceDashboardState | null>(null);
   const dashboardRequestId = useRef(0);
+  const previousUnreadCount = useRef<{ identityKey: string; count: number } | null>(null);
+  const [bellAnimationTrigger, setBellAnimationTrigger] = useState(0);
   const identityKey = `${activeRole}:${activeContext.userId ?? 'unavailable'}`;
 
   const handleResetDemoData = () => {
     if (activeRole !== 'tech_admin') {
       Alert.alert(
         t('reset.errorTitle', locale),
-        'Seul l’administrateur technique peut réinitialiser le jeu de données.',
+        t('profile.error.techAdminOnly', locale),
       );
       return;
     }
@@ -134,7 +144,10 @@ export const AesGuardianWorkspaceScreen: React.FC = () => {
           style: 'destructive',
           onPress: async () => {
             if (!activeContext.userId) {
-              Alert.alert(t('reset.errorTitle', locale), 'ID utilisateur introuvable.');
+              Alert.alert(
+                t('reset.errorTitle', locale),
+                t('profile.error.userIdMissing', locale),
+              );
               return;
             }
             setResetting(true);
@@ -145,14 +158,13 @@ export const AesGuardianWorkspaceScreen: React.FC = () => {
               setResetting(false);
               Alert.alert(
                 t('reset.successTitle', locale),
-                `${t('reset.successMessage', locale)}\n\n• ${res.declarationsCount} déclarations\n• ${res.preventionActionsCount} actions CAPA\n• Journal d'audit réinitialisé`,
+                `${t('reset.successMessage', locale)}\n\n• ${t('reset.successDeclarationsCount', locale).replace('{count}', new Intl.NumberFormat(locale).format(res.declarationsCount))}\n• ${t('reset.successCapaCount', locale).replace('{count}', new Intl.NumberFormat(locale).format(res.preventionActionsCount))}\n• ${t('reset.successAuditReset', locale)}`,
               );
-            } catch (error) {
+            } catch {
               setResetting(false);
-              const errorMessage = error instanceof Error ? error.message : 'Erreur inconnue';
               Alert.alert(
                 t('reset.errorTitle', locale),
-                `${t('reset.errorMessage', locale)} ${errorMessage}`,
+                t('error.generic', locale),
               );
             }
           },
@@ -277,6 +289,28 @@ export const AesGuardianWorkspaceScreen: React.FC = () => {
     ? dashboardData.unreadNotificationCount
     : 0;
 
+  useEffect(() => {
+    if (!dashboardData || dashboardData.role === 'tech_admin') return;
+
+    const previous = previousUnreadCount.current;
+    if (
+      previous?.identityKey === identityKey
+      && dashboardData.unreadNotificationCount > previous.count
+    ) {
+      setBellAnimationTrigger((trigger) => trigger + 1);
+    }
+
+    previousUnreadCount.current = {
+      identityKey,
+      count: dashboardData.unreadNotificationCount,
+    };
+  }, [dashboardData, identityKey]);
+
+  const handleNotificationPress = () => {
+    setBellAnimationTrigger((trigger) => trigger + 1);
+    navigation.navigate('notificationCentre');
+  };
+
   const activeDef =
     DEMO_ROLE_DEFINITIONS.find((d) => d.role === activeRole) ?? DEMO_ROLE_DEFINITIONS[0];
   const activeRoleLabel = t(activeDef.labelKey as TranslationKey, locale);
@@ -344,13 +378,20 @@ export const AesGuardianWorkspaceScreen: React.FC = () => {
             {activeRole !== 'tech_admin' && (
               <TouchableOpacity
                 style={styles.headerActionButton}
-                onPress={() => navigation.navigate('notificationCentre')}
+                onPress={handleNotificationPress}
                 accessibilityRole="button"
                 accessibilityLabel={t('notificationCentre.a11y.unreadBadge', locale)}
                 testID="workspace-header-notifications"
               >
                 <View style={styles.headerActionSurface}>
-                  <AppIcon name="bell" size={20} color={colors.foreground} />
+                  <AnimatedAppIcon
+                    name="bell"
+                    animationName="bell-ring"
+                    trigger={bellAnimationTrigger}
+                    size={20}
+                    color={colors.foreground}
+                    testID="workspace-notification-bell"
+                  />
                   {unreadNotificationCount > 0 && (
                     <View style={styles.notifBadge} testID="workspace-unread-badge">
                       <AppText style={styles.notifBadgeText}>
@@ -441,18 +482,28 @@ export const AesGuardianWorkspaceScreen: React.FC = () => {
         </ScrollView>
 
         {/* Current Active Role Profile Card */}
-        <View style={styles.activeRoleCard}>
-          <View style={styles.activeRoleRow}>
+        <View style={styles.activeRoleCard} testID="workspace-active-role-card">
+          <View style={styles.activeRoleRow} testID="workspace-active-role-row">
             <View style={styles.avatarCircle}>
               <AppText style={styles.avatarText}>
                 {activeRoleLabel.charAt(0).toLocaleUpperCase(locale)}
               </AppText>
             </View>
-            <View style={styles.activeRoleInfo}>
-              <View style={styles.roleBadgeRow}>
-                <AppText style={styles.activeRoleName}>{activeRoleLabel}</AppText>
+            <View style={styles.activeRoleInfo} testID="workspace-active-role-info">
+              <View style={styles.roleBadgeRow} testID="workspace-active-role-heading">
+                <AppText
+                  style={styles.activeRoleName}
+                  testID="workspace-active-role-name"
+                >
+                  {activeRoleLabel}
+                </AppText>
                 <View style={styles.roleChipSmall}>
-                  <AppText style={styles.roleChipSmallText}>ID #{activeContext.userId}</AppText>
+                  <AppText
+                    style={styles.roleChipSmallText}
+                    testID="workspace-active-role-identifier"
+                  >
+                    ID #{activeContext.userId}
+                  </AppText>
                 </View>
               </View>
               <AppText style={styles.activeRoleDescription}>
@@ -773,9 +824,9 @@ export const AesGuardianWorkspaceScreen: React.FC = () => {
                 accessibilityLabel={t('reset.buttonLabel', locale)}
               >
                 {resetting ? (
-                  <ActivityIndicator color="#ffffff" size="small" />
+                  <ActivityIndicator color={colors.destructiveForeground} size="small" />
                 ) : (
-                  <AppIconLabel name="alert-triangle" size="sm" color="#ffffff" textStyle={styles.techResetBtnText}>
+                  <AppIconLabel name="alert-triangle" size="sm" color={colors.destructiveForeground} textStyle={styles.techResetBtnText}>
                     {t('reset.buttonLabel', locale)}
                   </AppIconLabel>
                 )}
@@ -837,9 +888,10 @@ export const AesGuardianWorkspaceScreen: React.FC = () => {
 };
 
 function createStyles(colors: ColorToken, locale: 'fr' | 'en' | 'ar') {
-  const isRtl = locale === 'ar';
-  const rowDirection = isRtl ? 'row-reverse' : 'row';
-  const textAlign = isRtl ? 'right' : 'left';
+  const direction = resolveLayoutDirection(locale);
+  const isRtl = direction === 'rtl';
+  const rowDirection = getLayoutRowDirection(direction);
+  const textAlign = getLayoutTextAlign(direction);
   return StyleSheet.create({
     root: {
       flex: 1,
@@ -927,7 +979,7 @@ function createStyles(colors: ColorToken, locale: 'fr' | 'en' | 'ar') {
       borderColor: colors.card,
     },
     notifBadgeText: {
-      color: colors.primaryForeground ?? '#ffffff',
+      color: colors.primaryForeground,
       fontSize: 9,
       fontWeight: typography.fontWeight.bold,
       textAlign: 'center',
@@ -1005,7 +1057,7 @@ function createStyles(colors: ColorToken, locale: 'fr' | 'en' | 'ar') {
       fontWeight: typography.fontWeight.medium,
     },
     rolePillTextActive: {
-      color: colors.primaryForeground ?? '#ffffff',
+      color: colors.primaryForeground,
       fontWeight: typography.fontWeight.bold,
     },
     activeRoleCard: {
@@ -1017,7 +1069,7 @@ function createStyles(colors: ColorToken, locale: 'fr' | 'en' | 'ar') {
     },
     activeRoleRow: {
       flexDirection: rowDirection,
-      alignItems: 'center',
+      alignItems: 'flex-start',
       gap: spacing.md,
     },
     avatarCircle: {
@@ -1035,14 +1087,17 @@ function createStyles(colors: ColorToken, locale: 'fr' | 'en' | 'ar') {
     },
     activeRoleInfo: {
       flex: 1,
+      minWidth: 0,
     },
     roleBadgeRow: {
       flexDirection: rowDirection,
-      alignItems: 'center',
+      alignItems: 'flex-start',
+      flexWrap: 'wrap',
       gap: spacing.xs,
       marginBottom: 2,
     },
     activeRoleName: {
+      flexShrink: 1,
       fontSize: typography.fontSize.sm,
       fontWeight: typography.fontWeight.bold,
       color: colors.foreground,
@@ -1053,10 +1108,14 @@ function createStyles(colors: ColorToken, locale: 'fr' | 'en' | 'ar') {
       paddingHorizontal: spacing.xs,
       paddingVertical: 1,
       borderRadius: shapes.sm,
+      flexShrink: 1,
+      maxWidth: '100%',
     },
     roleChipSmallText: {
+      flexShrink: 1,
       fontSize: typography.fontSize.xs - 2,
       color: colors.mutedForeground,
+      textAlign,
     },
     activeRoleDescription: {
       fontSize: typography.fontSize.xs,
@@ -1191,7 +1250,7 @@ function createStyles(colors: ColorToken, locale: 'fr' | 'en' | 'ar') {
       color: colors.mutedForeground,
     },
     stepNumberTextActive: {
-      color: colors.primaryForeground ?? '#fff',
+      color: colors.primaryForeground,
     },
     stepTitleText: {
       fontSize: typography.fontSize.xs,

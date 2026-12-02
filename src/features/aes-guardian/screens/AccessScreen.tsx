@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
-import { Alert, SafeAreaView, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AppIcon } from '../../../components/AppIcon';
@@ -10,12 +11,16 @@ import { aesSpacing } from '../../../theme/tokens';
 import { RootStackParamList } from '../../../navigation/routes';
 import { isFirstLaunchCompleted } from '../utils/onboardingStorage';
 import { AesButton, AesScreenHeader } from '../components';
+import { useAcademyAccessStore, useDemoRoleStore } from '../../../core';
 
 export const AccessScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const locale = useLocale();
   const { colors } = useTheme();
   const [isEnteringDemo, setIsEnteringDemo] = useState(false);
+  const enterGuest = useAcademyAccessStore((state) => state.enterGuest);
+  const exitGuest = useAcademyAccessStore((state) => state.exitGuest);
+  const clearRoleSelection = useDemoRoleStore((state) => state.clearRoleSelection);
 
   const handleSignIn = useCallback(() => {
     Alert.alert(
@@ -28,6 +33,8 @@ export const AccessScreen: React.FC = () => {
   const handleDemo = useCallback(async () => {
     if (isEnteringDemo) return;
     setIsEnteringDemo(true);
+    exitGuest();
+    clearRoleSelection();
     try {
       const completed = await isFirstLaunchCompleted();
       navigation.navigate(completed ? 'aesDemoPicker' : 'aesDisclaimer');
@@ -40,7 +47,13 @@ export const AccessScreen: React.FC = () => {
     } finally {
       setIsEnteringDemo(false);
     }
-  }, [isEnteringDemo, navigation]);
+  }, [clearRoleSelection, exitGuest, isEnteringDemo, navigation]);
+
+  const handleAcademy = useCallback(() => {
+    enterGuest();
+    clearRoleSelection();
+    navigation.navigate('academy');
+  }, [clearRoleSelection, enterGuest, navigation]);
 
   return (
     <SafeAreaView style={[styles.canvas, { backgroundColor: colors.background }]} testID="sanad-access-screen">
@@ -51,6 +64,13 @@ export const AccessScreen: React.FC = () => {
         testID="sanad-access-header"
       />
       <View style={styles.actions}>
+        <AesButton
+          title={t('access.academy', locale)}
+          onPress={handleAcademy}
+          variant="green"
+          icon={<AppIcon name="book-open" size={20} color={colors.successForeground} />}
+          testID="sanad-access-academy"
+        />
         <AesButton
           title={t('access.signIn', locale)}
           onPress={handleSignIn}

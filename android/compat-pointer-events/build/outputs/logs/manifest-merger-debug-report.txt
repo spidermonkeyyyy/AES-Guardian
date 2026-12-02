@@ -1,0 +1,16 @@
+-- Merging decision tree log ---
+manifest
+ADDED from C:\Users\User\Desktop\sure\AES-Guardian-phase0.2\android\compat-pointer-events\build\intermediates\tmp\ProcessLibraryManifest\debug\tempAndroidManifest5473616620171999230.xml:2:13-83
+INJECTED from C:\Users\User\Desktop\sure\AES-Guardian-phase0.2\android\compat-pointer-events\build\intermediates\tmp\ProcessLibraryManifest\debug\tempAndroidManifest5473616620171999230.xml:2:13-83
+	package
+		INJECTED from C:\Users\User\Desktop\sure\AES-Guardian-phase0.2\android\compat-pointer-events\build\intermediates\tmp\ProcessLibraryManifest\debug\tempAndroidManifest5473616620171999230.xml
+	xmlns:android
+		ADDED from C:\Users\User\Desktop\sure\AES-Guardian-phase0.2\android\compat-pointer-events\build\intermediates\tmp\ProcessLibraryManifest\debug\tempAndroidManifest5473616620171999230.xml:2:23-81
+uses-sdk
+INJECTED from C:\Users\User\Desktop\sure\AES-Guardian-phase0.2\android\compat-pointer-events\build\intermediates\tmp\ProcessLibraryManifest\debug\tempAndroidManifest5473616620171999230.xml reason: use-sdk injection requested
+INJECTED from C:\Users\User\Desktop\sure\AES-Guardian-phase0.2\android\compat-pointer-events\build\intermediates\tmp\ProcessLibraryManifest\debug\tempAndroidManifest5473616620171999230.xml
+INJECTED from C:\Users\User\Desktop\sure\AES-Guardian-phase0.2\android\compat-pointer-events\build\intermediates\tmp\ProcessLibraryManifest\debug\tempAndroidManifest5473616620171999230.xml
+	android:targetSdkVersion
+		INJECTED from C:\Users\User\Desktop\sure\AES-Guardian-phase0.2\android\compat-pointer-events\build\intermediates\tmp\ProcessLibraryManifest\debug\tempAndroidManifest5473616620171999230.xml
+	android:minSdkVersion
+		INJECTED from C:\Users\User\Desktop\sure\AES-Guardian-phase0.2\android\compat-pointer-events\build\intermediates\tmp\ProcessLibraryManifest\debug\tempAndroidManifest5473616620171999230.xml

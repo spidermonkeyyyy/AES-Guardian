@@ -1,0 +1,13 @@
+Phase 4 Batch 1 E2E device preflight (no emulator settings changed)
+Timestamp: 2026-11-27 16:02 CET
+Command: adb devices -l
+List of devices attached
+Command: adb -s emulator-5554 shell getprop ro.build.version.sdk
+adb.exe: device 'emulator-5554' not found
+Command: adb -s emulator-5554 shell pm path com.sanad
+adb.exe: device 'emulator-5554' not found
+Command: adb -s emulator-5554 shell dumpsys package com.sanad
+adb.exe: device 'emulator-5554' not found
+Command: adb -s emulator-5554 shell settings get global airplane_mode_on
+adb.exe: device 'emulator-5554' not found
+No settings changes, build, install, or app interaction occurred.

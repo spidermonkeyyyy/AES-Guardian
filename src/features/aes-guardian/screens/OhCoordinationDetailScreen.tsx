@@ -18,7 +18,7 @@
  * - Standard AES Guardian design system (AesScreenContainer, AesScreenHeader, AesCard, AesStatusBadge, AesButton).
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   ScrollView,
@@ -26,15 +26,9 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
-import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { useNavigation, useRoute, useIsFocused, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import {
-  aesColors,
-  aesTypography,
-  aesSpacing,
-  aesRadii,
-  aesShadows,
-} from '../../../theme/tokens';
+import { aesTypography, aesSpacing, aesRadii, aesShadows } from '../../../theme/tokens';
 import {
   AesScreenContainer,
   AesScreenHeader,
@@ -52,19 +46,22 @@ import {
   type OhFollowUpEvent,
   type AdminOhCoordinationSummary,
   type ExposedOhCoordinationSummary,
-  logAuditEvent,
 } from '../../../core';
 import { t } from '../../../localization';
 
 import AppText from '../../../components/AppText';
 import { AesEventTimeline } from '../../../components/saved/AesEventTimeline';
+import { useAesThemePalette, type AesThemePalette } from '../../../theme/useAesThemePalette';
 type ParamList = {
   ohCoordinationDetail: { coordinationId: number };
 };
 
 export const OhCoordinationDetailScreen: React.FC = () => {
+  const aesThemeColors = useAesThemePalette();
+  const styles = createStyles(aesThemeColors);
   const navigation = useNavigation<NativeStackNavigationProp<any>>();
   const route = useRoute<RouteProp<ParamList, 'ohCoordinationDetail'>>();
+  const isFocused = useIsFocused();
   const { coordinationId } = route.params;
 
   const { activeContext } = useDemoRoleStore();
@@ -78,61 +75,191 @@ export const OhCoordinationDetailScreen: React.FC = () => {
     OhCoordination | AdminOhCoordinationSummary | ExposedOhCoordinationSummary | null
   >(null);
   const [events, setEvents] = useState<OhFollowUpEvent[]>([]);
+  const [loadedScope, setLoadedScope] = useState<{
+    coordinationId: number;
+    userId: number | null;
+    role: string;
+  } | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [actionLoading, setActionLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
-  const loadData = useCallback(async () => {
-    if (!isAuthorized || !authContext.userId) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    try {
-      const db = getDatabase();
-      const coord = await db.getOhCoordinationById(coordinationId, authContext.userId);
-      setCoordination(coord);
-
-      // Only oh_professional is authorized to query private follow-up events
-      if (coord && isOhProfessional) {
-        const evts = await db.getOhFollowUpEvents(coordinationId, authContext.userId);
-        setEvents(evts);
-      }
-    } catch (err: any) {
-      setError(err?.message || t('error.loadFailed'));
-    } finally {
-      setLoading(false);
-    }
-  }, [coordinationId, authContext.userId, isAuthorized, isOhProfessional]);
+  const isMountedRef = useRef(true);
+  const requestVersionRef = useRef(0);
+  const actionLockRef = useRef(false);
+  const activeScopeRef = useRef({
+    coordinationId,
+    userId: authContext.userId,
+    role: authContext.role,
+    isAuthenticated: authContext.isAuthenticated,
+  });
+  activeScopeRef.current = {
+    coordinationId,
+    userId: authContext.userId,
+    role: authContext.role,
+    isAuthenticated: authContext.isAuthenticated,
+  };
+  const wasFocusedRef = useRef(isFocused);
+  const hasCurrentData = Boolean(
+    loadedScope &&
+      loadedScope.coordinationId === coordinationId &&
+      loadedScope.userId === authContext.userId &&
+      loadedScope.role === authContext.role,
+  );
+  const hasCurrentDataRef = useRef(hasCurrentData);
+  hasCurrentDataRef.current = hasCurrentData;
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      requestVersionRef.current += 1;
+    };
+  }, []);
+
+  const loadData = useCallback(
+    async (options: { background?: boolean } = {}) => {
+      if (!isAuthorized || !authContext.isAuthenticated || !authContext.userId) {
+        if (isMountedRef.current) {
+          setCoordination(null);
+          setEvents([]);
+          setLoadedScope(null);
+          setLoading(false);
+        }
+        return;
+      }
+
+      const requestId = ++requestVersionRef.current;
+      const requestedScope = {
+        coordinationId,
+        userId: authContext.userId,
+        role: authContext.role,
+        isAuthenticated: authContext.isAuthenticated,
+      };
+      const isCurrentRequest = () => {
+        const latestContext = useDemoRoleStore.getState().activeContext;
+        return (
+          isMountedRef.current &&
+          requestVersionRef.current === requestId &&
+          activeScopeRef.current.coordinationId === requestedScope.coordinationId &&
+          latestContext.isAuthenticated === requestedScope.isAuthenticated &&
+          latestContext.userId === requestedScope.userId &&
+          latestContext.role === requestedScope.role
+        );
+      };
+
+      if (!options.background) {
+        setLoading(true);
+      }
+      setError(null);
+
+      try {
+        const db = getDatabase();
+        const coord = await db.getOhCoordinationById(
+          requestedScope.coordinationId,
+          requestedScope.userId,
+        );
+        if (!isCurrentRequest()) return;
+
+        // Only oh_professional is authorized to query private follow-up events
+        let evts: OhFollowUpEvent[] = [];
+        if (coord && canFollowUp(useDemoRoleStore.getState().activeContext)) {
+          evts = await db.getOhFollowUpEvents(
+            requestedScope.coordinationId,
+            requestedScope.userId,
+          );
+          if (!isCurrentRequest()) return;
+        }
+
+        setCoordination(coord);
+        setEvents(evts);
+        setLoadedScope({
+          coordinationId: requestedScope.coordinationId,
+          userId: requestedScope.userId,
+          role: requestedScope.role,
+        });
+      } catch {
+        if (isCurrentRequest()) {
+          setError(t('error.loadFailed'));
+        }
+      } finally {
+        if (isCurrentRequest()) {
+          setLoading(false);
+        }
+      }
+    },
+    [coordinationId, authContext.userId, authContext.role, authContext.isAuthenticated, isAuthorized],
+  );
+
+  // Reset and reload when coordinationId or active identity changes
+  useEffect(() => {
+    requestVersionRef.current += 1;
+    setCoordination(null);
+    setEvents([]);
+    setLoadedScope(null);
+    setError(null);
+    setLoading(Boolean(isAuthorized && authContext.isAuthenticated && authContext.userId));
+    if (isFocused) {
+      void loadData({ background: false });
+    }
+    return () => {
+      requestVersionRef.current += 1;
+    };
+    // Intentionally scoped to route/identity changes; focus transitions are handled separately.
+  }, [coordinationId, authContext.userId, authContext.role, authContext.isAuthenticated, isAuthorized]);
+
+  // Reload when returning from OhFollowUpEventScreen so newly recorded events/status reflect immediately
+  useEffect(() => {
+    if (!wasFocusedRef.current && isFocused) {
+      void loadData({ background: hasCurrentDataRef.current });
+    }
+    wasFocusedRef.current = isFocused;
+  }, [isFocused, loadData]);
 
   const handleAcknowledge = useCallback(async () => {
-    if (!isOhProfessional || !coordination || actionLoading) return;
+    const startContext = useDemoRoleStore.getState().activeContext;
+    if (
+      !canFollowUp(startContext) ||
+      !startContext.userId ||
+      !coordination ||
+      actionLoading ||
+      actionLockRef.current
+    ) {
+      return;
+    }
+    const targetCoordinationId = coordinationId;
+    actionLockRef.current = true;
     setActionLoading(true);
     try {
       const db = getDatabase();
-      await db.acknowledgeOhCoordination(coordinationId, authContext.userId!);
-      await logAuditEvent({
-        eventType: 'OH_COORDINATION_ACKNOWLEDGED',
-        userId: authContext.userId,
-        entityType: 'oh_coordination',
-        entityId: coordinationId,
-        description: `Coordination ${coordinationId} acknowledged by oh_professional`,
-      });
-      await loadData();
-    } catch (err: any) {
-      Alert.alert(t('error.generic'), err?.message || t('error.saveFailed'));
+      await db.acknowledgeOhCoordination(targetCoordinationId, startContext.userId);
+      const currentContext = useDemoRoleStore.getState().activeContext;
+      if (
+        isMountedRef.current &&
+        activeScopeRef.current.coordinationId === targetCoordinationId &&
+        currentContext.userId === startContext.userId &&
+        currentContext.role === startContext.role
+      ) {
+        await loadData({ background: true });
+      }
+    } catch {
+      if (isMountedRef.current) {
+        Alert.alert(t('error.generic'), t('error.saveFailed'));
+      }
     } finally {
-      setActionLoading(false);
+      actionLockRef.current = false;
+      if (isMountedRef.current) {
+        setActionLoading(false);
+      }
     }
-  }, [isOhProfessional, coordination, actionLoading, coordinationId, authContext, loadData]);
+  }, [coordination, actionLoading, coordinationId, loadData]);
 
   const handleComplete = useCallback(async () => {
-    if (!isOhProfessional || !coordination || actionLoading) return;
+    const initiatingContext = useDemoRoleStore.getState().activeContext;
+    if (!canFollowUp(initiatingContext) || !initiatingContext.userId || !coordination || actionLoading) {
+      return;
+    }
+    const targetCoordinationId = coordinationId;
 
     Alert.alert(
       t('oh.detail.completeConfirm'),
@@ -143,28 +270,46 @@ export const OhCoordinationDetailScreen: React.FC = () => {
           text: t('review.confirmButton'),
           style: 'destructive',
           onPress: async () => {
+            if (actionLockRef.current) return;
+            const currentContext = useDemoRoleStore.getState().activeContext;
+            if (
+              !canFollowUp(currentContext) ||
+              !currentContext.userId ||
+              currentContext.userId !== initiatingContext.userId ||
+              activeScopeRef.current.coordinationId !== targetCoordinationId
+            ) {
+              Alert.alert(t('error.generic'), t('oh.error.unauthorized'));
+              return;
+            }
+            actionLockRef.current = true;
             setActionLoading(true);
             try {
               const db = getDatabase();
-              await db.completeOhCoordination(coordinationId, authContext.userId!);
-              await logAuditEvent({
-                eventType: 'OH_COORDINATION_COMPLETED',
-                userId: authContext.userId,
-                entityType: 'oh_coordination',
-                entityId: coordinationId,
-                description: `Coordination ${coordinationId} completed by oh_professional`,
-              });
-              await loadData();
-            } catch (err: any) {
-              Alert.alert(t('error.generic'), err?.message || t('error.saveFailed'));
+              await db.completeOhCoordination(targetCoordinationId, currentContext.userId);
+              const postContext = useDemoRoleStore.getState().activeContext;
+              if (
+                isMountedRef.current &&
+                activeScopeRef.current.coordinationId === targetCoordinationId &&
+                postContext.userId === currentContext.userId &&
+                postContext.role === currentContext.role
+              ) {
+                await loadData({ background: true });
+              }
+            } catch {
+              if (isMountedRef.current) {
+                Alert.alert(t('error.generic'), t('error.saveFailed'));
+              }
             } finally {
-              setActionLoading(false);
+              actionLockRef.current = false;
+              if (isMountedRef.current) {
+                setActionLoading(false);
+              }
             }
           },
         },
-      ]
+      ],
     );
-  }, [isOhProfessional, coordination, actionLoading, coordinationId, authContext, loadData]);
+  }, [coordination, actionLoading, coordinationId, loadData]);
 
   if (!isAuthorized) {
     return (
@@ -185,7 +330,10 @@ export const OhCoordinationDetailScreen: React.FC = () => {
     );
   }
 
-  if (loading) {
+  const hasStaleData =
+    !hasCurrentData && (coordination !== null || events.length > 0 || error !== null);
+
+  if (loading || hasStaleData) {
     return (
       <AesScreenContainer testID="oh-coordination-detail-loading">
         <AesScreenHeader
@@ -193,7 +341,7 @@ export const OhCoordinationDetailScreen: React.FC = () => {
           onBack={() => navigation.goBack()}
         />
         <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color={aesColors.accentGreen} />
+          <ActivityIndicator size="large" color={aesThemeColors.accentGreen} />
         </View>
       </AesScreenContainer>
     );
@@ -260,7 +408,7 @@ export const OhCoordinationDetailScreen: React.FC = () => {
         {/* Primary Coordination Card */}
         <View style={styles.card} testID="oh-detail-card">
           <View style={styles.cardHeader}>
-            <AppText style={styles.refNumber} numberOfLines={1}>
+            <AppText style={styles.refNumber}>
               {declRef}
             </AppText>
             <AesStatusBadge
@@ -406,7 +554,7 @@ export const OhCoordinationDetailScreen: React.FC = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (aesThemeColors: AesThemePalette) => StyleSheet.create({
   contentContainer: {
     paddingHorizontal: aesSpacing.lg,
     paddingBottom: aesSpacing.xl,
@@ -418,23 +566,23 @@ const styles = StyleSheet.create({
     padding: aesSpacing.lg,
   },
   infoBanner: {
-    backgroundColor: aesColors.accentGreenMuted,
+    backgroundColor: aesThemeColors.accentGreenMuted,
     borderRadius: aesRadii.card,
     borderWidth: 1,
-    borderColor: aesColors.status.ohCoordination.completed.border,
+    borderColor: aesThemeColors.status.ohCoordination.completed.border,
     padding: aesSpacing.md,
     marginBottom: aesSpacing.md,
   },
   infoBannerText: {
     fontSize: aesTypography.bodySmall.fontSize,
-    color: aesColors.accentGreen,
+    color: aesThemeColors.accentGreen,
     lineHeight: 18,
   },
   card: {
-    backgroundColor: aesColors.surface,
+    backgroundColor: aesThemeColors.surface,
     borderRadius: aesRadii.card,
     borderWidth: 1,
-    borderColor: aesColors.borderSubdued,
+    borderColor: aesThemeColors.borderSubdued,
     padding: aesSpacing.md,
     marginBottom: aesSpacing.md,
     ...aesShadows.card,
@@ -446,12 +594,12 @@ const styles = StyleSheet.create({
     marginBottom: aesSpacing.sm,
     paddingBottom: aesSpacing.xs,
     borderBottomWidth: 1,
-    borderBottomColor: aesColors.borderSubdued,
+    borderBottomColor: aesThemeColors.borderSubdued,
   },
   refNumber: {
     fontSize: aesTypography.subheading.fontSize,
     fontWeight: '700',
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
     flex: 1,
     marginRight: aesSpacing.sm,
   },
@@ -466,12 +614,12 @@ const styles = StyleSheet.create({
   },
   metaLabel: {
     fontSize: aesTypography.bodySmall.fontSize,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
   },
   metaValue: {
     fontSize: aesTypography.bodySmall.fontSize,
     fontWeight: '600',
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
   },
   actionsSection: {
     marginBottom: aesSpacing.md,
@@ -485,62 +633,62 @@ const styles = StyleSheet.create({
   sectionHeader: {
     fontSize: aesTypography.subheading.fontSize,
     fontWeight: '700',
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
     marginBottom: aesSpacing.sm,
   },
   noEventsBox: {
-    backgroundColor: aesColors.surface,
+    backgroundColor: aesThemeColors.surface,
     borderRadius: aesRadii.card,
     borderWidth: 1,
-    borderColor: aesColors.borderSubdued,
+    borderColor: aesThemeColors.borderSubdued,
     padding: aesSpacing.md,
     alignItems: 'center',
   },
   noEventsText: {
     fontSize: aesTypography.bodySmall.fontSize,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
     fontStyle: 'italic',
   },
   disclaimerBox: {
-    backgroundColor: aesColors.surface,
+    backgroundColor: aesThemeColors.surface,
     borderRadius: aesRadii.card,
     borderWidth: 1,
-    borderColor: aesColors.borderSubdued,
+    borderColor: aesThemeColors.borderSubdued,
     padding: aesSpacing.md,
     marginTop: aesSpacing.sm,
   },
   disclaimerText: {
     fontSize: aesTypography.labelSmall.fontSize,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
     lineHeight: 16,
   },
   unauthorizedCard: {
-    backgroundColor: aesColors.surface,
+    backgroundColor: aesThemeColors.surface,
     padding: aesSpacing.lg,
     borderRadius: aesRadii.card,
     borderWidth: 1,
-    borderColor: aesColors.banners.error.border,
+    borderColor: aesThemeColors.banners.error.border,
     width: '100%',
     maxWidth: 360,
   },
   unauthorizedTitle: {
     fontSize: aesTypography.subheading.fontSize,
     fontWeight: '700',
-    color: aesColors.banners.error.text,
+    color: aesThemeColors.banners.error.text,
     marginBottom: aesSpacing.xs,
     textAlign: 'center',
   },
   unauthorizedText: {
     fontSize: aesTypography.body.fontSize,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
     textAlign: 'center',
   },
   errorCard: {
-    backgroundColor: aesColors.surface,
+    backgroundColor: aesThemeColors.surface,
     padding: aesSpacing.lg,
     borderRadius: aesRadii.card,
     borderWidth: 1,
-    borderColor: aesColors.banners.error.border,
+    borderColor: aesThemeColors.banners.error.border,
     alignItems: 'center',
     width: '100%',
     maxWidth: 360,
@@ -548,12 +696,12 @@ const styles = StyleSheet.create({
   errorTitle: {
     fontSize: aesTypography.subheading.fontSize,
     fontWeight: '700',
-    color: aesColors.banners.error.text,
+    color: aesThemeColors.banners.error.text,
     marginBottom: aesSpacing.xs,
   },
   errorText: {
     fontSize: aesTypography.body.fontSize,
-    color: aesColors.textSecondary,
+    color: aesThemeColors.textSecondary,
     textAlign: 'center',
     marginBottom: aesSpacing.md,
   },

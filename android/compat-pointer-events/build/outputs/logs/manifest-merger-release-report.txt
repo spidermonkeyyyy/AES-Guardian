@@ -1,0 +1,16 @@
+-- Merging decision tree log ---
+manifest
+ADDED from S:\android\compat-pointer-events\build\intermediates\tmp\ProcessLibraryManifest\release\tempAndroidManifest10757081097131497347.xml:2:13-83
+INJECTED from S:\android\compat-pointer-events\build\intermediates\tmp\ProcessLibraryManifest\release\tempAndroidManifest10757081097131497347.xml:2:13-83
+	package
+		INJECTED from S:\android\compat-pointer-events\build\intermediates\tmp\ProcessLibraryManifest\release\tempAndroidManifest10757081097131497347.xml
+	xmlns:android
+		ADDED from S:\android\compat-pointer-events\build\intermediates\tmp\ProcessLibraryManifest\release\tempAndroidManifest10757081097131497347.xml:2:23-81
+uses-sdk
+INJECTED from S:\android\compat-pointer-events\build\intermediates\tmp\ProcessLibraryManifest\release\tempAndroidManifest10757081097131497347.xml reason: use-sdk injection requested
+INJECTED from S:\android\compat-pointer-events\build\intermediates\tmp\ProcessLibraryManifest\release\tempAndroidManifest10757081097131497347.xml
+INJECTED from S:\android\compat-pointer-events\build\intermediates\tmp\ProcessLibraryManifest\release\tempAndroidManifest10757081097131497347.xml
+	android:targetSdkVersion
+		INJECTED from S:\android\compat-pointer-events\build\intermediates\tmp\ProcessLibraryManifest\release\tempAndroidManifest10757081097131497347.xml
+	android:minSdkVersion
+		INJECTED from S:\android\compat-pointer-events\build\intermediates\tmp\ProcessLibraryManifest\release\tempAndroidManifest10757081097131497347.xml

@@ -8,6 +8,7 @@ jest.mock('react-native-safe-area-context', () => {
   const insets = { top: 24, left: 0, right: 0, bottom: 34 };
   const SafeAreaInsetsContext = ReactRuntime.createContext(insets);
   return {
+    SafeAreaView: ReactNative.View,
     SafeAreaProvider: ({ children }: { children: React.ReactNode }) =>
       ReactRuntime.createElement(
         SafeAreaInsetsContext.Provider,
@@ -26,6 +27,24 @@ jest.mock('./src/core', () => ({
   initializeDatabase: jest.fn(() => new Promise(() => {})),
   logAuditEvent: jest.fn(),
   SYNTHETIC_DEMO_CONTEXT: { userId: 1 },
+  useDemoRoleStore: (selector?: (state: {
+    activeContext: { isAuthenticated: boolean; role: string; userId: number };
+    activeRole: string;
+    demoRoleSelected: boolean;
+    clearRoleSelection: () => void;
+  }) => unknown) => {
+    const state = {
+      activeContext: { isAuthenticated: true, role: 'exposed_professional', userId: 1 },
+      activeRole: 'exposed_professional',
+      demoRoleSelected: true,
+      clearRoleSelection: jest.fn(),
+    };
+    return selector ? selector(state) : state;
+  },
+  canAccessClinicianCare: jest.fn(() => false),
+  canAccessNurseWorkspace: jest.fn(() => true),
+  useAcademyAccessStore: (selector: (state: { isGuest: boolean }) => unknown) =>
+    selector({ isGuest: false }),
 }));
 
 jest.mock('./src/features/aes-guardian', () => {
@@ -53,6 +72,11 @@ jest.mock('./src/features/aes-guardian', () => {
     'HelpGlossaryScreen',
     'LanguageSelectionScreen',
     'NotificationCentreScreen',
+    'NurseIncidentCaptureScreen',
+    'NurseCareHubScreen',
+    'PersonalCareScreen',
+    'ClinicianCarePlanQueueScreen',
+    'ClinicianCarePlanDetailScreen',
     'OhCoordinationDetailScreen',
     'OhCoordinationQueueScreen',
     'OhFollowUpEventScreen',
@@ -63,6 +87,14 @@ jest.mock('./src/features/aes-guardian', () => {
     'PrototypeDisclaimerScreen',
     'SubmissionConfirmationScreen',
     'SurveillanceDashboardScreen',
+    'UrgentFirstAidScreen',
+    'AcademyLandingScreen',
+    'AcademyModuleScreen',
+    'AcademyLessonReaderScreen',
+    'AcademyGlossaryScreen',
+    'AcademyProgressScreen',
+    'AcademyMissionsScreen',
+    'AcademySearchScreen',
   ].forEach((name) => {
     exports[name] = StubScreen;
   });

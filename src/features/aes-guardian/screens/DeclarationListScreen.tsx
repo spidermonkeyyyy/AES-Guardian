@@ -423,10 +423,11 @@ function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
   },
   chip: {
     minHeight: 48,
+    flexShrink: 0,
     justifyContent: 'center',
     borderWidth: 1,
     borderRadius: aesRadii.pill,
-    paddingHorizontal: aesSpacing.md,
+    paddingHorizontal: aesSpacing.sm,
     paddingVertical: aesSpacing.xs,
   },
   chipActive: {

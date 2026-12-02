@@ -17,7 +17,7 @@ import {
   getDatabase,
   isValidTransition,
 } from '../index';
-import type { AesGuardianDatabase } from '../AesGuardianDatabase';
+import { AesGuardianDatabase } from '../AesGuardianDatabase';
 
 const originalWarn = console.warn;
 beforeAll(() => { console.warn = jest.fn(); });
@@ -35,10 +35,10 @@ describe('Schema initialization', () => {
     await expect(initializeDatabase()).resolves.toBeDefined();
   });
 
-  it('applies all migrations (versions 1..10)', async () => {
+  it('applies all migrations (versions 1..12)', async () => {
     const db = await initializeDatabase();
     const versions = await db.getAppliedVersions();
-    expect(versions.map(v => v.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(versions.map(v => v.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
   });
 
   it('is idempotent — re-initialization does not duplicate versions', async () => {
@@ -46,7 +46,30 @@ describe('Schema initialization', () => {
     resetDatabaseForTesting();
     const db = await initializeDatabase();
     const versions = await db.getAppliedVersions();
-    expect(versions.length).toBe(10);
+    expect(versions.length).toBe(12);
+  });
+
+  it('shares one in-flight database initialization across concurrent callers', async () => {
+    const databases = await Promise.all([
+      initializeDatabase(),
+      initializeDatabase(),
+      initializeDatabase(),
+    ]);
+
+    expect(databases[0]).toBe(databases[1]);
+    expect(databases[1]).toBe(databases[2]);
+    expect((await databases[0].getAppliedVersions()).map(version => version.version)).toHaveLength(12);
+  });
+
+  it('allows initialization to be retried after a failed attempt', async () => {
+    const initialize = jest.spyOn(AesGuardianDatabase.prototype, 'initialize');
+    initialize.mockRejectedValueOnce(new Error('SIMULATED_INITIALIZATION_FAILURE'));
+
+    await expect(initializeDatabase()).rejects.toThrow('SIMULATED_INITIALIZATION_FAILURE');
+    expect(() => getDatabase()).toThrow('database has not been initialized');
+
+    initialize.mockRestore();
+    await expect(initializeDatabase()).resolves.toBeDefined();
   });
 
   it('seeds synthetic demo users during migration 2', async () => {
@@ -256,46 +279,58 @@ describe('Declaration workflow repository', () => {
   });
 
   it('createDraft returns a positive ID', async () => {
-    const id = await db.createDraft({
-      declared_by_user_id: userId,
-      incident_date: '2024-03-15',
-      incident_type: 'percutaneous_exposure',
-    });
+    const id = await db.createDraft(
+      {
+        declared_by_user_id: userId,
+        incident_date: '2024-03-15',
+        incident_type: 'percutaneous_exposure',
+      },
+      userId,
+    );
     expect(id).toBeGreaterThan(0);
   });
 
   it('createDraft generates a reference number', async () => {
-    const id = await db.createDraft({
-      declared_by_user_id: userId,
-      incident_date: '2024-03-15',
-      incident_type: 'percutaneous_exposure',
-    });
+    const id = await db.createDraft(
+      {
+        declared_by_user_id: userId,
+        incident_date: '2024-03-15',
+        incident_type: 'percutaneous_exposure',
+      },
+      userId,
+    );
     const decl = await db.getDeclarationById(id, userId);
     expect(decl).not.toBeNull();
     expect(decl!.reference_number).toMatch(/^AES-\d{4}-\d{6}$/);
   });
 
   it('createDraft sets status to draft', async () => {
-    const id = await db.createDraft({
-      declared_by_user_id: userId,
-      incident_date: '2024-03-15',
-      incident_type: 'mucocutaneous_exposure',
-    });
+    const id = await db.createDraft(
+      {
+        declared_by_user_id: userId,
+        incident_date: '2024-03-15',
+        incident_type: 'mucocutaneous_exposure',
+      },
+      userId,
+    );
     const decl = await db.getDeclarationById(id, userId);
     expect(decl!.status).toBe('draft');
   });
 
   it('updateDraft modifies an editable draft', async () => {
-    const id = await db.createDraft({
-      declared_by_user_id: userId,
-      incident_date: '2024-03-15',
-      incident_type: 'other',
-      circumstances: 'Initial circumstances',
-    });
+    const id = await db.createDraft(
+      {
+        declared_by_user_id: userId,
+        incident_date: '2024-03-15',
+        incident_type: 'other',
+        circumstances: 'Initial circumstances',
+      },
+      userId,
+    );
     const result = await db.updateDraft(id, {
       circumstances: 'Updated circumstances',
       exposure_description: 'Blood contact on broken skin',
-    });
+    }, userId);
     expect(result.rowsAffected).toBe(1);
     const updated = await db.getDeclarationById(id, userId);
     expect(updated!.circumstances).toBe('Updated circumstances');
@@ -303,24 +338,30 @@ describe('Declaration workflow repository', () => {
   });
 
   it('updateDraft rejects update on a submitted declaration', async () => {
-    const id = await db.createDraft({
-      declared_by_user_id: userId,
-      incident_date: '2024-03-15',
-      incident_type: 'percutaneous_exposure',
-    });
-    await db.submitDeclaration(id);
+    const id = await db.createDraft(
+      {
+        declared_by_user_id: userId,
+        incident_date: '2024-03-15',
+        incident_type: 'percutaneous_exposure',
+      },
+      userId,
+    );
+    await db.submitDeclaration(id, userId);
     await expect(
-      db.updateDraft(id, { circumstances: 'Attempt to edit' })
+      db.updateDraft(id, { circumstances: 'Attempt to edit' }, userId)
     ).rejects.toThrow('cannot be edited');
   });
 
   it('submitDeclaration transitions draft → submitted', async () => {
-    const id = await db.createDraft({
-      declared_by_user_id: userId,
-      incident_date: '2024-04-01',
-      incident_type: 'percutaneous_exposure',
-    });
-    const result = await db.submitDeclaration(id);
+    const id = await db.createDraft(
+      {
+        declared_by_user_id: userId,
+        incident_date: '2024-04-01',
+        incident_type: 'percutaneous_exposure',
+      },
+      userId,
+    );
+    const result = await db.submitDeclaration(id, userId);
     expect(result.rowsAffected).toBe(1);
     const submitted = await db.getDeclarationById(id, userId);
     expect(submitted!.status).toBe('submitted');
@@ -328,26 +369,29 @@ describe('Declaration workflow repository', () => {
   });
 
   it('submitDeclaration rejects re-submission of a submitted declaration', async () => {
-    const id = await db.createDraft({
-      declared_by_user_id: userId,
-      incident_date: '2024-04-01',
-      incident_type: 'percutaneous_exposure',
-    });
-    await db.submitDeclaration(id);
-    await expect(db.submitDeclaration(id)).rejects.toThrow('cannot submit');
+    const id = await db.createDraft(
+      {
+        declared_by_user_id: userId,
+        incident_date: '2024-04-01',
+        incident_type: 'percutaneous_exposure',
+      },
+      userId,
+    );
+    await db.submitDeclaration(id, userId);
+    await expect(db.submitDeclaration(id, userId)).rejects.toThrow('cannot submit');
   });
 
   it('getDeclarations returns declarations for a user', async () => {
-    await db.createDraft({ declared_by_user_id: userId, incident_date: '2024-01-01', incident_type: 'other' });
-    await db.createDraft({ declared_by_user_id: userId, incident_date: '2024-02-01', incident_type: 'other' });
+    await db.createDraft({ declared_by_user_id: userId, incident_date: '2024-01-01', incident_type: 'other' }, userId);
+    await db.createDraft({ declared_by_user_id: userId, incident_date: '2024-02-01', incident_type: 'other' }, userId);
     const list = await db.getDeclarations({ userId, requestingUserId: userId });
     expect(list.length).toBeGreaterThanOrEqual(2);
   });
 
   it('getDeclarationsByStatus returns only matching declarations', async () => {
-    const id1 = await db.createDraft({ declared_by_user_id: userId, incident_date: '2024-01-01', incident_type: 'other' });
-    const id2 = await db.createDraft({ declared_by_user_id: userId, incident_date: '2024-02-01', incident_type: 'other' });
-    await db.submitDeclaration(id2);
+    const id1 = await db.createDraft({ declared_by_user_id: userId, incident_date: '2024-01-01', incident_type: 'other' }, userId);
+    const id2 = await db.createDraft({ declared_by_user_id: userId, incident_date: '2024-02-01', incident_type: 'other' }, userId);
+    await db.submitDeclaration(id2, userId);
 
     const drafts = await db.getDeclarationsByStatus('draft', userId);
     const submitted = await db.getDeclarationsByStatus('submitted', userId);
@@ -359,11 +403,14 @@ describe('Declaration workflow repository', () => {
 
   it('createDraft rejects invalid incident_type', async () => {
     await expect(
-      db.createDraft({
-        declared_by_user_id: userId,
-        incident_date: '2024-01-01',
-        incident_type: 'unknown_type' as never,
-      })
+      db.createDraft(
+        {
+          declared_by_user_id: userId,
+          incident_date: '2024-01-01',
+          incident_type: 'unknown_type' as never,
+        },
+        userId,
+      )
     ).rejects.toThrow('invalid incident_type');
   });
 
@@ -415,13 +462,16 @@ describe('Persistence simulation', () => {
       display_name: 'Persistence EP',
       role: 'exposed_professional',
     });
-    const declId = await db.createDraft({
-      declared_by_user_id: userId,
-      incident_date: '2024-06-01',
-      incident_type: 'percutaneous_exposure',
-      circumstances: 'Persistence check',
-    });
-    await db.submitDeclaration(declId);
+    const declId = await db.createDraft(
+      {
+        declared_by_user_id: userId,
+        incident_date: '2024-06-01',
+        incident_type: 'percutaneous_exposure',
+        circumstances: 'Persistence check',
+      },
+      userId,
+    );
+    await db.submitDeclaration(declId, userId);
 
     // Simulate restart
     resetDatabaseForTesting();
@@ -499,19 +549,25 @@ describe('Phase 2C.3: Administrative Review Repository', () => {
   describe('getReviewQueue', () => {
     it('returns submitted and under_review declarations, excludes draft', async () => {
       // Create draft
-      const draftId = await db.createDraft({
-        declared_by_user_id: declaringUserId,
-        incident_date: '2024-05-10',
-        incident_type: 'percutaneous_exposure',
-      });
+      const draftId = await db.createDraft(
+        {
+          declared_by_user_id: declaringUserId,
+          incident_date: '2024-05-10',
+          incident_type: 'percutaneous_exposure',
+        },
+        declaringUserId,
+      );
 
       // Create submitted
-      const submittedId = await db.createDraft({
-        declared_by_user_id: declaringUserId,
-        incident_date: '2024-05-11',
-        incident_type: 'mucocutaneous_exposure',
-      });
-      await db.submitDeclaration(submittedId);
+      const submittedId = await db.createDraft(
+        {
+          declared_by_user_id: declaringUserId,
+          incident_date: '2024-05-11',
+          incident_type: 'mucocutaneous_exposure',
+        },
+        declaringUserId,
+      );
+      await db.submitDeclaration(submittedId, declaringUserId);
 
       const queue = await db.getReviewQueue({ requestingUserId: adminReviewerId });
       const ids = queue.map(d => d.id);
@@ -520,19 +576,25 @@ describe('Phase 2C.3: Administrative Review Repository', () => {
     });
 
     it('respects limit parameter', async () => {
-      const q1 = await db.createDraft({
-        declared_by_user_id: declaringUserId,
-        incident_date: '2024-05-10',
-        incident_type: 'percutaneous_exposure',
-      });
-      await db.submitDeclaration(q1);
+      const q1 = await db.createDraft(
+        {
+          declared_by_user_id: declaringUserId,
+          incident_date: '2024-05-10',
+          incident_type: 'percutaneous_exposure',
+        },
+        declaringUserId,
+      );
+      await db.submitDeclaration(q1, declaringUserId);
 
-      const q2 = await db.createDraft({
-        declared_by_user_id: declaringUserId,
-        incident_date: '2024-05-11',
-        incident_type: 'other',
-      });
-      await db.submitDeclaration(q2);
+      const q2 = await db.createDraft(
+        {
+          declared_by_user_id: declaringUserId,
+          incident_date: '2024-05-11',
+          incident_type: 'other',
+        },
+        declaringUserId,
+      );
+      await db.submitDeclaration(q2, declaringUserId);
 
       const queue = await db.getReviewQueue({ limit: 1, requestingUserId: adminReviewerId });
       expect(queue.length).toBe(1);
@@ -547,12 +609,15 @@ describe('Phase 2C.3: Administrative Review Repository', () => {
       });
       const declarationIds: number[] = [];
       for (let index = 0; index < 3; index += 1) {
-        const declarationId = await db.createDraft({
-          declared_by_user_id: declaringUserId,
-          incident_date: `2024-05-${String(12 + index).padStart(2, '0')}`,
-          incident_type: 'percutaneous_exposure',
-        });
-        await db.submitDeclaration(declarationId);
+        const declarationId = await db.createDraft(
+          {
+            declared_by_user_id: declaringUserId,
+            incident_date: `2024-05-${String(12 + index).padStart(2, '0')}`,
+            incident_type: 'percutaneous_exposure',
+          },
+          declaringUserId,
+        );
+        await db.submitDeclaration(declarationId, declaringUserId);
         declarationIds.push(declarationId);
       }
 
@@ -587,14 +652,17 @@ describe('Phase 2C.3: Administrative Review Repository', () => {
     let submittedDeclId: number;
 
     beforeEach(async () => {
-      submittedDeclId = await db.createDraft({
-        declared_by_user_id: declaringUserId,
-        incident_date: '2024-05-12',
-        incident_type: 'percutaneous_exposure',
-        exposure_description: 'Needlestick in phlebotomy',
-        circumstances: 'Recapping attempt',
-      });
-      await db.submitDeclaration(submittedDeclId);
+      submittedDeclId = await db.createDraft(
+        {
+          declared_by_user_id: declaringUserId,
+          incident_date: '2024-05-12',
+          incident_type: 'percutaneous_exposure',
+          exposure_description: 'Needlestick in phlebotomy',
+          circumstances: 'Recapping attempt',
+        },
+        declaringUserId,
+      );
+      await db.submitDeclaration(submittedDeclId, declaringUserId);
     });
 
     it('records acknowledged review and transitions status to under_review', async () => {
@@ -680,11 +748,14 @@ describe('Phase 2C.3: Administrative Review Repository', () => {
     });
 
     it('rejects review on a draft declaration', async () => {
-      const draftId = await db.createDraft({
-        declared_by_user_id: declaringUserId,
-        incident_date: '2024-05-13',
-        incident_type: 'mucocutaneous_exposure',
-      });
+      const draftId = await db.createDraft(
+        {
+          declared_by_user_id: declaringUserId,
+          incident_date: '2024-05-13',
+          incident_type: 'mucocutaneous_exposure',
+        },
+        declaringUserId,
+      );
 
       await expect(
         db.createAdministrativeReview({
@@ -718,12 +789,15 @@ describe('Phase 2C.3: Administrative Review Repository', () => {
 
   describe('getDeclarationReviewHistory', () => {
     it('returns review items ordered by reviewed_at DESC', async () => {
-      const declId = await db.createDraft({
-        declared_by_user_id: declaringUserId,
-        incident_date: '2024-05-14',
-        incident_type: 'percutaneous_exposure',
-      });
-      await db.submitDeclaration(declId);
+      const declId = await db.createDraft(
+        {
+          declared_by_user_id: declaringUserId,
+          incident_date: '2024-05-14',
+          incident_type: 'percutaneous_exposure',
+        },
+        declaringUserId,
+      );
+      await db.submitDeclaration(declId, declaringUserId);
 
       await db.createAdministrativeReview({
         declaration_id: declId,
@@ -780,14 +854,17 @@ describe('Phase 2C.3.1 — Correction Response Workflow', () => {
     });
 
     // Create and submit a declaration
-    declId = await db.createDraft({
-      declared_by_user_id: declarerId,
-      incident_date: '2024-06-01',
-      incident_type: 'percutaneous_exposure',
-      exposure_description: 'Needlestick during disposal',
-      circumstances: 'Safety shield failure',
-    });
-    await db.submitDeclaration(declId);
+    declId = await db.createDraft(
+      {
+        declared_by_user_id: declarerId,
+        incident_date: '2024-06-01',
+        incident_type: 'percutaneous_exposure',
+        exposure_description: 'Needlestick during disposal',
+        circumstances: 'Safety shield failure',
+      },
+      declarerId,
+    );
+    await db.submitDeclaration(declId, declarerId);
 
     // Record a correction_requested review
     const reviewRes = await db.createAdministrativeReview({
@@ -824,12 +901,15 @@ describe('Phase 2C.3.1 — Correction Response Workflow', () => {
 
   it('rejects response if declaration status is not correction_requested', async () => {
     // Create a new declaration in submitted state
-    const submittedId = await db.createDraft({
-      declared_by_user_id: declarerId,
-      incident_date: '2024-06-02',
-      incident_type: 'mucocutaneous_exposure',
-    });
-    await db.submitDeclaration(submittedId);
+    const submittedId = await db.createDraft(
+      {
+        declared_by_user_id: declarerId,
+        incident_date: '2024-06-02',
+        incident_type: 'mucocutaneous_exposure',
+      },
+      declarerId,
+    );
+    await db.submitDeclaration(submittedId, declarerId);
 
     await expect(
       db.createCorrectionResponse({
@@ -995,12 +1075,15 @@ describe('Phase 2C.3.1 — Correction Response Workflow', () => {
     });
 
     it('rejects response against another declaration correction request', async () => {
-      const decl2Id = await db.createDraft({
-        declared_by_user_id: declarerId,
-        incident_date: '2024-06-03',
-        incident_type: 'mucocutaneous_exposure',
-      });
-      await db.submitDeclaration(decl2Id);
+      const decl2Id = await db.createDraft(
+        {
+          declared_by_user_id: declarerId,
+          incident_date: '2024-06-03',
+          incident_type: 'mucocutaneous_exposure',
+        },
+        declarerId,
+      );
+      await db.submitDeclaration(decl2Id, declarerId);
       const review2 = await db.createAdministrativeReview({
         declaration_id: decl2Id,
         reviewer_user_id: adminId,

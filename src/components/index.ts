@@ -3,6 +3,11 @@ export { AppCard } from './AppCard';
 export { AppInput } from './AppInput';
 export { AppHeader } from './AppHeader';
 export { AppIcon, AppIconLabel, AppIconSurface } from './AppIcon';
+export {
+  AnimatedAppIcon,
+  type AnimatedAppIconProps,
+  type AnimatedIconName,
+} from './AnimatedAppIcon';
 export { AesFormControl, type AesFormControlProps } from './saved/AesFormControl';
 export {
   AesEventTimeline,
@@ -11,7 +16,6 @@ export {
 } from './saved/AesEventTimeline';
 export { AesPagination, type AesPaginationProps } from './saved/AesPagination';
 export { AesSearchBar, type AesSearchBarProps } from './saved/AesSearchBar';
-export { RespiBadge } from './RespiBadge';
 export { SanadLogo } from './SanadLogo';
 export {
   AesConfirmDialog,

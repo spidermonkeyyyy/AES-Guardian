@@ -152,6 +152,8 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
       'notificationCentre.errorLoad',
       'notificationCentre.errorNavigation',
       'notificationCentre.errorStale',
+      'notificationCentre.errorUnsupported',
+      'notificationCentre.unsupported',
       'notificationCentre.techAdminRestricted',
       'notificationCentre.a11y.unreadBadge',
       'notificationCentre.a11y.notificationItem',
@@ -311,11 +313,11 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
       await act(async () => {
         await db.createNotification({
           recipient_user_id: exposedId,
-          event_type: 'review_completed',
+          event_type: 'oh_coordination_acknowledged',
           title_key: 'notification.reviewCompleted.title',
           message_key: 'notification.reviewCompleted.message',
-          entity_type: 'administrative_review',
-          entity_id: review1Id,
+          entity_type: 'oh_coordination',
+          entity_id: ohCoord1Id,
           idempotency_key: 'late-feed-exposed',
         });
         await db.createNotification({
@@ -428,11 +430,11 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
       await act(async () => {
         await db.createNotification({
           recipient_user_id: exposedId,
-          event_type: 'review_completed',
+          event_type: 'oh_coordination_acknowledged',
           title_key: 'notification.reviewCompleted.title',
           message_key: 'notification.reviewCompleted.message',
-          entity_type: 'administrative_review',
-          entity_id: review1Id,
+          entity_type: 'oh_coordination',
+          entity_id: ohCoord1Id,
           idempotency_key: 'identity-switch-read',
         });
         await db.createNotification({
@@ -462,10 +464,11 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
           <NotificationCentreScreen />
         </ThemeProvider>,
       );
-      await waitFor(() => expect(getByText('Revue administrative finalisée')).toBeTruthy());
+      const nurseNotificationTitle = t('notification.ohCoordinationAcknowledged.title', 'fr');
+      await waitFor(() => expect(getByText(nurseNotificationTitle)).toBeTruthy());
 
       await act(async () => {
-        fireEvent.press(getByText('Revue administrative finalisée'));
+        fireEvent.press(getByText(nurseNotificationTitle));
       });
       await waitFor(() => expect(markReadSpy).toHaveBeenCalledWith(target.id, exposedId));
 
@@ -479,18 +482,18 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
       });
 
       await waitFor(() => expect(queryByText(/Nouvelle déclaration soumise/)).toBeTruthy());
-      expect(queryByText(/Revue administrative finalisée/)).toBeNull();
+      expect(queryByText(nurseNotificationTitle)).toBeNull();
     });
 
     test('identity change while resolving a notification prevents stale navigation and read mutation', async () => {
       await act(async () => {
         await db.createNotification({
           recipient_user_id: exposedId,
-          event_type: 'review_completed',
+          event_type: 'oh_coordination_acknowledged',
           title_key: 'notification.reviewCompleted.title',
           message_key: 'notification.reviewCompleted.message',
-          entity_type: 'administrative_review',
-          entity_id: review1Id,
+          entity_type: 'oh_coordination',
+          entity_id: ohCoord1Id,
           idempotency_key: 'identity-switch-navigation',
         });
         await db.createNotification({
@@ -521,10 +524,11 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
           <NotificationCentreScreen />
         </ThemeProvider>,
       );
-      await waitFor(() => expect(getByText('Revue administrative finalisée')).toBeTruthy());
+      const nurseNotificationTitle = t('notification.ohCoordinationAcknowledged.title', 'fr');
+      await waitFor(() => expect(getByText(nurseNotificationTitle)).toBeTruthy());
 
       await act(async () => {
-        fireEvent.press(getByText('Revue administrative finalisée'));
+        fireEvent.press(getByText(nurseNotificationTitle));
       });
       await waitFor(() => expect(notificationLookupSpy).toHaveBeenCalledWith(target.id, exposedId));
 
@@ -540,15 +544,58 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
       expect((await readNotificationById(target.id, exposedId))?.is_read).toBe(0);
     });
 
+    test('a tap from a rendered old-identity row is revalidated against the new active recipient', async () => {
+      await db.createNotification({
+        recipient_user_id: exposedId,
+        event_type: 'oh_coordination_acknowledged',
+        title_key: 'notification.reviewCompleted.title',
+        message_key: 'notification.reviewCompleted.message',
+        entity_type: 'oh_coordination',
+        entity_id: ohCoord1Id,
+        idempotency_key: 'tap-after-role-switch',
+      });
+      await db.createNotification({
+        recipient_user_id: adminId,
+        event_type: 'declaration_submitted',
+        title_key: 'notification.declarationSubmitted.title',
+        message_key: 'notification.declarationSubmitted.message',
+        entity_type: 'aes_declaration',
+        entity_id: decl1Id,
+        idempotency_key: 'tap-after-role-switch-admin',
+      });
+      const staleNotification = (await db.getNotifications(exposedId))
+        .find((item) => item.idempotency_key === 'tap-after-role-switch')!;
+      const getNotificationById = db.getNotificationById.bind(db);
+      const lookupSpy = jest.spyOn(db, 'getNotificationById').mockImplementation(getNotificationById);
+
+      const { getByText, queryByText } = render(
+        <ThemeProvider>
+          <NotificationCentreScreen />
+        </ThemeProvider>,
+      );
+      const staleTitle = await waitFor(() => getByText(t('notification.ohCoordinationAcknowledged.title', 'fr')));
+
+      act(() => {
+        useDemoRoleStore.getState().setRole('admin_reviewer');
+        fireEvent.press(staleTitle);
+      });
+
+      await waitFor(() => expect(queryByText(/Nouvelle déclaration soumise/)).toBeTruthy());
+      expect(lookupSpy).not.toHaveBeenCalled();
+      expect(mockNavigate).not.toHaveBeenCalled();
+      expect((await getNotificationById(staleNotification.id, exposedId))?.is_read).toBe(0);
+      lookupSpy.mockRestore();
+    });
+
     test('successful navigation marks notification as read and decrements unread count', async () => {
       await act(async () => {
         await db.createNotification({
           recipient_user_id: exposedId,
-          event_type: 'review_completed',
+          event_type: 'oh_coordination_acknowledged',
           title_key: 'notification.reviewCompleted.title',
           message_key: 'notification.reviewCompleted.message',
-          entity_type: 'administrative_review',
-          entity_id: review1Id,
+          entity_type: 'oh_coordination',
+          entity_id: ohCoord1Id,
           entity_reference: 'AES-NAV-SUCCESS',
           idempotency_key: 'nav-success-test-key',
         });
@@ -565,24 +612,75 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
         </ThemeProvider>,
       );
 
-      await waitFor(() => {
-        expect(getByText('Revue administrative finalisée')).toBeTruthy();
-      });
+      const nurseNotificationTitle = t('notification.ohCoordinationAcknowledged.title', 'fr');
+      await waitFor(() => expect(getByText(nurseNotificationTitle)).toBeTruthy());
 
       // Tap the notification
       await act(async () => {
-        fireEvent.press(getByText('Revue administrative finalisée'));
+        fireEvent.press(getByText(nurseNotificationTitle));
       });
 
-      // Verify navigation was dispatched to declarationDetails
+      // Verify navigation was dispatched to the consolidated personal care destination.
       await waitFor(() => {
-        expect(mockNavigate).toHaveBeenCalledWith('declarationDetails', { declarationId: decl1Id });
+        expect(mockNavigate).toHaveBeenCalledWith('personalCare', undefined);
       });
 
       // Verify database record was marked as read
       const afterNotif = await db.getNotificationById(targetNotif.id, exposedId);
       expect(afterNotif?.is_read).toBe(1);
       expect(afterNotif?.read_at).toBeTruthy();
+    });
+
+    test('repeated taps during target resolution dispatch only one navigation and read mutation', async () => {
+      await act(async () => {
+        await db.createNotification({
+          recipient_user_id: exposedId,
+          event_type: 'oh_coordination_acknowledged',
+          title_key: 'notification.reviewCompleted.title',
+          message_key: 'notification.reviewCompleted.message',
+          entity_type: 'oh_coordination',
+          entity_id: ohCoord1Id,
+          idempotency_key: 'duplicate-notification-tap',
+        });
+      });
+
+      const target = (await db.getNotifications(exposedId, { is_read: 0 }))
+        .find((item) => item.idempotency_key === 'duplicate-notification-tap')!;
+      const getNotificationById = db.getNotificationById.bind(db);
+      let releaseLookup!: () => void;
+      const lookupBarrier = new Promise<void>((resolve) => {
+        releaseLookup = resolve;
+      });
+      const lookupSpy = jest.spyOn(db, 'getNotificationById').mockImplementation(async (id, userId) => {
+        await lookupBarrier;
+        return getNotificationById(id, userId);
+      });
+      const markReadSpy = jest.spyOn(db, 'markNotificationRead');
+
+      const { getByText } = render(
+        <ThemeProvider>
+          <NotificationCentreScreen />
+        </ThemeProvider>,
+      );
+      const title = await waitFor(() => getByText(t('notification.ohCoordinationAcknowledged.title', 'fr')));
+
+      await act(async () => {
+        fireEvent.press(title);
+        fireEvent.press(title);
+      });
+      await waitFor(() => expect(lookupSpy).toHaveBeenCalledTimes(1));
+      expect(mockNavigate).not.toHaveBeenCalled();
+
+      await act(async () => {
+        releaseLookup();
+      });
+      await waitFor(() => {
+        expect(mockNavigate).toHaveBeenCalledTimes(1);
+        expect(markReadSpy).toHaveBeenCalledTimes(1);
+      });
+      expect((await getNotificationById(target.id, exposedId))?.is_read).toBe(1);
+      lookupSpy.mockRestore();
+      markReadSpy.mockRestore();
     });
 
     test('failed resolution (missing target entity) does NOT navigate and does NOT mark read', async () => {
@@ -592,10 +690,10 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
       await act(async () => {
         await db.createNotification({
           recipient_user_id: exposedId,
-          event_type: 'review_completed',
+          event_type: 'oh_coordination_acknowledged',
           title_key: 'notification.reviewCompleted.title',
           message_key: 'notification.reviewCompleted.message',
-          entity_type: 'administrative_review',
+          entity_type: 'oh_coordination',
           entity_id: 999999, // nonexistent entity
           entity_reference: 'AES-GHOST',
           idempotency_key: 'ghost-nav-key',
@@ -613,12 +711,11 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
         </ThemeProvider>,
       );
 
-      await waitFor(() => {
-        expect(getByText('Revue administrative finalisée')).toBeTruthy();
-      });
+      const nurseNotificationTitle = t('notification.ohCoordinationAcknowledged.title', 'fr');
+      await waitFor(() => expect(getByText(nurseNotificationTitle)).toBeTruthy());
 
       await act(async () => {
-        fireEvent.press(getByText('Revue administrative finalisée'));
+        fireEvent.press(getByText(nurseNotificationTitle));
       });
 
       // Must NOT navigate
@@ -636,6 +733,83 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
       expect(afterNotif?.is_read).toBe(0);
 
       alertSpy.mockRestore();
+    });
+
+    test('unsupported persisted event renders a localized safe row and fails without navigation', async () => {
+      const alertSpy = jest.spyOn(Alert, 'alert');
+      await db.createNotification({
+        recipient_user_id: exposedId,
+        event_type: 'oh_coordination_acknowledged',
+        title_key: 'notification.ohCoordinationAcknowledged.title',
+        message_key: 'notification.ohCoordinationAcknowledged.message',
+        entity_type: 'oh_coordination',
+        entity_id: ohCoord1Id,
+        idempotency_key: 'unsupported-event-display',
+      });
+      const notification = (await db.getNotifications(exposedId))[0];
+      const malformedNotification = {
+        ...notification,
+        event_type: 'unsupported_event',
+        title_key: 'private.internal.key',
+        message_key: 'private.internal.message',
+      } as unknown as InAppNotification;
+      const listSpy = jest
+        .spyOn(db, 'getNotifications')
+        .mockResolvedValueOnce([malformedNotification]);
+      const lookupSpy = jest
+        .spyOn(db, 'getNotificationById')
+        .mockResolvedValueOnce(malformedNotification);
+
+      const { getByText } = render(
+        <ThemeProvider>
+          <NotificationCentreScreen />
+        </ThemeProvider>,
+      );
+      const unsupportedRow = await waitFor(() => getByText(t('notificationCentre.unsupported', 'fr')));
+      expect(getByText(t('notificationCentre.errorUnsupported', 'fr'))).toBeTruthy();
+      expect(screen.queryByText('private.internal.key')).toBeNull();
+      expect(screen.queryByText('private.internal.message')).toBeNull();
+
+      await act(async () => {
+        fireEvent.press(unsupportedRow);
+      });
+
+      await waitFor(() => {
+        expect(alertSpy).toHaveBeenCalledWith(
+          '',
+          t('notificationCentre.errorUnsupported', 'fr'),
+          expect.any(Array),
+        );
+      });
+      expect(mockNavigate).not.toHaveBeenCalled();
+      expect(listSpy).toHaveBeenCalled();
+      listSpy.mockRestore();
+      lookupSpy.mockRestore();
+      alertSpy.mockRestore();
+    });
+
+    test('malformed display keys and numeric references are not exposed for a supported event', async () => {
+      await db.createNotification({
+        recipient_user_id: exposedId,
+        event_type: 'oh_coordination_acknowledged',
+        title_key: 'private.internal.key',
+        message_key: 'private.internal.message',
+        entity_type: 'oh_coordination',
+        entity_id: ohCoord1Id,
+        entity_reference: '42',
+        idempotency_key: 'malformed-display-fields',
+      });
+
+      const { getByText } = render(
+        <ThemeProvider>
+          <NotificationCentreScreen />
+        </ThemeProvider>,
+      );
+
+      await waitFor(() => expect(getByText(t('notification.ohCoordinationAcknowledged.title', 'fr'))).toBeTruthy());
+      expect(screen.queryByText('private.internal.key')).toBeNull();
+      expect(screen.queryByText('private.internal.message')).toBeNull();
+      expect(screen.queryByText('42')).toBeNull();
     });
   });
 
@@ -866,8 +1040,8 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
       // Exposed user receives status screen, NOT clinical detail
       await waitFor(() => {
         expect(mockNavigate).toHaveBeenCalledWith(
-          'declarationCoordinationStatus',
-          { declarationId: decl1Id },
+          'personalCare',
+          undefined,
         );
       });
     });
@@ -906,7 +1080,7 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
 
       // OH professional receives full clinical detail view
       await waitFor(() => {
-        expect(mockNavigate).toHaveBeenCalledWith('ohCoordinationDetail', { coordinationId: ohCoord1Id });
+        expect(mockNavigate).toHaveBeenCalledWith('clinicianCareDetail', { coordinationId: ohCoord1Id });
       });
     });
   });

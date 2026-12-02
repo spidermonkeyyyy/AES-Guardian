@@ -43,10 +43,23 @@ function ThemeProbe() {
       <UiKittenText testID="eva-primary">{evaTheme['color-primary-500']}</UiKittenText>
       <UiKittenText testID="eva-surface">{evaTheme['background-basic-color-1']}</UiKittenText>
       <AppText testID="sanad-app-text">SANAD typography</AppText>
+      <AppText testID="sanad-danger-text" tone="danger">Required</AppText>
       <AppTextInput testID="sanad-app-input" placeholder="Input" />
       <AppIcon name="back" testID="sanad-app-icon" />
     </>
   );
+}
+
+function contrastRatio(foreground: string, background: string) {
+  const luminance = (hex: string) => {
+    const channels = [1, 3, 5].map((index) => {
+      const channel = parseInt(hex.slice(index, index + 2), 16) / 255;
+      return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+  };
+  const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+  return (values[0] + 0.05) / (values[1] + 0.05);
 }
 
 describe('SANAD UI Kitten provider foundation', () => {
@@ -86,6 +99,27 @@ describe('SANAD UI Kitten provider foundation', () => {
     expect(dark['background-basic-color-1']).toBe(darkTheme.colors.background);
     expect(dark['text-basic-color']).toBe(darkTheme.colors.foreground);
     expect(dark['color-danger-500']).toBe(getThemeColors(true).danger);
+  });
+
+  it('uses readable dark danger text without changing destructive button colors', () => {
+    const darkColors = getThemeColors(true);
+    expect(darkColors.danger).toBe('#EF9A9A');
+    expect(darkColors.destructive).toBe('#c62828');
+    expect(darkColors.destructiveForeground).toBe('#f0ebe5');
+    for (const surface of [darkColors.background, darkColors.card, darkColors.dangerBackground]) {
+      expect(contrastRatio(darkColors.danger, surface)).toBeGreaterThanOrEqual(4.5);
+    }
+
+    render(
+      <Wrapper>
+        <ThemeProbe />
+      </Wrapper>,
+    );
+    expect(StyleSheet.flatten(screen.getByTestId('sanad-danger-text').props.style).color)
+      .toBe(getThemeColors(false).danger);
+    fireEvent.press(screen.getByTestId('toggle-theme'));
+    expect(StyleSheet.flatten(screen.getByTestId('sanad-danger-text').props.style).color)
+      .toBe(darkColors.danger);
   });
 
   it('propagates SANAD theme changes into the real UI Kitten theme', () => {

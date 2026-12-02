@@ -1,3 +1,5 @@
+import { NativeModules } from 'react-native';
+
 export type CapaPayloadForHash = {
   title: string;
   description: string;
@@ -182,6 +184,31 @@ export function createCapaOperationId(): string {
         value.toString(16).padStart(2, '0'),
       ).join('');
       const operationId = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+      if (!isValidCapaOperationId(operationId)) {
+        throw new CapaOperationEntropyUnavailableError();
+      }
+      return operationId;
+    } catch {
+      throw new CapaOperationEntropyUnavailableError();
+    }
+  }
+
+  const nativeRandom = NativeModules?.SanadSecureRandom;
+  if (typeof nativeRandom?.getRandomBytesHex === 'function') {
+    try {
+      const hex = nativeRandom.getRandomBytesHex(16);
+      if (
+        typeof hex !== 'string' ||
+        !/^[0-9a-f]{32}$/i.test(hex) ||
+        /^0{32}$/i.test(hex)
+      ) {
+        throw new CapaOperationEntropyUnavailableError();
+      }
+      const operationId =
+        `${hex.slice(0, 8)}-${hex.slice(8, 12)}-` +
+        `${((parseInt(hex.slice(12, 14), 16) & 0x0f) | 0x40).toString(16).padStart(2, '0')}${hex.slice(14, 16)}-` +
+        `${((parseInt(hex.slice(16, 18), 16) & 0x3f) | 0x80).toString(16).padStart(2, '0')}${hex.slice(18, 20)}-` +
+        hex.slice(20);
       if (!isValidCapaOperationId(operationId)) {
         throw new CapaOperationEntropyUnavailableError();
       }

@@ -12,12 +12,12 @@ import {
   View,
   StyleSheet,
   TouchableOpacity,
-  SafeAreaView,
   StatusBar,
   ActivityIndicator,
   ScrollView,
   useWindowDimensions,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AppIcon } from '../../../components/AppIcon';
@@ -38,11 +38,13 @@ import { RootStackParamList } from '../../../navigation/routes';
 interface SplashScreenProps {
   databaseReady?: boolean;
   databaseError?: string | null;
+  onRetry?: () => void;
 }
 
 export const SplashScreen: React.FC<SplashScreenProps> = ({
   databaseReady = true,
   databaseError = null,
+  onRetry,
 }) => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, 'aesSplash'>>();
@@ -162,9 +164,25 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
             {t('splash.description', locale)}
           </AppText>
           {databaseError ? (
-            <AppText tone="danger" style={styles.databaseStatus} accessibilityRole="alert">
-              {`${t('db.error', locale)}: ${databaseError}`}
-            </AppText>
+            <View style={styles.databaseStatus}>
+              <AppText tone="danger" style={styles.databaseStatusText} accessibilityRole="alert">
+                {t('db.error', locale)}
+              </AppText>
+              {onRetry ? (
+                <TouchableOpacity
+                  style={styles.retryButton}
+                  activeOpacity={0.85}
+                  onPress={onRetry}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('db.retry', locale)}
+                  testID="welcome-db-retry"
+                >
+                  <AppText typographyRole="button" style={styles.retryButtonText}>
+                    {t('db.retry', locale)}
+                  </AppText>
+                </TouchableOpacity>
+              ) : null}
+            </View>
           ) : !databaseReady ? (
             <View style={styles.databaseStatus}>
               <ActivityIndicator color={welcomeColors.accent} testID="welcome-db-loading" />
@@ -263,8 +281,8 @@ const styles = StyleSheet.create({
     backgroundColor: welcomeColors.surface,
   },
   languageOption: {
-    minWidth: 34,
-    minHeight: 34,
+    minWidth: 48,
+    minHeight: 48,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 5,
@@ -309,6 +327,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: aesSpacing.md,
     gap: aesSpacing.xs,
+  },
+  retryButton: {
+    minHeight: 48,
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+    marginTop: 12,
+    borderRadius: aesRadii.pill,
+    backgroundColor: welcomeColors.accent,
+  },
+  retryButtonText: {
+    color: welcomeColors.buttonText,
   },
   databaseStatusText: {
     color: welcomeColors.secondaryText,

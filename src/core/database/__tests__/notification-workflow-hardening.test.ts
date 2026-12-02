@@ -104,13 +104,16 @@ describe('AES Guardian — Phase 2D.2C.1: Hardening & Remediation Verification',
       // Delete admin_reviewer so resolution fails inside submitDeclaration
       await adapter.execute(`DELETE FROM demo_users WHERE role = 'admin_reviewer'`);
 
-      const draftId = await db.createDraft({
-        declared_by_user_id: exposedUser1Id,
-        incident_date: '2026-11-12',
-        incident_type: 'mucocutaneous_exposure',
-      });
+      const draftId = await db.createDraft(
+        {
+          declared_by_user_id: exposedUser1Id,
+          incident_date: '2026-11-12',
+          incident_type: 'mucocutaneous_exposure',
+        },
+        exposedUser1Id,
+      );
 
-      await expect(db.submitDeclaration(draftId)).rejects.toThrow(
+      await expect(db.submitDeclaration(draftId, exposedUser1Id)).rejects.toThrow(
         /RecipientResolutionError/,
       );
 
@@ -173,17 +176,23 @@ describe('AES Guardian — Phase 2D.2C.1: Hardening & Remediation Verification',
       );
       user6Id = 6;
 
-      declUser1Id = await db.createDraft({
-        declared_by_user_id: exposedUser1Id,
-        incident_date: '2026-11-10',
-        incident_type: 'percutaneous_exposure',
-      });
+      declUser1Id = await db.createDraft(
+        {
+          declared_by_user_id: exposedUser1Id,
+          incident_date: '2026-11-10',
+          incident_type: 'percutaneous_exposure',
+        },
+        exposedUser1Id,
+      );
 
-      declUser6Id = await db.createDraft({
-        declared_by_user_id: user6Id,
-        incident_date: '2026-11-11',
-        incident_type: 'mucocutaneous_exposure',
-      });
+      declUser6Id = await db.createDraft(
+        {
+          declared_by_user_id: user6Id,
+          incident_date: '2026-11-11',
+          incident_type: 'mucocutaneous_exposure',
+        },
+        user6Id,
+      );
     });
 
     test('1. quality_staff cannot retrieve an identifiable declaration', async () => {
@@ -355,23 +364,29 @@ describe('AES Guardian — Phase 2D.2C.1: Hardening & Remediation Verification',
       );
       otherUserId = 99;
 
-      testDeclId = await db.createDraft({
-        declared_by_user_id: exposedUser1Id,
-        incident_date: '2026-11-12',
-        incident_type: 'percutaneous_exposure',
-        exposure_description: 'Needlestick incident',
-        circumstances: 'Blood draw',
-      });
-      await db.submitDeclaration(testDeclId);
+      testDeclId = await db.createDraft(
+        {
+          declared_by_user_id: exposedUser1Id,
+          incident_date: '2026-11-12',
+          incident_type: 'percutaneous_exposure',
+          exposure_description: 'Needlestick incident',
+          circumstances: 'Blood draw',
+        },
+        exposedUser1Id,
+      );
+      await db.submitDeclaration(testDeclId, exposedUser1Id);
 
-      otherDeclId = await db.createDraft({
-        declared_by_user_id: otherUserId,
-        incident_date: '2026-11-13',
-        incident_type: 'mucocutaneous_exposure',
-        exposure_description: 'Splash incident',
-        circumstances: 'Cleaning',
-      });
-      await db.submitDeclaration(otherDeclId);
+      otherDeclId = await db.createDraft(
+        {
+          declared_by_user_id: otherUserId,
+          incident_date: '2026-11-13',
+          incident_type: 'mucocutaneous_exposure',
+          exposure_description: 'Splash incident',
+          circumstances: 'Cleaning',
+        },
+        otherUserId,
+      );
+      await db.submitDeclaration(otherDeclId, otherUserId);
 
       coordId = await db.createOhCoordination({
         declaration_id: testDeclId,
@@ -567,12 +582,15 @@ describe('AES Guardian — Phase 2D.2C.1: Hardening & Remediation Verification',
   // ────────────────────────────────────────────────────────────
   describe('Remediation C: Failure-Injection Rollback Across All Workflows', () => {
     test('createCorrectionResponse: rolls back if notification fails', async () => {
-      const declId = await db.createDraft({
-        declared_by_user_id: exposedUser1Id,
-        incident_date: '2026-11-10',
-        incident_type: 'percutaneous_exposure',
-      });
-      await db.submitDeclaration(declId);
+      const declId = await db.createDraft(
+        {
+          declared_by_user_id: exposedUser1Id,
+          incident_date: '2026-11-10',
+          incident_type: 'percutaneous_exposure',
+        },
+        exposedUser1Id,
+      );
+      await db.submitDeclaration(declId, exposedUser1Id);
 
       const revRes = await db.createAdministrativeReview({
         declaration_id: declId,
@@ -619,12 +637,15 @@ describe('AES Guardian — Phase 2D.2C.1: Hardening & Remediation Verification',
     });
 
     test('createOhCoordination: rolls back if notification fails', async () => {
-      const declId = await db.createDraft({
-        declared_by_user_id: exposedUser1Id,
-        incident_date: '2026-11-10',
-        incident_type: 'percutaneous_exposure',
-      });
-      await db.submitDeclaration(declId);
+      const declId = await db.createDraft(
+        {
+          declared_by_user_id: exposedUser1Id,
+          incident_date: '2026-11-10',
+          incident_type: 'percutaneous_exposure',
+        },
+        exposedUser1Id,
+      );
+      await db.submitDeclaration(declId, exposedUser1Id);
 
       const spy = jest
         .spyOn(db, 'insertNotification')
@@ -654,12 +675,15 @@ describe('AES Guardian — Phase 2D.2C.1: Hardening & Remediation Verification',
     });
 
     test('acknowledgeOhCoordination: rolls back if notification fails', async () => {
-      const declId = await db.createDraft({
-        declared_by_user_id: exposedUser1Id,
-        incident_date: '2026-11-10',
-        incident_type: 'percutaneous_exposure',
-      });
-      await db.submitDeclaration(declId);
+      const declId = await db.createDraft(
+        {
+          declared_by_user_id: exposedUser1Id,
+          incident_date: '2026-11-10',
+          incident_type: 'percutaneous_exposure',
+        },
+        exposedUser1Id,
+      );
+      await db.submitDeclaration(declId, exposedUser1Id);
       const coordId = await db.createOhCoordination({
         declaration_id: declId,
         created_by_user_id: adminReviewerId,
@@ -693,12 +717,15 @@ describe('AES Guardian — Phase 2D.2C.1: Hardening & Remediation Verification',
     });
 
     test('createOhFollowUpEvent (Milestone): rolls back if notification fails', async () => {
-      const declId = await db.createDraft({
-        declared_by_user_id: exposedUser1Id,
-        incident_date: '2026-11-10',
-        incident_type: 'percutaneous_exposure',
-      });
-      await db.submitDeclaration(declId);
+      const declId = await db.createDraft(
+        {
+          declared_by_user_id: exposedUser1Id,
+          incident_date: '2026-11-10',
+          incident_type: 'percutaneous_exposure',
+        },
+        exposedUser1Id,
+      );
+      await db.submitDeclaration(declId, exposedUser1Id);
       const coordId = await db.createOhCoordination({
         declaration_id: declId,
         created_by_user_id: adminReviewerId,
@@ -733,12 +760,15 @@ describe('AES Guardian — Phase 2D.2C.1: Hardening & Remediation Verification',
     });
 
     test('createOhFollowUpEvent (Completion): rolls back if notification fails', async () => {
-      const declId = await db.createDraft({
-        declared_by_user_id: exposedUser1Id,
-        incident_date: '2026-11-10',
-        incident_type: 'percutaneous_exposure',
-      });
-      await db.submitDeclaration(declId);
+      const declId = await db.createDraft(
+        {
+          declared_by_user_id: exposedUser1Id,
+          incident_date: '2026-11-10',
+          incident_type: 'percutaneous_exposure',
+        },
+        exposedUser1Id,
+      );
+      await db.submitDeclaration(declId, exposedUser1Id);
       const coordId = await db.createOhCoordination({
         declaration_id: declId,
         created_by_user_id: adminReviewerId,
@@ -782,12 +812,15 @@ describe('AES Guardian — Phase 2D.2C.1: Hardening & Remediation Verification',
     });
 
     test('completeOhCoordination: rolls back if notification fails', async () => {
-      const declId = await db.createDraft({
-        declared_by_user_id: exposedUser1Id,
-        incident_date: '2026-11-10',
-        incident_type: 'percutaneous_exposure',
-      });
-      await db.submitDeclaration(declId);
+      const declId = await db.createDraft(
+        {
+          declared_by_user_id: exposedUser1Id,
+          incident_date: '2026-11-10',
+          incident_type: 'percutaneous_exposure',
+        },
+        exposedUser1Id,
+      );
+      await db.submitDeclaration(declId, exposedUser1Id);
       const coordId = await db.createOhCoordination({
         declaration_id: declId,
         created_by_user_id: adminReviewerId,
@@ -1010,18 +1043,135 @@ describe('AES Guardian — Phase 2D.2C.1: Hardening & Remediation Verification',
     });
   });
 
+  describe('Atomic workflow concurrency and history', () => {
+    test('concurrent OH acknowledgements commit exactly one transition, audit event, and notification', async () => {
+      const declId = await db.createDraft(
+        {
+          declared_by_user_id: exposedUser1Id,
+          incident_date: '2026-11-10',
+          incident_type: 'percutaneous_exposure',
+        },
+        exposedUser1Id,
+      );
+      await db.submitDeclaration(declId, exposedUser1Id);
+      const coordId = await db.createOhCoordination({
+        declaration_id: declId,
+        created_by_user_id: adminReviewerId,
+        coordination_reason: 'serology_monitoring',
+      });
+
+      const outcomes = await Promise.allSettled([
+        db.acknowledgeOhCoordination(coordId, ohProfessionalId),
+        db.acknowledgeOhCoordination(coordId, ohProfessionalId),
+      ]);
+      expect(outcomes.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+      expect(
+        (await db.query(
+          `SELECT id FROM audit_events
+           WHERE event_type = 'OH_COORDINATION_ACKNOWLEDGED' AND entity_id = ?`,
+          [coordId],
+        )).rows,
+      ).toHaveLength(1);
+      expect(
+        (await db.query(
+          `SELECT id FROM in_app_notifications
+           WHERE event_type = 'oh_coordination_acknowledged' AND entity_id = ?`,
+          [coordId],
+        )).rows,
+      ).toHaveLength(1);
+    });
+
+    test('concurrent CAPA transitions commit exactly one status event and notification', async () => {
+      const action = await db.createPreventionAction(qualityStaffId, {
+        title: 'Review protective equipment stock',
+        description: 'Review the availability of protective equipment.',
+        action_type: 'preventive',
+        contributing_factor: 'protective_equipment',
+        rationale: 'Maintain availability at each station.',
+      });
+
+      const outcomes = await Promise.allSettled([
+        db.updatePreventionActionStatus(qualityStaffId, action.id, 'in_progress'),
+        db.updatePreventionActionStatus(qualityStaffId, action.id, 'in_progress'),
+      ]);
+      expect(outcomes.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+      expect((await db.getPreventionActionById(qualityStaffId, action.id))?.status).toBe('in_progress');
+      expect(
+        (await db.query(
+          `SELECT id FROM audit_events
+           WHERE event_type = 'prevention_status_changed' AND entity_id = ?`,
+          [action.id],
+        )).rows,
+      ).toHaveLength(1);
+      expect(
+        (await db.query(
+          `SELECT id FROM in_app_notifications
+           WHERE event_type = 'capa_status_changed' AND entity_id = ?`,
+          [action.id],
+        )).rows,
+      ).toHaveLength(1);
+    });
+
+    test('OH acknowledgement audit failure rolls back the status and notification', async () => {
+      const declId = await db.createDraft(
+        {
+          declared_by_user_id: exposedUser1Id,
+          incident_date: '2026-11-10',
+          incident_type: 'percutaneous_exposure',
+        },
+        exposedUser1Id,
+      );
+      await db.submitDeclaration(declId, exposedUser1Id);
+      const coordId = await db.createOhCoordination({
+        declaration_id: declId,
+        created_by_user_id: adminReviewerId,
+        coordination_reason: 'serology_monitoring',
+      });
+      const origTransaction = adapter.transaction.bind(adapter);
+      jest.spyOn(adapter, 'transaction').mockImplementationOnce(async fn =>
+        origTransaction(async tx => {
+          const origExec = tx.execute.bind(tx);
+          tx.execute = async (sql: string, params: unknown[] = []) => {
+            if (sql.includes('OH_COORDINATION_ACKNOWLEDGED')) {
+              throw new Error('Simulated OH audit failure');
+            }
+            return origExec(sql, params);
+          };
+          return fn(tx);
+        }),
+      );
+
+      await expect(db.acknowledgeOhCoordination(coordId, ohProfessionalId)).rejects.toThrow(
+        'Simulated OH audit failure',
+      );
+      expect((await db.getOhCoordinationById(coordId, ohProfessionalId))?.status).toBe(
+        'pending_acknowledgement',
+      );
+      expect(
+        (await db.query(
+          `SELECT id FROM in_app_notifications
+           WHERE event_type = 'oh_coordination_acknowledged' AND entity_id = ?`,
+          [coordId],
+        )).rows,
+      ).toHaveLength(0);
+    });
+  });
+
   // ────────────────────────────────────────────────────────────
   // REMEDIATION D: Completion Path Consistency
   // ────────────────────────────────────────────────────────────
   describe('Remediation D: Completion Path Consistency & Idempotency', () => {
     test('both completeOhCoordination and follow_up_completed produce identical completed state and idempotency keys', async () => {
       // 1. Direct completion setup
-      const decl1Id = await db.createDraft({
-        declared_by_user_id: exposedUser1Id,
-        incident_date: '2026-11-10',
-        incident_type: 'percutaneous_exposure',
-      });
-      await db.submitDeclaration(decl1Id);
+      const decl1Id = await db.createDraft(
+        {
+          declared_by_user_id: exposedUser1Id,
+          incident_date: '2026-11-10',
+          incident_type: 'percutaneous_exposure',
+        },
+        exposedUser1Id,
+      );
+      await db.submitDeclaration(decl1Id, exposedUser1Id);
       const coord1Id = await db.createOhCoordination({
         declaration_id: decl1Id,
         created_by_user_id: adminReviewerId,
@@ -1030,12 +1180,15 @@ describe('AES Guardian — Phase 2D.2C.1: Hardening & Remediation Verification',
       await db.acknowledgeOhCoordination(coord1Id, ohProfessionalId);
 
       // 2. Event completion setup
-      const decl2Id = await db.createDraft({
-        declared_by_user_id: exposedUser1Id,
-        incident_date: '2026-11-11',
-        incident_type: 'mucocutaneous_exposure',
-      });
-      await db.submitDeclaration(decl2Id);
+      const decl2Id = await db.createDraft(
+        {
+          declared_by_user_id: exposedUser1Id,
+          incident_date: '2026-11-11',
+          incident_type: 'mucocutaneous_exposure',
+        },
+        exposedUser1Id,
+      );
+      await db.submitDeclaration(decl2Id, exposedUser1Id);
       const coord2Id = await db.createOhCoordination({
         declaration_id: decl2Id,
         created_by_user_id: adminReviewerId,
@@ -1096,12 +1249,15 @@ describe('AES Guardian — Phase 2D.2C.1: Hardening & Remediation Verification',
     });
 
     test('rejects subsequent completion attempts on already-completed coordinations', async () => {
-      const declId = await db.createDraft({
-        declared_by_user_id: exposedUser1Id,
-        incident_date: '2026-11-10',
-        incident_type: 'percutaneous_exposure',
-      });
-      await db.submitDeclaration(declId);
+      const declId = await db.createDraft(
+        {
+          declared_by_user_id: exposedUser1Id,
+          incident_date: '2026-11-10',
+          incident_type: 'percutaneous_exposure',
+        },
+        exposedUser1Id,
+      );
+      await db.submitDeclaration(declId, exposedUser1Id);
       const coordId = await db.createOhCoordination({
         declaration_id: declId,
         created_by_user_id: adminReviewerId,
@@ -1133,12 +1289,15 @@ describe('AES Guardian — Phase 2D.2C.1: Hardening & Remediation Verification',
   describe('Remediation E: Notification Payload Privacy Audit', () => {
     test('all notifications in database conform strictly to neutral translation keys and privacy boundaries', async () => {
       // Trigger representative events
-      const declId = await db.createDraft({
-        declared_by_user_id: exposedUser1Id,
-        incident_date: '2026-11-10',
-        incident_type: 'percutaneous_exposure',
-      });
-      await db.submitDeclaration(declId);
+      const declId = await db.createDraft(
+        {
+          declared_by_user_id: exposedUser1Id,
+          incident_date: '2026-11-10',
+          incident_type: 'percutaneous_exposure',
+        },
+        exposedUser1Id,
+      );
+      await db.submitDeclaration(declId, exposedUser1Id);
 
       const revRes = await db.createAdministrativeReview({
         declaration_id: declId,
@@ -1220,8 +1379,8 @@ describe('AES Guardian — Phase 2D.2C.1: Hardening & Remediation Verification',
         declared_by_user_id: exposedUser1Id,
         incident_date: '2026-11-10',
         incident_type: 'percutaneous_exposure',
-      });
-      await db.submitDeclaration(declId);
+      }, exposedUser1Id);
+      await db.submitDeclaration(declId, exposedUser1Id);
 
       coordId = await db.createOhCoordination({
         declaration_id: declId,
@@ -1266,11 +1425,14 @@ describe('AES Guardian — Phase 2D.2C.1: Hardening & Remediation Verification',
     });
 
     test('AdminOhCoordinationSummary respects declaration_reference optionality contract when unavailable or empty', async () => {
-      const unlinkedDeclId = await db.createDraft({
-        declared_by_user_id: exposedUser1Id,
-        incident_date: '2026-02-01',
-        incident_type: 'mucocutaneous_exposure',
-      });
+      const unlinkedDeclId = await db.createDraft(
+        {
+          declared_by_user_id: exposedUser1Id,
+          incident_date: '2026-02-01',
+          incident_type: 'mucocutaneous_exposure',
+        },
+        exposedUser1Id,
+      );
       const optionalCoordId = await db.createOhCoordination({
         declaration_id: unlinkedDeclId,
         created_by_user_id: adminReviewerId,
@@ -1401,12 +1563,15 @@ describe('AES Guardian — Phase 2D.2C.1: Hardening & Remediation Verification',
 
     test('getOhCoordinationByDeclaration applies identical data minimization to admin_reviewer and exposed_professional', async () => {
       // Create new active coordination
-      const decl2Id = await db.createDraft({
-        declared_by_user_id: exposedUser1Id,
-        incident_date: '2026-11-11',
-        incident_type: 'mucocutaneous_exposure',
-      });
-      await db.submitDeclaration(decl2Id);
+      const decl2Id = await db.createDraft(
+        {
+          declared_by_user_id: exposedUser1Id,
+          incident_date: '2026-11-11',
+          incident_type: 'mucocutaneous_exposure',
+        },
+        exposedUser1Id,
+      );
+      await db.submitDeclaration(decl2Id, exposedUser1Id);
 
       const activeCoordId = await db.createOhCoordination({
         declaration_id: decl2Id,

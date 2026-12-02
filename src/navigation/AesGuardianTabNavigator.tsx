@@ -1,35 +1,32 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import {
-  AuthContext,
-  canDeclare,
-  canFollowUp,
-  canReview,
-  canViewPreventionActions,
-  canViewSurveillanceDashboard,
+  canAccessClinicianCare,
+  canAccessNurseWorkspace,
+  useAcademyAccessStore,
   useDemoRoleStore,
 } from '../core';
 import {
-  AdminReviewQueueScreen,
   AesGuardianProfileScreen,
-  AesGuardianWorkspaceScreen,
-  DeclarationFormScreen,
-  DeclarationListScreen,
-  OhCoordinationQueueScreen,
-  PreventionActionRegisterScreen,
-  PreventionOverviewScreen,
-  SurveillanceDashboardScreen,
+  ClinicianModeHomeScreen,
+  NurseCareHubScreen,
+  PersonalCareScreen,
+  NurseEducationHomeScreen,
+  NurseHomeScreen,
+  NurseReportScreen,
+  AcademyLandingScreen,
 } from '../features/aes-guardian';
-import { t, TranslationKey, useLocale } from '../localization';
+import AppText from '../components/AppText';
 import { AppIconName } from '../components/AppIcon';
+import { t, TranslationKey, useLocale } from '../localization';
 import { useTheme } from '../theme/ThemeContext';
 import LiquidGlassNavigation from './LiquidGlassNavigation';
 
 export type AesGuardianTabParamList = {
   home: undefined;
-  declare: undefined;
-  followup: undefined;
-  prevention: undefined;
+  education: undefined;
+  report: undefined;
+  care: undefined;
   profile: undefined;
 };
 
@@ -45,85 +42,61 @@ export interface PrimaryDestination {
 
 const Tab = createBottomTabNavigator<AesGuardianTabParamList>();
 
-export function getPrimaryDestinations(context: AuthContext): PrimaryDestination[] {
-  const destinations: PrimaryDestination[] = [
-    {
-      key: 'home',
-      labelKey: 'navigation.tab.home',
-      icon: 'home',
-      component: AesGuardianWorkspaceScreen,
-    },
-  ];
+const PersonalCareTabScreen: React.FC = () => (
+  PersonalCareScreen
+    ? <PersonalCareScreen includeBottomSafeArea={false} />
+    : <NurseCareHubScreen />
+);
 
-  if (canDeclare(context)) {
-    destinations.push({
-      key: 'declare',
-      labelKey: 'navigation.tab.declare',
-      icon: 'document-add',
-      component: DeclarationFormScreen,
-    });
-  }
+const NURSE_DESTINATIONS: PrimaryDestination[] = [
+  { key: 'home', labelKey: 'navigation.tab.home', icon: 'home', component: NurseHomeScreen },
+  { key: 'education', labelKey: 'navigation.tab.education', icon: 'book', component: NurseEducationHomeScreen },
+  { key: 'report', labelKey: 'navigation.tab.report', icon: 'document-add', component: NurseReportScreen },
+  {
+    key: 'care',
+    labelKey: 'navigation.tab.care',
+    icon: 'activity',
+    component: PersonalCareTabScreen,
+  },
+  { key: 'profile', labelKey: 'navigation.tab.profile', icon: 'user', component: AesGuardianProfileScreen },
+];
 
-  if (canReview(context)) {
-    destinations.push({
-      key: 'followup',
-      labelKey: 'navigation.tab.followup',
-      icon: 'clipboard-list',
-      component: AdminReviewQueueScreen,
-    });
-  } else if (canFollowUp(context)) {
-    destinations.push({
-      key: 'followup',
-      labelKey: 'navigation.tab.followup',
-      icon: 'activity',
-      component: OhCoordinationQueueScreen,
-    });
-  } else if (canViewSurveillanceDashboard(context)) {
-    destinations.push({
-      key: 'followup',
-      labelKey: 'navigation.tab.followup',
-      icon: 'activity',
-      component: SurveillanceDashboardScreen,
-    });
-  } else if (context.role === 'exposed_professional') {
-    destinations.push({
-      key: 'followup',
-      labelKey: 'navigation.tab.followup',
-      icon: 'clipboard-list',
-      component: DeclarationListScreen,
-    });
-  }
-
-  if (canViewPreventionActions(context)) {
-    destinations.push({
-      key: 'prevention',
-      labelKey: 'navigation.tab.prevention',
-      icon: 'target',
-      component: context.role === 'quality_staff'
-        ? PreventionOverviewScreen
-        : PreventionActionRegisterScreen,
-    });
-  }
-
-  destinations.push({
-    key: 'profile',
-    labelKey: 'navigation.tab.profile',
-    icon: 'user',
-    component: AesGuardianProfileScreen,
-  });
-
-  return destinations;
+export function getPrimaryDestinations(
+  context: Parameters<typeof canAccessNurseWorkspace>[0],
+): PrimaryDestination[] {
+  return canAccessNurseWorkspace(context) ? [...NURSE_DESTINATIONS] : [];
 }
+
+const RestrictedModeScreen: React.FC = () => {
+  const { colors } = useTheme();
+  const locale = useLocale();
+  return (
+    <AppText
+      accessibilityRole="alert"
+      style={{ flex: 1, color: colors.foreground, backgroundColor: colors.background, textAlign: 'center', textAlignVertical: 'center', padding: 24 }}
+      testID="restricted-role-screen"
+    >
+      {t('role.accessDenied', locale)}
+    </AppText>
+  );
+};
 
 export const AesGuardianTabNavigator: React.FC = () => {
   const { activeContext } = useDemoRoleStore();
+  const demoRoleSelected = useDemoRoleStore((state) => state.demoRoleSelected);
+  const isGuest = useAcademyAccessStore((state) => state.isGuest);
   const { colors } = useTheme();
   const locale = useLocale();
-  const destinations = getPrimaryDestinations(activeContext);
+
+  if (isGuest) return <AcademyLandingScreen />;
+  if (!demoRoleSelected) return <RestrictedModeScreen />;
+
+  if (canAccessClinicianCare(activeContext)) return <ClinicianModeHomeScreen />;
+  if (!canAccessNurseWorkspace(activeContext)) return <RestrictedModeScreen />;
 
   return (
     <Tab.Navigator
-      key={activeContext.role}
+      key={`${activeContext.role}:${activeContext.userId ?? 'no-user'}`}
       initialRouteName="home"
       sceneContainerStyle={{ backgroundColor: colors.background }}
       screenOptions={{
@@ -134,7 +107,7 @@ export const AesGuardianTabNavigator: React.FC = () => {
         const activeKey = state.routes[state.index]?.name ?? 'home';
         return (
           <LiquidGlassNavigation
-            items={destinations.map((destination) => ({
+            items={NURSE_DESTINATIONS.map((destination) => ({
               key: destination.key,
               label: t(destination.labelKey, locale),
               icon: destination.icon,
@@ -144,14 +117,14 @@ export const AesGuardianTabNavigator: React.FC = () => {
             accessibilityLabel={t('navigation.tab.accessibility', locale)}
             onSelect={(key) => {
               if (state.routes.some((route) => route.name === key)) {
-                navigation.navigate(key);
+                navigation.navigate(key as PrimaryDestinationKey);
               }
             }}
           />
         );
       }}
     >
-      {destinations.map((destination) => {
+      {NURSE_DESTINATIONS.map((destination) => {
         const ScreenComponent = destination.component;
         return (
           <Tab.Screen

@@ -1,0 +1,50 @@
+import React from 'react';
+import { StyleSheet, View } from 'react-native';
+import AppText from '../../../components/AppText';
+import { useLayoutDirection } from '../../../localization';
+import type { AcademyLocale } from '../types';
+import type { LocalizedText } from '../types';
+import type { ActivityOptionFeedback as OptionFeedback } from '../activities';
+import { getAcademyTextLayout } from '../usePublishedAcademy';
+import { useAesThemePalette } from '../../../theme/useAesThemePalette';
+import { activityText } from './activity-utils';
+
+interface ActivityOptionFeedbackProps {
+  feedback?: OptionFeedback[];
+  selectedOptionIds: string[];
+  options: Array<{ id: string; text: LocalizedText }>;
+  locale: AcademyLocale;
+}
+
+export const ActivityOptionFeedback: React.FC<ActivityOptionFeedbackProps> = ({
+  feedback,
+  selectedOptionIds,
+  options,
+  locale,
+}) => {
+  const direction = useLayoutDirection();
+  const palette = useAesThemePalette();
+  const visible = (feedback ?? []).filter((entry) => selectedOptionIds.includes(entry.optionId));
+  if (visible.length === 0) return null;
+
+  return (
+    <View style={[styles.container, { borderColor: palette.primaryAction }]} accessibilityRole="summary">
+      {visible.map((entry) => (
+        <View key={entry.optionId} style={styles.item}>
+          <AppText variant="label" style={getAcademyTextLayout(direction)}>
+            {activityText(options.find((option) => option.id === entry.optionId)?.text, locale)}
+          </AppText>
+          <AppText style={[styles.explanation, getAcademyTextLayout(direction)]}>
+            {entry.explanation[locale]}
+          </AppText>
+        </View>
+      ))}
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: { gap: 10, paddingStart: 12, borderStartWidth: 2 },
+  item: { gap: 4 },
+  explanation: { lineHeight: 24 },
+});

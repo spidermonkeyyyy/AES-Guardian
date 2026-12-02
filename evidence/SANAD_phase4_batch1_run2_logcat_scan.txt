@@ -1,0 +1,1 @@
+No matching app crash/ANR/unhandled-JS markers in captured logcat.

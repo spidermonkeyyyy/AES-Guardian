@@ -11,7 +11,8 @@
  */
 
 import React from 'react';
-import { act, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { OhCoordinationDetailScreen } from '../screens/OhCoordinationDetailScreen';
 import {
   initializeDatabase,
@@ -22,6 +23,7 @@ import {
 } from '../../../core';
 import { ThemeProvider } from '../../../theme/ThemeContext';
 import { setLocale, t } from '../../../localization';
+import { ThemeTestControls } from '../test-support/ThemeTestControls';
 
 const mockNavigate = jest.fn();
 let mockRouteParams: any = {};
@@ -53,12 +55,15 @@ describe('Phase 2D.2C.3.4: OhCoordinationDetailScreen Runtime-Consumption Tests'
     const db = getDatabase();
 
     // Create a submitted declaration for exposed professional (user 1)
-    declId = await db.createDraft({
-      declared_by_user_id: 1,
-      incident_date: '2026-03-01',
-      incident_type: 'percutaneous_exposure',
-    });
-    await db.submitDeclaration(declId);
+    declId = await db.createDraft(
+      {
+        declared_by_user_id: 1,
+        incident_date: '2026-03-01',
+        incident_type: 'percutaneous_exposure',
+      },
+      1,
+    );
+    await db.submitDeclaration(declId, 1);
 
     // Create and advance an OH coordination (user 2 is admin_reviewer, user 3 is oh_professional)
     coordId = await db.createOhCoordination({
@@ -125,6 +130,32 @@ describe('Phase 2D.2C.3.4: OhCoordinationDetailScreen Runtime-Consumption Tests'
       `oh-events-timeline-entry-${eventIds[1]}`,
       `oh-events-timeline-entry-${eventIds[0]}`,
     ]);
+  });
+
+  test('updates coordination detail surface and heading colors when the theme changes', async () => {
+    useDemoRoleStore.getState().setRole('oh_professional');
+    const component = render(
+      <ThemeProvider>
+        <ThemeTestControls />
+        <OhCoordinationDetailScreen />
+      </ThemeProvider>,
+    );
+
+    await waitFor(() => {
+      expect(component.getByTestId('oh-detail-card')).toBeTruthy();
+    });
+
+    fireEvent.press(component.getByTestId('theme-light'));
+    expect(StyleSheet.flatten(component.getByTestId('oh-detail-card').props.style).backgroundColor)
+      .toBe('#f8f5f0');
+    expect(StyleSheet.flatten(component.getByText(t('oh.detail.title')).props.style).color)
+      .toBe('#3e2723');
+
+    fireEvent.press(component.getByTestId('theme-dark'));
+    expect(StyleSheet.flatten(component.getByTestId('oh-detail-card').props.style).backgroundColor)
+      .toBe('#2d3a2e');
+    expect(StyleSheet.flatten(component.getByText(t('oh.detail.title')).props.style).color)
+      .toBe('#f0ebe5');
   });
 
   test('renders localized event categories in French, English, and Arabic', async () => {
@@ -276,11 +307,14 @@ describe('Phase 2D.2C.3.4: OhCoordinationDetailScreen Runtime-Consumption Tests'
 
     // Now test with an unlinked/absent declaration_reference
     const db = getDatabase();
-    const unlinkedDeclId = await db.createDraft({
-      declared_by_user_id: 1,
-      incident_date: '2026-04-01',
-      incident_type: 'sexual_assault',
-    });
+    const unlinkedDeclId = await db.createDraft(
+      {
+        declared_by_user_id: 1,
+        incident_date: '2026-04-01',
+        incident_type: 'sexual_assault',
+      },
+      1,
+    );
     const unlinkedCoordId = await db.createOhCoordination({
       declaration_id: unlinkedDeclId,
       created_by_user_id: 2,

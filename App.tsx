@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { StatusBar, View } from 'react-native';
 import AppNavigator from './src/navigation/AppNavigator';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
@@ -12,10 +12,15 @@ function MainApp() {
   const { isDark, colors } = useTheme();
   const layoutDirection = useLayoutDirection();
   const [dbReady, setDbReady] = useState(false);
-  const [initError, setInitError] = useState<string | null>(null);
+  const [initError, setInitError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     void initializeLocale();
+  }, []);
+
+  useEffect(() => {
+    let active = true;
     (async () => {
       try {
         await initializeDatabase();
@@ -24,12 +29,26 @@ function MainApp() {
           userId: SYNTHETIC_DEMO_CONTEXT.userId,
           description: 'SANAD application initialized with local SQLite',
         });
-        setDbReady(true);
-      } catch (err: any) {
-        console.error('Failed to initialize database:', err);
-        setInitError(err instanceof Error ? err.message : 'Database initialization error');
+        if (active) {
+          setInitError(false);
+          setDbReady(true);
+        }
+      } catch {
+        if (active) {
+          console.error('Failed to initialize local database');
+          setInitError(true);
+        }
       }
     })();
+    return () => {
+      active = false;
+    };
+  }, [retryCount]);
+
+  const retryDatabaseInitialization = useCallback(() => {
+    setDbReady(false);
+    setInitError(false);
+    setRetryCount(count => count + 1);
   }, []);
 
   return (
@@ -39,7 +58,11 @@ function MainApp() {
         backgroundColor={colors.background}
       />
       <View style={{ flex: 1, direction: layoutDirection }}>
-        <AppNavigator databaseReady={dbReady} databaseError={initError} />
+        <AppNavigator
+          databaseReady={dbReady}
+          databaseError={initError ? 'unavailable' : null}
+          onRetryDatabase={retryDatabaseInitialization}
+        />
       </View>
     </>
   );

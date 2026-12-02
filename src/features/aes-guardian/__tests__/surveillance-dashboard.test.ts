@@ -31,6 +31,7 @@ import {
   UNAUTHENTICATED_CONTEXT,
   canViewSurveillanceDashboard,
 } from '../../../core/auth/boundaries';
+import { NativeSQLiteAdapter } from '../../../core/database/NativeSQLiteAdapter';
 
 const { clearAllMockStores } = require('../../../../__mocks__/@op-engineering/op-sqlite');
 
@@ -243,6 +244,25 @@ describe('Phase 2C.5 — Surveillance Dashboard & Aggregate Monitoring', () => {
     expect(data.temporalDistribution).toEqual([{ month: '2025-02', count: 2 }]);
   });
 
+  test('includes both date-only filter boundaries without a timezone shift', async () => {
+    await seedTestDataset();
+
+    const data = await db.getSurveillanceDashboardMetrics(qualityUserId, {
+      startDate: '2025-01-20',
+      endDate: '2025-02-05',
+    });
+
+    expect(data.overview.totalDeclarations).toBe(2);
+    expect(data.statusDistribution).toEqual([
+      { status: 'correction_requested', count: 1 },
+      { status: 'under_review', count: 1 },
+    ]);
+    expect(data.temporalDistribution).toEqual([
+      { month: '2025-01', count: 1 },
+      { month: '2025-02', count: 1 },
+    ]);
+  });
+
   test('Combines multiple filters correctly', async () => {
     await seedTestDataset();
 
@@ -334,21 +354,88 @@ describe('Phase 2C.5 — Surveillance Dashboard & Aggregate Monitoring', () => {
   test('Handles missing or invalid incident dates by grouping into unknown bucket', async () => {
     await seedTestDataset();
 
-    // Insert declaration with invalid date
     await (db as any).db.execute(
       `INSERT INTO aes_declarations
          (id, declared_by_user_id, reference_number, incident_date, incident_type, status)
        VALUES
-         (99, ?, 'AES-2025-INVALID', 'NOT-A-DATE', 'other', 'submitted')`,
-      [exposedUserId],
+         (99, ?, 'AES-2025-INVALID', 'NOT-A-DATE', 'other', 'submitted'),
+         (100, ?, 'AES-2025-INVALID-MONTH', '2025-99-40', 'other', 'submitted')`,
+      [exposedUserId, exposedUserId],
     );
 
     const data = await db.getSurveillanceDashboardMetrics(qualityUserId);
 
-    expect(data.overview.totalDeclarations).toBe(7);
+    expect(data.overview.totalDeclarations).toBe(8);
     const unknownBucket = data.temporalDistribution.find(t => t.month === 'unknown');
     expect(unknownBucket).toBeDefined();
-    expect(unknownBucket?.count).toBe(1);
+    expect(unknownBucket?.count).toBe(2);
+  });
+
+  describe('Surveillance aggregation with native SQLite', () => {
+    let adapter: NativeSQLiteAdapter;
+    let db: AesGuardianDatabase;
+    let qualityUserId: number;
+    let declarantId: number;
+
+    beforeAll(async () => {
+      adapter = new NativeSQLiteAdapter();
+      await adapter.open();
+      db = new AesGuardianDatabase(adapter as any);
+      await db.initialize();
+      const users = await db.listDemoUsers();
+      qualityUserId = users.find(user => user.role === 'quality_staff')!.id;
+      declarantId = users.find(user => user.role === 'exposed_professional')!.id;
+    });
+
+    afterAll(() => {
+      adapter.close();
+    });
+
+    test('uses inclusive date-only boundaries and counts declarations separately from review history', async () => {
+      const declarations = [
+        ['NATIVE-BEFORE', '2025-12-31', 'draft'],
+        ['NATIVE-START', '2026-01-01', 'submitted'],
+        ['NATIVE-END', '2026-01-31', 'resubmitted'],
+        ['NATIVE-AFTER', '2026-02-01', 'closed'],
+      ] as const;
+      const declarationIds: number[] = [];
+      for (const [reference, date, status] of declarations) {
+        const inserted = await db.run(
+          `INSERT INTO aes_declarations
+             (reference_number, declared_by_user_id, incident_date, incident_type, status, notes)
+           VALUES (?, ?, ?, 'percutaneous_exposure', ?, 'synthetic-private-narrative')`,
+          [reference, declarantId, date, status],
+        );
+        declarationIds.push(inserted.insertId as number);
+      }
+
+      await db.run(
+        `INSERT INTO administrative_reviews
+           (declaration_id, reviewer_user_id, outcome, correction_reason)
+         VALUES (?, ?, 'correction_requested', 'synthetic-private-review-1'),
+                (?, ?, 'transmission_verified', 'synthetic-private-review-2')`,
+        [declarationIds[1], qualityUserId, declarationIds[1], qualityUserId],
+      );
+
+      const allMetrics = await db.getSurveillanceDashboardMetrics(qualityUserId);
+      expect(allMetrics.overview.totalDeclarations).toBe(4);
+      expect(allMetrics.statusDistribution).toEqual([
+        { status: 'closed', count: 1 },
+        { status: 'draft', count: 1 },
+        { status: 'resubmitted', count: 1 },
+        { status: 'submitted', count: 1 },
+      ]);
+
+      const filteredMetrics = await db.getSurveillanceDashboardMetrics(qualityUserId, {
+        startDate: '2026-01-01',
+        endDate: '2026-01-31',
+      });
+      expect(filteredMetrics.overview.totalDeclarations).toBe(2);
+      expect(filteredMetrics.administrativeReview.totalReviews).toBe(2);
+      expect(JSON.stringify(filteredMetrics)).not.toContain('synthetic-private');
+      expect(JSON.stringify(filteredMetrics)).not.toContain('reference_number');
+      expect(JSON.stringify(filteredMetrics)).not.toContain('declared_by_user_id');
+    });
   });
 
   test('Avoids declaration count inflation across repeated correction cycles', async () => {
@@ -425,6 +512,24 @@ describe('Phase 2C.5 — Surveillance Dashboard & Aggregate Monitoring', () => {
 
   test('Non-existent user is rejected', async () => {
     await expect(db.getSurveillanceDashboardMetrics(9999)).rejects.toThrow(/not found/);
+  });
+
+  test('propagates a declaration-query failure instead of returning fabricated zero metrics', async () => {
+    const databaseService = (db as any).db;
+    const query = jest.spyOn(databaseService, 'query');
+    const originalQuery = query.getMockImplementation();
+    query.mockImplementation((...args: unknown[]) => {
+      const [sql] = args as [string, unknown[]?];
+      if (sql.includes('FROM aes_declarations')) {
+        return Promise.reject(new Error('SQLITE disk I/O error'));
+      }
+      return originalQuery!.apply(databaseService, args);
+    });
+
+    await expect(db.getSurveillanceDashboardMetrics(qualityUserId)).rejects.toThrow(
+      'SQLITE disk I/O error',
+    );
+    query.mockRestore();
   });
 
   test('Metrics object contains zero identifying or clinical free-text fields', async () => {

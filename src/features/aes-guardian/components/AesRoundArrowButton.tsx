@@ -5,16 +5,21 @@
  * Shared directional action button for guided workflows.
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   TouchableOpacity,
   StyleSheet,
   StyleProp,
   ViewStyle,
 } from 'react-native';
-import { AppIcon } from '../../../components/AppIcon';
-import { aesColors, aesRadii } from '../../../theme/tokens';
-import { useLayoutDirection } from '../../../localization';
+import Animated from 'react-native-reanimated';
+import { AnimatedAppIcon } from '../../../components/AnimatedAppIcon';
+import { usePressFeedback } from '../../../hooks/usePressFeedback';
+import { aesRadii } from '../../../theme/tokens';
+import { useAesThemePalette } from '../../../theme/useAesThemePalette';
+import { t, useLocale } from '../../../localization';
+
+const AnimatedTouchableOpacity = Animated.createAnimatedComponent(TouchableOpacity);
 
 export type AesRoundArrowButtonVariant = 'black' | 'green';
 
@@ -35,40 +40,53 @@ export const AesRoundArrowButton: React.FC<AesRoundArrowButtonProps> = ({
   disabled = false,
   style,
   testID,
-  accessibilityLabel = 'Étape suivante',
+  accessibilityLabel,
 }) => {
-  const layoutDirection = useLayoutDirection();
-  const rtl = layoutDirection === 'rtl';
+  const aesThemeColors = useAesThemePalette();
+  const styles = createStyles();
+  const locale = useLocale();
+  const resolvedAccessibilityLabel = accessibilityLabel ?? t('form.step.next', locale);
+  const [pressTrigger, setPressTrigger] = useState(0);
+  const pressFeedback = usePressFeedback(disabled);
 
   const backgroundColor =
-    variant === 'green' ? aesColors.accentGreen : aesColors.primaryAction;
+    variant === 'green' ? aesThemeColors.accentGreen : aesThemeColors.primaryAction;
 
   return (
-    <TouchableOpacity
+    <AnimatedTouchableOpacity
       style={[
         styles.circle,
         { backgroundColor },
         disabled && styles.disabled,
         style,
+        pressFeedback.animatedStyle,
       ]}
-      onPress={onPress}
+      onPress={() => {
+        setPressTrigger((trigger) => trigger + 1);
+        onPress();
+      }}
+      onPressIn={pressFeedback.onPressIn}
+      onPressOut={pressFeedback.onPressOut}
       disabled={disabled}
-      activeOpacity={0.8}
+      activeOpacity={1}
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={resolvedAccessibilityLabel}
       accessibilityState={{ disabled }}
     >
-      <AppIcon
+      <AnimatedAppIcon
         name={direction === 'back' ? 'back' : 'forward'}
+        animationName="arrow-nudge"
+        trigger={pressTrigger}
         size={22}
-        color={aesColors.textInverse}
+        color={aesThemeColors.textInverse}
+        testID={testID ? `${testID}-icon` : undefined}
       />
-    </TouchableOpacity>
+    </AnimatedTouchableOpacity>
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = () => StyleSheet.create({
   circle: {
     width: 48,
     height: 48,

@@ -25,15 +25,11 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AppIcon } from '../../../components/AppIcon';
-import {
-  aesColors,
-  aesTypography,
-  aesSpacing,
-  aesRadii,
-} from '../../../theme/tokens';
+import { aesTypography, aesSpacing, aesRadii } from '../../../theme/tokens';
 import { useLocale, t, isRTL, TranslationKey } from '../../../localization';
 import {
   useDemoRoleStore,
+  useAcademyAccessStore,
   AesGuardianRole,
 } from '../../../core';
 import { setFirstLaunchCompleted } from '../utils/onboardingStorage';
@@ -41,6 +37,7 @@ import { AesScreenContainer, AesButton, AesOptionCard } from '../components';
 import { RootStackParamList } from '../../../navigation/routes';
 
 import AppText from '../../../components/AppText';
+import { useAesThemePalette, type AesThemePalette } from '../../../theme/useAesThemePalette';
 export interface DemoAccountItem {
   role: AesGuardianRole;
   codeKey: TranslationKey;
@@ -82,11 +79,14 @@ export const DEMO_ACCOUNTS: DemoAccountItem[] = [
 ];
 
 export const DemoAccountPickerScreen: React.FC = () => {
+  const aesThemeColors = useAesThemePalette();
+  const styles = createStyles(aesThemeColors);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const locale = useLocale();
   const rtl = isRTL(locale);
 
   const { activeRole, setRole } = useDemoRoleStore();
+  const exitGuest = useAcademyAccessStore((state) => state.exitGuest);
   const [selectedRole, setSelectedRole] = useState<AesGuardianRole>(activeRole);
   const [isEntering, setIsEntering] = useState(false);
 
@@ -94,6 +94,7 @@ export const DemoAccountPickerScreen: React.FC = () => {
     if (isEntering) return;
     setIsEntering(true);
     try {
+      exitGuest();
       // 1. Authoritative in-memory role selection
       setRole(selectedRole);
 
@@ -128,7 +129,7 @@ export const DemoAccountPickerScreen: React.FC = () => {
 
         {/* Informative Synthetic Identity Banner */}
         <View style={styles.infoBanner}>
-          <AppIcon name="info" size={16} color="#0D47A1" style={styles.bannerIcon} />
+          <AppIcon name="info" size={16} color={aesThemeColors.banners.info.text} style={styles.bannerIcon} />
           <AppText style={styles.bannerText}>
             {t('onboarding.picker.syntheticNotice', locale)}
           </AppText>
@@ -177,7 +178,7 @@ export const DemoAccountPickerScreen: React.FC = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (aesThemeColors: AesThemePalette) => StyleSheet.create({
   content: {
     flex: 1,
     justifyContent: 'space-between',
@@ -191,16 +192,16 @@ const styles = StyleSheet.create({
   },
   title: {
     ...aesTypography.heading1,
-    color: aesColors.textPrimary,
+    color: aesThemeColors.textPrimary,
   },
   infoBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#E3F2FD',
+    backgroundColor: aesThemeColors.banners.info.bg,
     padding: aesSpacing.md,
     borderRadius: aesRadii.card,
     borderWidth: 1,
-    borderColor: '#90CAF9',
+    borderColor: aesThemeColors.banners.info.border,
     marginBottom: aesSpacing.sm,
   },
   bannerIcon: {
@@ -209,7 +210,7 @@ const styles = StyleSheet.create({
   bannerText: {
     ...aesTypography.bodySmall,
     fontSize: 12,
-    color: '#0D47A1',
+    color: aesThemeColors.banners.info.text,
     flex: 1,
     lineHeight: 16,
   },

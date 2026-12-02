@@ -61,6 +61,9 @@ export type TranslationKey =
   // Extra keys for pre-existing destination screens
   | 'navigation.back'
   | 'navigation.tab.home'
+  | 'navigation.tab.education'
+  | 'navigation.tab.report'
+  | 'navigation.tab.care'
   | 'navigation.tab.declare'
   | 'navigation.tab.followup'
   | 'navigation.tab.prevention'
@@ -93,6 +96,7 @@ export type TranslationKey =
   | 'db.initializing'
   | 'db.ready'
   | 'db.error'
+  | 'db.retry'
   // Navigation / sections
   | 'nav.declarations'
   | 'nav.newDeclaration'
@@ -338,6 +342,10 @@ export type TranslationKey =
   | 'oh.event.notePlaceholder'
   | 'oh.event.submit'
   | 'oh.event.submitting'
+  | 'oh.event.leaveTitle'
+  | 'oh.event.leaveMessage'
+  | 'oh.event.leaveCancel'
+  | 'oh.event.leaveConfirm'
   | 'oh.status.pending_acknowledgement'
   | 'oh.status.acknowledged'
   | 'oh.status.completed'
@@ -446,6 +454,13 @@ export type TranslationKey =
   | 'prevention.register.all'
   | 'prevention.register.retry'
   | 'prevention.register.viewDetails'
+  | 'prevention.register.searchLabel'
+  | 'prevention.register.searchPlaceholder'
+  | 'prevention.register.searchClear'
+  | 'prevention.register.searchEmpty'
+  | 'prevention.register.previousPage'
+  | 'prevention.register.nextPage'
+  | 'prevention.register.page'
   | 'prevention.create.title'
   | 'prevention.create.subtitle'
   | 'prevention.create.actionTitle'
@@ -752,6 +767,9 @@ export type TranslationKey =
   | 'reset.inProgress'
   | 'reset.successTitle'
   | 'reset.successMessage'
+  | 'reset.successDeclarationsCount'
+  | 'reset.successCapaCount'
+  | 'reset.successAuditReset'
   | 'reset.errorTitle'
   | 'reset.errorMessage'
 
@@ -807,6 +825,8 @@ export type TranslationKey =
   | 'notificationCentre.errorLoad'
   | 'notificationCentre.errorNavigation'
   | 'notificationCentre.errorStale'
+  | 'notificationCentre.errorUnsupported'
+  | 'notificationCentre.unsupported'
   | 'notificationCentre.techAdminRestricted'
   | 'notificationCentre.a11y.unreadBadge'
   | 'notificationCentre.a11y.notificationItem'
@@ -825,6 +845,128 @@ export type TranslationKey =
   | 'access.demo'
   | 'access.signInNoticeTitle'
   | 'access.signInNoticeBody'
+  | 'access.academy'
+  | 'academy.title'
+  | 'academy.description'
+  | 'academy.independentNotice'
+  | 'academy.module.understand'
+  | 'academy.module.respond'
+  | 'academy.module.consult'
+  | 'academy.module.followup'
+  | 'academy.module.prevent'
+  | 'academy.unavailable'
+  | 'academy.glossary'
+  | 'academy.glossary.searchLabel'
+  | 'academy.glossary.searchPlaceholder'
+  | 'academy.glossary.clearSearch'
+  | 'academy.glossary.empty'
+  | 'academy.glossary.noResults'
+  | 'academy.glossary.openTerm'
+  | 'academy.glossary.unavailable'
+  | 'academy.glossary.aliases'
+  | 'academy.reference.type'
+  | 'academy.reference.type.guideline'
+  | 'academy.reference.type.systematicReview'
+  | 'academy.reference.type.primaryStudy'
+  | 'academy.reference.type.policy'
+  | 'academy.reference.type.technical'
+  | 'academy.reference.type.other'
+  | 'academy.reference.context'
+  | 'academy.reference.limitations'
+  | 'academy.reference.listed'
+  | 'academy.reference.external'
+  | 'academy.reference.externalOffline'
+  | 'academy.reference.externalError'
+  | 'academy.reference.localArtifact'
+  | 'academy.progress.title'
+  | 'academy.progress.empty'
+  | 'academy.progress.privacyNotice'
+  | 'academy.progress.moduleViewed'
+  | 'academy.progress.moduleNotViewed'
+  | 'academy.progress.moduleCoverage'
+  | 'academy.progress.lessonNotStarted'
+  | 'academy.progress.lessonInProgress'
+  | 'academy.progress.lessonCompleted'
+  | 'academy.progress.activityNotStarted'
+  | 'academy.progress.activityAttempted'
+  | 'academy.progress.activityCompleted'
+  | 'academy.progress.activityLabel'
+  | 'academy.progress.reset'
+  | 'academy.progress.resetTitle'
+  | 'academy.progress.resetBody'
+  | 'academy.progress.resetConfirm'
+  | 'academy.progress.cancel'
+  | 'academy.missions.title'
+  | 'academy.missions.sessionNotice'
+  | 'academy.missions.emptyTitle'
+  | 'academy.missions.emptyBody'
+  | 'academy.missions.notStarted'
+  | 'academy.missions.inProgress'
+  | 'academy.missions.completed'
+  | 'academy.missions.open'
+  | 'academy.missions.suggestionsTitle'
+  | 'academy.missions.suggestionsNote'
+  | 'academy.missions.openSuggestion'
+  | 'academy.missions.optionalResource'
+  | 'academy.missions.progressLink'
+  | 'academy.mission.module.title'
+  | 'academy.mission.module.purpose'
+  | 'academy.mission.lesson.title'
+  | 'academy.mission.lesson.purpose'
+  | 'academy.mission.activity.title'
+  | 'academy.mission.activity.purpose'
+  | 'academy.mission.scenario.title'
+  | 'academy.mission.scenario.purpose'
+  | 'academy.search.title'
+  | 'academy.search.inputLabel'
+  | 'academy.search.placeholder'
+  | 'academy.search.clear'
+  | 'academy.search.prompt'
+  | 'academy.search.noResults'
+  | 'academy.search.noPublishedContent'
+  | 'academy.search.type.module'
+  | 'academy.search.type.lesson'
+  | 'academy.search.type.glossary'
+  | 'academy.search.type.reference'
+  | 'academy.search.type.mission'
+  | 'academy.backToAccess'
+  | 'academy.empty.title'
+  | 'academy.empty.body'
+  | 'academy.module.published'
+  | 'academy.module.open'
+  | 'academy.module.noLessons'
+  | 'academy.module.notFound'
+  | 'academy.lesson.open'
+  | 'academy.lesson.notFound'
+  | 'academy.loading'
+  | 'academy.loadError'
+  | 'academy.retry'
+  | 'academy.backToCatalogue'
+  | 'academy.minutes'
+  | 'academy.activitiesUnavailable'
+  | 'academy.activity.submit'
+  | 'academy.activity.retry'
+  | 'academy.activity.correct'
+  | 'academy.activity.incorrect'
+  | 'academy.activity.multiSelectHint'
+  | 'academy.activity.selectExactly'
+  | 'academy.activity.selectRange'
+  | 'academy.activity.moveUp'
+  | 'academy.activity.moveDown'
+  | 'academy.activity.matchWith'
+  | 'academy.activity.matchingOneToOne'
+  | 'academy.activity.matchingReuseAllowed'
+  | 'academy.activity.unavailable'
+  | 'academy.activity.scenarioUnavailable'
+  | 'academy.scenario.instructions'
+  | 'academy.scenario.step'
+  | 'academy.scenario.confirm'
+  | 'academy.scenario.complete'
+  | 'academy.scenario.review'
+  | 'academy.reader.disclaimer'
+  | 'academy.section.imageUnavailable'
+  | 'academy.section.objectiveUnavailable'
+  | 'academy.section.contentUnavailable'
   | 'onboarding.lang.overline'
   | 'onboarding.lang.title'
   | 'onboarding.lang.subtitle'
@@ -891,7 +1033,152 @@ export type TranslationKey =
   | 'details.reviewAction'
   | 'details.createCoordination'
   | 'details.respondToCorrection'
-  | 'details.correctionPending';
+  | 'details.correctionPending'
+  | 'role.accessDenied'
+  | 'profile.nurse.title'
+  | 'profile.nurse.role'
+  | 'profile.nurse.clinicianMode'
+  | 'profile.nurse.clinicianModeDescription'
+  | 'profile.nurse.privacyTitle'
+  | 'profile.nurse.privacy'
+  | 'nurse.profile.theme'
+  | 'nurse.profile.prototype'
+  | 'nurse.home.title'
+  | 'nurse.home.subtitle'
+  | 'nurse.home.urgentTitle'
+  | 'nurse.home.urgentDescription'
+  | 'nurse.home.quickAccess'
+  | 'nurse.home.disclaimer'
+  | 'nurse.education.title'
+  | 'nurse.education.description'
+  | 'nurse.education.reviewNotice'
+  | 'nurse.education.glossaryTitle'
+  | 'nurse.education.glossaryDescription'
+  | 'nurse.report.title'
+  | 'nurse.report.description'
+  | 'nurse.report.captureTitle'
+  | 'nurse.report.captureDescription'
+  | 'nurse.care.title'
+  | 'nurse.care.description'
+  | 'nurse.care.orientation'
+  | 'nurse.care.recordsTitle'
+  | 'nurse.care.loadError'
+  | 'nurse.care.empty'
+  | 'nurse.care.recorded'
+  | 'nurse.care.savedLocally'
+  | 'care.orientation.heading'
+  | 'care.orientation.body'
+  | 'care.orientation.inPersonOnly'
+  | 'care.consultation.heading'
+  | 'care.consultation.pending'
+  | 'care.consultation.yes'
+  | 'care.consultation.no'
+  | 'care.consultation.provenanceNurse'
+  | 'care.consultation.provenanceClinician'
+  | 'care.j0.heading'
+  | 'care.j0.pending'
+  | 'care.j0.completed'
+  | 'care.j0.notApplicable'
+  | 'care.j15.conditional'
+  | 'care.j15.indicated'
+  | 'care.followup.heading'
+  | 'care.followup.noPlan'
+  | 'care.followup.loadError'
+  | 'care.followup.saved'
+  | 'care.milestone.J0'
+  | 'care.milestone.J15'
+  | 'care.milestone.M1_5'
+  | 'care.milestone.M3'
+  | 'care.milestone.planned'
+  | 'care.milestone.completed'
+  | 'care.milestone.notApplicable'
+  | 'care.milestone.deferred'
+  | 'care.reminder.title'
+  | 'care.reminder.upcoming_soon'
+  | 'care.reminder.due_today'
+  | 'care.reminder.overdue'
+  | 'care.reminder.backgroundNotice'
+  | 'care.clinician.queueTitle'
+  | 'care.clinician.unassignedTitle'
+  | 'care.clinician.empty'
+  | 'care.clinician.assign'
+  | 'care.clinician.detailTitle'
+  | 'care.clinician.activateJ15'
+  | 'care.clinician.disableJ15'
+  | 'care.clinician.privateNote'
+  | 'care.clinician.savePlan'
+  | 'care.clinician.actionError'
+  | 'care.clinician.planCreated'
+  | 'nurse.urgent.title'
+  | 'nurse.urgent.reviewPending'
+  | 'nurse.urgent.body'
+  | 'nurse.urgent.doNotSqueeze'
+  | 'nurse.urgent.pendingDisclaimer'
+  | 'nurse.urgent.wash'
+  | 'nurse.urgent.rinse'
+  | 'nurse.urgent.antiseptic'
+  | 'nurse.urgent.completed'
+  | 'nurse.urgent.notCompleted'
+  | 'nurse.urgent.timerTitle'
+  | 'nurse.urgent.timerDisclaimer'
+  | 'nurse.urgent.timerInterrupted'
+  | 'nurse.urgent.start'
+  | 'nurse.urgent.pause'
+  | 'nurse.urgent.reset'
+  | 'nurse.urgent.contact'
+  | 'incident.title'
+  | 'incident.disclaimer'
+  | 'incident.privacyNotice'
+  | 'incident.date'
+  | 'incident.time'
+  | 'incident.localTimePolicy'
+  | 'incident.invalidDate'
+  | 'incident.invalidTime'
+  | 'incident.exposureType'
+  | 'incident.exposure.percutaneous'
+  | 'incident.exposure.mucocutaneous'
+  | 'incident.exposure.other'
+  | 'incident.location'
+  | 'incident.location.hand'
+  | 'incident.location.finger'
+  | 'incident.location.eye'
+  | 'incident.location.mucousMembrane'
+  | 'incident.mechanism'
+  | 'incident.mechanism.hollowNeedle'
+  | 'incident.mechanism.sutureNeedle'
+  | 'incident.mechanism.scalpel'
+  | 'incident.mechanism.otherSharp'
+  | 'incident.mechanism.splash'
+  | 'incident.activity'
+  | 'incident.activity.patientCare'
+  | 'incident.activity.specimenHandling'
+  | 'incident.activity.deviceDisposal'
+  | 'incident.activity.cleaning'
+  | 'incident.sourceContext'
+  | 'incident.source.notRecorded'
+  | 'incident.source.unknown'
+  | 'incident.source.contextOnly'
+  | 'incident.option.other'
+  | 'incident.option.unknown'
+  | 'incident.circumstances'
+  | 'incident.circumstancesPlaceholder'
+  | 'incident.saving'
+  | 'incident.draftSaved'
+  | 'incident.draft'
+  | 'incident.saveError'
+  | 'incident.save'
+  | 'incident.care'
+  | 'incident.savedLocally'
+  | 'incident.confirmation'
+  | 'incident.unavailableTitle'
+  | 'incident.unavailable'
+  | 'nurse.clinician.title'
+  | 'nurse.clinician.description'
+  | 'nurse.clinician.openQueue'
+  | 'nurse.clinician.queueDescription'
+  | 'nurse.clinician.exit'
+  | 'theme.dark'
+  | 'theme.light';
 
 // ─── Translations ─────────────────────────────────────────────────────────────
 
@@ -901,12 +1188,160 @@ const fr: TranslationMap = {
   // Extra keys
   'navigation.back': 'Retour',
   'navigation.tab.home': 'Accueil',
+  'navigation.tab.education': 'Éducation',
+  'navigation.tab.report': 'Signaler un AES',
+  'navigation.tab.care': 'Ma prise en charge',
   'navigation.tab.declare': 'Déclarer',
   'navigation.tab.followup': 'Suivi',
   'navigation.tab.prevention': 'Prévention',
   'navigation.tab.profile': 'Profil',
   'navigation.tab.accessibility': 'Navigation principale',
   'workspace.nav.title': 'Espace SANAD',
+  'role.accessDenied': 'Ce mode ne dispose pas d’un accès à cet écran.',
+  'profile.nurse.title': 'Profil',
+  'profile.nurse.role': 'Infirmier·ère',
+  'profile.nurse.clinicianMode': 'Mode professionnel de santé au travail',
+  'profile.nurse.clinicianModeDescription': 'Accès de démonstration restreint aux parcours de prise en charge autorisés.',
+  'profile.nurse.privacyTitle': 'Confidentialité et données locales',
+  'profile.nurse.privacy': 'Les dossiers personnels sont limités au contexte de démonstration local. Ne saisissez aucune donnée réelle dans ce prototype.',
+  'nurse.profile.theme': 'Thème',
+  'nurse.profile.prototype': 'SANAD est un prototype académique hors ligne. Il ne remplace pas une consultation médicale et ne fournit ni diagnostic ni prescription.',
+  'nurse.home.title': 'Accueil SANAD',
+  'nurse.home.subtitle': 'Conseils immédiats, ressources éducatives et suivi personnel.',
+  'nurse.home.urgentTitle': 'Exposition au sang ? Premiers gestes immédiats',
+  'nurse.home.urgentDescription': 'Accéder sans délai aux informations de sécurité et à l’orientation médicale.',
+  'nurse.home.quickAccess': 'Accès rapide',
+  'nurse.home.disclaimer': 'Les contenus cliniques sont soumis à validation médicale. SANAD ne pose pas de diagnostic et ne prescrit pas de traitement.',
+  'nurse.education.title': 'Éducation AES',
+  'nurse.education.description': 'Ressources éducatives hors ligne et glossaire des expositions.',
+  'nurse.education.reviewNotice': 'Les contenus cliniques et les modules de formation sont en cours de validation par un médecin référent.',
+  'nurse.education.glossaryTitle': 'Glossaire des expositions',
+  'nurse.education.glossaryDescription': 'Rechercher des termes éducatifs généraux.',
+  'nurse.report.title': 'Signaler un AES',
+  'nurse.report.description': 'L’accès aux informations urgentes ne dépend pas de la saisie d’un formulaire.',
+  'nurse.report.captureTitle': 'Enregistrer un événement',
+  'nurse.report.captureDescription': 'Enregistrer un AES hors ligne dans un espace personnel. N’utilisez aucune donnée réelle.',
+  'nurse.care.title': 'Ma prise en charge',
+  'nurse.care.description': 'Retrouvez vos événements enregistrés et les informations générales de prise en charge.',
+  'nurse.care.orientation': 'Pour une exposition réelle, contactez en présentiel le médecin du travail ou le référent médical désigné.',
+  'nurse.care.recordsTitle': 'Mes événements enregistrés',
+  'nurse.care.loadError': 'Impossible de charger vos éléments. Réessayez lorsque la base locale est disponible.',
+  'nurse.care.empty': 'Aucun événement enregistré pour le moment.',
+  'nurse.care.recorded': 'Événement personnel',
+  'nurse.care.savedLocally': 'Enregistré localement',
+  'care.orientation.heading': 'Orientation médicale',
+  'care.orientation.body': 'Contactez le médecin du travail ou le référent médical désigné pour une évaluation en personne.',
+  'care.orientation.inPersonOnly': 'SANAD ne propose ni téléconsultation, ni choix automatique de traitement, ni interprétation clinique.',
+  'care.consultation.heading': 'La consultation médicale a-t-elle eu lieu ?',
+  'care.consultation.pending': 'En attente',
+  'care.consultation.yes': 'Oui',
+  'care.consultation.no': 'Non',
+  'care.consultation.provenanceNurse': 'Confirmé par vous',
+  'care.consultation.provenanceClinician': 'Confirmé par le médecin',
+  'care.j0.heading': 'Statut de la sérologie de référence J0',
+  'care.j0.pending': 'En attente',
+  'care.j0.completed': 'Effectuée',
+  'care.j0.notApplicable': 'Non requise selon le médecin',
+  'care.j15.conditional': 'J15 est conditionnel et reste inactif sauf indication explicite du médecin selon le protocole approuvé.',
+  'care.j15.indicated': 'J15 indiqué par le médecin',
+  'care.followup.heading': 'Mon suivi',
+  'care.followup.noPlan': 'Aucun plan de suivi n’a été attribué. Contactez votre référent médical en personne.',
+  'care.followup.loadError': 'Impossible de charger le suivi local. Réessayez.',
+  'care.followup.saved': 'Votre statut a été enregistré localement.',
+  'care.milestone.J0': 'J0 — statut de référence',
+  'care.milestone.J15': 'J15 — suivi conditionnel',
+  'care.milestone.M1_5': 'M1,5 — suivi',
+  'care.milestone.M3': 'M3 — suivi',
+  'care.milestone.planned': 'Planifié',
+  'care.milestone.completed': 'Effectué',
+  'care.milestone.notApplicable': 'Non applicable',
+  'care.milestone.deferred': 'Reporté',
+  'care.reminder.title': 'Rappel de suivi',
+  'care.reminder.upcoming_soon': 'Un élément de suivi approche.',
+  'care.reminder.due_today': 'Un élément de suivi est prévu aujourd’hui.',
+  'care.reminder.overdue': 'Un élément de suivi prévu est en retard. Contactez votre référent médical.',
+  'care.reminder.backgroundNotice': 'Les rappels sont affichés dans l’application à son ouverture ou à sa reprise. Aucune alarme système en arrière-plan n’est configurée.',
+  'care.clinician.queueTitle': 'Suivi clinique attribué',
+  'care.clinician.unassignedTitle': 'Événements enregistrés à orienter',
+  'care.clinician.empty': 'Aucun suivi attribué ou événement en attente.',
+  'care.clinician.assign': 'Créer un plan de suivi',
+  'care.clinician.detailTitle': 'Plan de prise en charge',
+  'care.clinician.activateJ15': 'Activer J15 selon le protocole approuvé',
+  'care.clinician.disableJ15': 'Désactiver J15',
+  'care.clinician.privateNote': 'Note clinique confidentielle — visible uniquement dans le mode médecin autorisé.',
+  'care.clinician.savePlan': 'Enregistrer le plan localement',
+  'care.clinician.actionError': 'Action impossible. Vérifiez le plan local et réessayez.',
+  'care.clinician.planCreated': 'Plan de suivi enregistré localement.',
+  'nurse.urgent.title': 'Premiers gestes immédiats',
+  'nurse.urgent.reviewPending': 'Contenu en attente de validation médicale',
+  'nurse.urgent.body': 'SANAD ne fournit pas de protocole clinique autonome.',
+  'nurse.urgent.doNotSqueeze': 'Attention : ne pas faire saigner la plaie.',
+  'nurse.urgent.pendingDisclaimer': 'SANAD ne prescrit pas, n’évalue pas le risque clinique et ne remplace pas une évaluation médicale immédiate. Les paramètres du minuteur et de l’antiseptique attendent la validation du protocole institutionnel par un médecin.',
+  'nurse.urgent.wash': 'Laver soigneusement à l’eau et au savon.',
+  'nurse.urgent.rinse': 'Rincer soigneusement.',
+  'nurse.urgent.antiseptic': 'Antiseptique approuvé par un médecin — durée à confirmer selon le protocole institutionnel.',
+  'nurse.urgent.completed': 'Effectué',
+  'nurse.urgent.notCompleted': 'Non effectué',
+  'nurse.urgent.timerTitle': 'Minuteur indicatif de 5 minutes',
+  'nurse.urgent.timerDisclaimer': 'Le lien entre le minuteur et les étapes de soins reste à valider par le médecin référent. Ceci n’est pas une prescription.',
+  'nurse.urgent.timerInterrupted': 'Minuteur interrompu lorsque l’application a quitté l’écran actif. Vérifiez le temps restant avant de reprendre.',
+  'nurse.urgent.start': 'Démarrer',
+  'nurse.urgent.pause': 'Pause',
+  'nurse.urgent.reset': 'Réinitialiser',
+  'nurse.urgent.contact': 'Pour toute exposition réelle, contactez rapidement un médecin du travail ou un référent médical en présentiel.',
+  'incident.title': 'Enregistrer un AES',
+  'incident.disclaimer': 'SANAD ne prescrit pas, n’évalue pas le risque clinique et ne remplace pas une évaluation médicale immédiate.',
+  'incident.privacyNotice': 'N’inscrivez aucun nom, date de naissance, numéro CIN, téléphone ou numéro de dossier hospitalier, ni aucune autre donnée permettant d’identifier une personne.',
+  'incident.date': 'Date exacte de l’exposition',
+  'incident.time': 'Heure exacte de l’exposition (HH:MM)',
+  'incident.localTimePolicy': 'La date et l’heure sont conservées telles que saisies, avec le fuseau horaire local et son décalage. Aucun changement de jour UTC n’est appliqué.',
+  'incident.invalidDate': 'Saisissez une date valide au format AAAA-MM-JJ.',
+  'incident.invalidTime': 'Saisissez une heure valide au format HH:MM (24 heures).',
+  'incident.exposureType': 'Type d’exposition',
+  'incident.exposure.percutaneous': 'Percutanée',
+  'incident.exposure.mucocutaneous': 'Mucocutanée',
+  'incident.exposure.other': 'Autre',
+  'incident.location': 'Localisation anatomique (configuration provisoire)',
+  'incident.location.hand': 'Main',
+  'incident.location.finger': 'Doigt',
+  'incident.location.eye': 'Œil',
+  'incident.location.mucousMembrane': 'Muqueuse',
+  'incident.mechanism': 'Dispositif ou mécanisme',
+  'incident.mechanism.hollowNeedle': 'Aiguille creuse',
+  'incident.mechanism.sutureNeedle': 'Aiguille de suture',
+  'incident.mechanism.scalpel': 'Scalpel',
+  'incident.mechanism.otherSharp': 'Autre objet piquant ou tranchant',
+  'incident.mechanism.splash': 'Projection',
+  'incident.activity': 'Activité infirmière',
+  'incident.activity.patientCare': 'Soins au patient',
+  'incident.activity.specimenHandling': 'Manipulation d’échantillon',
+  'incident.activity.deviceDisposal': 'Élimination du dispositif',
+  'incident.activity.cleaning': 'Nettoyage',
+  'incident.sourceContext': 'Contexte source non identifiant',
+  'incident.source.notRecorded': 'Non renseigné',
+  'incident.source.unknown': 'Inconnu',
+  'incident.source.contextOnly': 'Contexte général uniquement',
+  'incident.option.other': 'Autre',
+  'incident.option.unknown': 'Inconnu',
+  'incident.circumstances': 'Circonstances concises',
+  'incident.circumstancesPlaceholder': 'Décrivez brièvement l’activité et les circonstances, sans identifiant personnel.',
+  'incident.saving': 'Enregistrement local en cours…',
+  'incident.draftSaved': 'Brouillon enregistré localement.',
+  'incident.draft': 'Brouillon local',
+  'incident.saveError': 'Enregistrement impossible. Vérifiez votre contexte et réessayez.',
+  'incident.save': 'Enregistrer l’incident',
+  'incident.care': 'Ma prise en charge',
+  'incident.savedLocally': 'Enregistré localement',
+  'incident.confirmation': 'Votre enregistrement personnel est stocké sur cet appareil. Aucune transmission à un service RH n’a lieu.',
+  'incident.unavailableTitle': 'Enregistrement indisponible',
+  'incident.unavailable': 'Cet enregistrement est introuvable ou inaccessible dans le contexte actuel. Retournez à vos éléments personnels ou réessayez.',
+  'nurse.clinician.title': 'Mode Santé au Travail',
+  'nurse.clinician.description': 'Espace de démonstration restreint aux dossiers et actions autorisés du professionnel de santé au travail.',
+  'nurse.clinician.openQueue': 'Ouvrir la file de prise en charge',
+  'nurse.clinician.queueDescription': 'Consulter les dossiers assignés et gérer les suivis autorisés.',
+  'nurse.clinician.exit': 'Revenir au mode infirmier',
+  'theme.dark': 'Sombre',
+  'theme.light': 'Clair',
   'prevention.create.acknowledgement.confirm': 'Confirmer la présentation',
   'prevention.create.acknowledgement.inProgress': 'Confirmation en cours...',
   'prevention.create.acknowledgement.error': 'Erreur lors de la confirmation',
@@ -937,6 +1372,7 @@ const fr: TranslationMap = {
   'db.initializing': 'Initialisation de la base de données…',
   'db.ready': 'Base de données prête',
   'db.error': 'Erreur de base de données',
+  'db.retry': 'Réessayer',
 
   'nav.declarations': 'Déclarations AES',
   'nav.newDeclaration': 'Nouvelle déclaration',
@@ -956,7 +1392,7 @@ const fr: TranslationMap = {
   'form.title.edit': 'Modifier le brouillon',
   'form.unauthorized': "Cette étape est réservée au professionnel ayant déclaré l'incident.",
   'form.incidentDate': 'Date et heure de l\'incident',
-  'form.incidentDate.placeholder': 'JJ/MM/AAAA',
+  'form.incidentDate.placeholder': 'YYYY-MM-DD',
   'form.incidentType': 'Type d\'exposition',
   'form.incidentType.placeholder': 'Sélectionner le type d\'exposition',
   'form.incidentType.percutaneous': 'Accident percutané (piqûre / coupure)',
@@ -1011,7 +1447,7 @@ const fr: TranslationMap = {
   'validation.required': 'Ce champ est obligatoire',
   'validation.incidentDateRequired': 'La date de l\'incident est obligatoire',
   'validation.incidentTypeRequired': 'Le type d\'exposition est obligatoire',
-  'validation.incidentDateInvalid': 'Format de date invalide (JJ/MM/AAAA)',
+  'validation.incidentDateInvalid': 'Date invalide. Veuillez saisir une date réelle au format YYYY-MM-DD.',
 
   'status.draft': 'Brouillon',
   'status.submitted': 'Soumise',
@@ -1179,6 +1615,10 @@ const fr: TranslationMap = {
   'oh.event.notePlaceholder': "Brève note de coordination non clinique…",
   'oh.event.submit': "Enregistrer l'événement",
   'oh.event.submitting': "Enregistrement…",
+  'oh.event.leaveTitle': 'Quitter sans enregistrer ?',
+  'oh.event.leaveMessage': 'Les modifications non enregistrées de cet événement seront perdues.',
+  'oh.event.leaveCancel': 'Continuer',
+  'oh.event.leaveConfirm': 'Quitter',
   'oh.status.pending_acknowledgement': "En attente de prise en charge",
   'oh.status.acknowledged': "Pris en charge",
   'oh.status.completed': "Suivi terminé",
@@ -1289,6 +1729,13 @@ const fr: TranslationMap = {
   'prevention.register.all': "Tous",
   'prevention.register.retry': "Réessayer",
   'prevention.register.viewDetails': "Voir les détails de l'action",
+  'prevention.register.searchLabel': "Rechercher dans le registre",
+  'prevention.register.searchPlaceholder': "Référence, titre, description ou date",
+  'prevention.register.searchClear': "Effacer la recherche",
+  'prevention.register.searchEmpty': "Aucune action ne correspond à votre recherche ou à vos filtres.",
+  'prevention.register.previousPage': "Page précédente",
+  'prevention.register.nextPage': "Page suivante",
+  'prevention.register.page': "Page {page}",
   'prevention.create.title': "Nouvelle Action CAPA",
   'prevention.create.subtitle': "Formuler une mesure corrective ou préventive",
   'prevention.create.actionTitle': "Titre de la mesure *",
@@ -1311,7 +1758,7 @@ const fr: TranslationMap = {
   'prevention.create.validation.title': "Le titre doit comporter au moins 3 caractères.",
   'prevention.create.validation.description': "La description doit comporter au moins 5 caractères.",
   'prevention.create.validation.rationale': "La justification doit comporter au moins 5 caractères.",
-  'prevention.create.validation.targetDate': "La date cible doit être au format YYYY-MM-DD.",
+  'prevention.create.validation.targetDate': "Date cible invalide. Veuillez saisir une date réelle au format YYYY-MM-DD.",
   'prevention.create.validation.surveillanceReference': "La référence doit être une observation agrégée, sans référence AES individuelle.",
   'prevention.create.placeholder.title': "Exemple : Dotation en collecteurs de sécurité",
   'prevention.create.placeholder.description': "Décrire la mesure proposée",
@@ -1596,6 +2043,9 @@ const fr: TranslationMap = {
   'reset.inProgress': "Réinitialisation en cours…",
   'reset.successTitle': "Réinitialisation Réussie",
   'reset.successMessage': "Le scénario de démonstration a été restauré.",
+  'reset.successDeclarationsCount': "Nombre de déclarations : {count}",
+  'reset.successCapaCount': "Actions CAPA : {count}",
+  'reset.successAuditReset': "Journal d'audit réinitialisé",
   'reset.errorTitle': "Échec de la Réinitialisation",
   'reset.errorMessage': "Une erreur est survenue lors de la réinitialisation transactionnelle :",
 
@@ -1640,6 +2090,8 @@ const fr: TranslationMap = {
   'notificationCentre.errorLoad': "Impossible de charger les notifications.",
   'notificationCentre.errorNavigation': "Destination introuvable ou accès refusé.",
   'notificationCentre.errorStale': "Cette notification est peut-être obsolète ou vous n'y avez plus accès.",
+  'notificationCentre.errorUnsupported': "Ce type de notification ne peut pas être ouvert.",
+  'notificationCentre.unsupported': "Notification non prise en charge",
   'notificationCentre.techAdminRestricted': "Les administrateurs techniques n'ont pas accès aux notifications opérationnelles.",
   'notificationCentre.a11y.unreadBadge': "Notifications non lues",
   'notificationCentre.a11y.notificationItem': "Notification",
@@ -1658,6 +2110,128 @@ const fr: TranslationMap = {
   'access.demo': 'Mode démonstration',
   'access.signInNoticeTitle': 'Connexion indisponible',
   'access.signInNoticeBody': 'La connexion en ligne n’est pas activée dans ce prototype hors ligne. Aucune authentification réelle n’est disponible. Choisissez « Mode démonstration » pour continuer avec des rôles et des données synthétiques.',
+  'access.academy': 'Académie',
+  'academy.title': 'Académie SANAD',
+  'academy.description': 'Apprentissage indépendant sur les accidents d’exposition au sang.',
+  'academy.independentNotice': 'L’Académie est accessible librement, sans déclaration AES, plan de suivi ou participation à une étude.',
+  'academy.module.understand': 'Comprendre les AES',
+  'academy.module.respond': 'Réagir immédiatement',
+  'academy.module.consult': 'Consulter sans délai',
+  'academy.module.followup': 'Comprendre le suivi',
+  'academy.module.prevent': 'Prévenir les AES',
+  'academy.unavailable': 'En préparation',
+  'academy.glossary': 'Ouvrir le glossaire',
+  'academy.glossary.searchLabel': 'Rechercher dans le glossaire',
+  'academy.glossary.searchPlaceholder': 'Rechercher un terme ou un alias',
+  'academy.glossary.clearSearch': 'Effacer la recherche',
+  'academy.glossary.empty': 'Aucun terme publié n’est disponible pour le moment.',
+  'academy.glossary.noResults': 'Aucun terme ne correspond à cette recherche.',
+  'academy.glossary.openTerm': 'Lire la définition',
+  'academy.glossary.unavailable': 'Ce terme publié est indisponible dans la langue sélectionnée.',
+  'academy.glossary.aliases': 'Autres termes',
+  'academy.reference.type': 'Type de source',
+  'academy.reference.type.guideline': 'Recommandation ou guide',
+  'academy.reference.type.systematicReview': 'Revue systématique',
+  'academy.reference.type.primaryStudy': 'Étude primaire',
+  'academy.reference.type.policy': 'Politique ou document institutionnel',
+  'academy.reference.type.technical': 'Documentation technique',
+  'academy.reference.type.other': 'Autre source',
+  'academy.reference.context': 'Contexte de référence',
+  'academy.reference.limitations': 'Limites indiquées',
+  'academy.reference.listed': 'Référence citée dans le contenu éducatif ; sa présence ne constitue pas une approbation clinique.',
+  'academy.reference.external': 'Ouvrir la ressource externe',
+  'academy.reference.externalOffline': 'Cette ressource externe nécessite une connexion Internet et ne sera pas téléchargée automatiquement.',
+  'academy.reference.externalError': 'Impossible d’ouvrir cette ressource externe.',
+  'academy.reference.localArtifact': 'Ressource locale mentionnée',
+  'academy.progress.title': 'Ma progression d’apprentissage',
+  'academy.progress.empty': 'Aucun module publié n’est disponible pour afficher la progression.',
+  'academy.progress.privacyNotice': 'Cette progression est temporaire, conservée uniquement en mémoire pendant l’utilisation actuelle de l’application et liée à aucun compte, rôle ou donnée de recherche. Effacez-la avant de partager cet appareil.',
+  'academy.progress.moduleViewed': 'Module consulté',
+  'academy.progress.moduleNotViewed': 'Module non consulté',
+  'academy.progress.moduleCoverage': '{completed} leçons terminées sur {total}',
+  'academy.progress.lessonNotStarted': 'Non commencée',
+  'academy.progress.lessonInProgress': 'En cours',
+  'academy.progress.lessonCompleted': 'Terminée',
+  'academy.progress.activityNotStarted': 'Non envoyée',
+  'academy.progress.activityAttempted': 'Réponse envoyée',
+  'academy.progress.activityCompleted': 'Terminée',
+  'academy.progress.activityLabel': 'Activité {number}',
+  'academy.progress.reset': 'Effacer la progression de cette session',
+  'academy.progress.resetTitle': 'Effacer la progression ?',
+  'academy.progress.resetBody': 'Les indicateurs d’apprentissage temporaires de cette session seront effacés.',
+  'academy.progress.resetConfirm': 'Effacer',
+  'academy.progress.cancel': 'Annuler',
+  'academy.missions.title': 'Parcours d’apprentissage',
+  'academy.missions.sessionNotice': 'Ces missions suivent uniquement votre progression temporaire dans cette session. Elles ne mesurent ni la compétence clinique ni la certification.',
+  'academy.missions.emptyTitle': 'Aucune mission publiée pour le moment',
+  'academy.missions.emptyBody': 'Les missions apparaîtront lorsque des modules, leçons ou ressources éducatives auront été publiés dans votre langue.',
+  'academy.missions.notStarted': 'À découvrir',
+  'academy.missions.inProgress': 'En cours',
+  'academy.missions.completed': 'Terminée',
+  'academy.missions.open': 'Ouvrir la ressource',
+  'academy.missions.suggestionsTitle': 'Suggestions facultatives',
+  'academy.missions.suggestionsNote': 'Le glossaire est une ressource complémentaire et ne compte pas comme une mission terminée.',
+  'academy.missions.openSuggestion': 'Consulter le terme',
+  'academy.missions.optionalResource': 'Ressource facultative',
+  'academy.missions.progressLink': 'Voir ma progression',
+  'academy.mission.module.title': 'Participer au module : {resource}',
+  'academy.mission.module.purpose': 'Soumettre au moins une activité éducative publiée dans ce module.',
+  'academy.mission.lesson.title': 'Terminer une leçon : {resource}',
+  'academy.mission.lesson.purpose': 'Soumettre chaque activité éducative publiée de cette leçon. La justesse des réponses ne détermine pas la progression.',
+  'academy.mission.activity.title': 'Soumettre une activité : {resource}',
+  'academy.mission.activity.purpose': 'Soumettre cette activité éducative. La justesse de la réponse ne détermine pas la progression.',
+  'academy.mission.scenario.title': 'Explorer le scénario : {resource}',
+  'academy.mission.scenario.purpose': 'Suivre les choix jusqu’au débriefing final du scénario fictif.',
+  'academy.search.title': 'Rechercher dans l’Académie',
+  'academy.search.inputLabel': 'Rechercher des ressources éducatives',
+  'academy.search.placeholder': 'Sujet, leçon, terme…',
+  'academy.search.clear': 'Effacer la recherche',
+  'academy.search.prompt': 'Recherchez dans les modules, leçons, termes, références et missions publiés.',
+  'academy.search.noResults': 'Aucun résultat ne correspond à cette recherche.',
+  'academy.search.noPublishedContent': 'Aucun contenu éducatif publié n’est disponible dans cette langue.',
+  'academy.search.type.module': 'Module',
+  'academy.search.type.lesson': 'Leçon',
+  'academy.search.type.glossary': 'Glossaire',
+  'academy.search.type.reference': 'Référence',
+  'academy.search.type.mission': 'Mission',
+  'academy.backToAccess': 'Retour à l’accès',
+  'academy.empty.title': 'Les contenus de l’Académie sont en préparation',
+  'academy.empty.body': 'Les modules d’apprentissage publiés apparaîtront ici lorsqu’ils seront prêts.',
+  'academy.module.published': 'Publié',
+  'academy.module.open': 'Ouvrir le module',
+  'academy.module.noLessons': 'Aucune leçon publiée n’est disponible dans ce module pour le moment.',
+  'academy.module.notFound': 'Ce module publié est introuvable.',
+  'academy.lesson.open': 'Ouvrir la leçon',
+  'academy.lesson.notFound': 'Cette leçon publiée est introuvable.',
+  'academy.loading': 'Chargement du contenu de l’Académie…',
+  'academy.loadError': 'Le contenu de l’Académie n’a pas pu être chargé. Réessayez.',
+  'academy.retry': 'Réessayer',
+  'academy.backToCatalogue': 'Retour au catalogue',
+  'academy.minutes': 'min',
+  'academy.activitiesUnavailable': 'Les activités de cette leçon ne sont pas encore disponibles.',
+  'academy.activity.submit': 'Valider ma réponse',
+  'academy.activity.retry': 'Réessayer',
+  'academy.activity.correct': 'Réponse correcte.',
+  'academy.activity.incorrect': 'Cette réponse ne correspond pas à la réponse attendue.',
+  'academy.activity.multiSelectHint': 'Sélectionnez toutes les réponses qui conviennent.',
+  'academy.activity.selectExactly': 'Sélectionnez exactement {count} réponses.',
+  'academy.activity.selectRange': 'Sélectionnez entre {minimum} et {maximum} réponses.',
+  'academy.activity.moveUp': 'Monter',
+  'academy.activity.moveDown': 'Descendre',
+  'academy.activity.matchWith': 'Associer',
+  'academy.activity.matchingOneToOne': 'Associez chaque élément de gauche à un élément distinct de droite.',
+  'academy.activity.matchingReuseAllowed': 'Associez chaque élément de gauche à un élément de droite ; un même élément de droite peut être réutilisé.',
+  'academy.activity.unavailable': 'Cette activité publiée n’est pas disponible dans la langue sélectionnée.',
+  'academy.activity.scenarioUnavailable': 'Les activités de scénario ne sont pas encore prises en charge.',
+  'academy.scenario.instructions': 'Sélectionnez un choix, puis confirmez pour continuer.',
+  'academy.scenario.step': 'Étape {step}',
+  'academy.scenario.confirm': 'Confirmer le choix',
+  'academy.scenario.complete': 'Scénario terminé.',
+  'academy.scenario.review': 'Examiner le parcours',
+  'academy.reader.disclaimer': 'Un contenu d’apprentissage ne certifie pas, à lui seul, une compétence clinique.',
+  'academy.section.imageUnavailable': 'Cette image locale n’est pas disponible dans cette version.',
+  'academy.section.objectiveUnavailable': 'Cet objectif publié est indisponible.',
+  'academy.section.contentUnavailable': 'Ce contenu n’est pas disponible dans la langue sélectionnée.',
   'onboarding.lang.overline': 'LANGUE DU SYSTÈME',
   'onboarding.lang.title': 'Choisissez votre langue',
   'onboarding.lang.subtitle': 'Sélectionnez la langue d\'affichage du prototype hospitalier.',
@@ -1731,12 +2305,160 @@ const en: TranslationMap = {
   // Extra keys
   'navigation.back': 'Back',
   'navigation.tab.home': 'Home',
+  'navigation.tab.education': 'Education',
+  'navigation.tab.report': 'Report an exposure',
+  'navigation.tab.care': 'My care',
   'navigation.tab.declare': 'Report',
   'navigation.tab.followup': 'Follow-up',
   'navigation.tab.prevention': 'Prevention',
   'navigation.tab.profile': 'Profile',
   'navigation.tab.accessibility': 'Main navigation',
   'workspace.nav.title': 'SANAD Workspace',
+  'role.accessDenied': 'This mode does not have access to this screen.',
+  'profile.nurse.title': 'Profile',
+  'profile.nurse.role': 'Nurse',
+  'profile.nurse.clinicianMode': 'Occupational-health clinician mode',
+  'profile.nurse.clinicianModeDescription': 'Restricted demonstration access to authorized care workflows.',
+  'profile.nurse.privacyTitle': 'Privacy and local data',
+  'profile.nurse.privacy': 'Personal records are limited to the local demonstration context. Do not enter real information in this prototype.',
+  'nurse.profile.theme': 'Theme',
+  'nurse.profile.prototype': 'SANAD is an offline academic prototype. It does not replace medical consultation and provides no diagnosis or prescription.',
+  'nurse.home.title': 'SANAD Home',
+  'nurse.home.subtitle': 'Immediate guidance, learning resources, and personal follow-up.',
+  'nurse.home.urgentTitle': 'Blood exposure? Immediate first steps',
+  'nurse.home.urgentDescription': 'Open safety information and medical orientation without delay.',
+  'nurse.home.quickAccess': 'Quick access',
+  'nurse.home.disclaimer': 'Clinical content requires medical approval. SANAD does not diagnose or prescribe treatment.',
+  'nurse.education.title': 'AES Education',
+  'nurse.education.description': 'Offline learning resources and an exposure glossary.',
+  'nurse.education.reviewNotice': 'Clinical content and learning modules are awaiting review by a supervising physician.',
+  'nurse.education.glossaryTitle': 'Exposure glossary',
+  'nurse.education.glossaryDescription': 'Search general educational terms.',
+  'nurse.report.title': 'Report an exposure',
+  'nurse.report.description': 'Access to urgent information never depends on completing a form.',
+  'nurse.report.captureTitle': 'Record an event',
+  'nurse.report.captureDescription': 'Record an AES offline in a personal space. Do not enter real information.',
+  'nurse.care.title': 'My care',
+  'nurse.care.description': 'Review your saved events and general care-orientation information.',
+  'nurse.care.orientation': 'For a real exposure, contact an occupational-health physician or designated medical referent in person.',
+  'nurse.care.recordsTitle': 'My recorded events',
+  'nurse.care.loadError': 'Your items could not be loaded. Retry when the local database is available.',
+  'nurse.care.empty': 'No events recorded yet.',
+  'nurse.care.recorded': 'Personal event',
+  'nurse.care.savedLocally': 'Saved locally',
+  'care.orientation.heading': 'Medical orientation',
+  'care.orientation.body': 'Contact the occupational-health physician or designated medical referent for an in-person evaluation.',
+  'care.orientation.inPersonOnly': 'SANAD does not provide teleconsultation, automated treatment selection, or clinical interpretation.',
+  'care.consultation.heading': 'Did the medical consultation take place?',
+  'care.consultation.pending': 'Pending',
+  'care.consultation.yes': 'Yes',
+  'care.consultation.no': 'No',
+  'care.consultation.provenanceNurse': 'Confirmed by you',
+  'care.consultation.provenanceClinician': 'Confirmed by clinician',
+  'care.j0.heading': 'J0 baseline serology status',
+  'care.j0.pending': 'Pending',
+  'care.j0.completed': 'Completed',
+  'care.j0.notApplicable': 'Not required per clinician',
+  'care.j15.conditional': 'J15 is conditional and remains inactive unless the clinician explicitly indicates it under the approved protocol.',
+  'care.j15.indicated': 'J15 indicated by clinician',
+  'care.followup.heading': 'My follow-up',
+  'care.followup.noPlan': 'No follow-up plan has been assigned. Contact your medical referent in person.',
+  'care.followup.loadError': 'Local follow-up could not be loaded. Please retry.',
+  'care.followup.saved': 'Your status was saved locally.',
+  'care.milestone.J0': 'J0 — baseline status',
+  'care.milestone.J15': 'J15 — conditional follow-up',
+  'care.milestone.M1_5': 'M1.5 — follow-up',
+  'care.milestone.M3': 'M3 — follow-up',
+  'care.milestone.planned': 'Planned',
+  'care.milestone.completed': 'Completed',
+  'care.milestone.notApplicable': 'Not applicable',
+  'care.milestone.deferred': 'Deferred',
+  'care.reminder.title': 'Follow-up reminder',
+  'care.reminder.upcoming_soon': 'A follow-up item is coming up.',
+  'care.reminder.due_today': 'A follow-up item is due today.',
+  'care.reminder.overdue': 'A planned follow-up item is overdue. Contact your medical referent.',
+  'care.reminder.backgroundNotice': 'Reminders appear in the app on launch or resume. No operating-system background alarm is configured.',
+  'care.clinician.queueTitle': 'Assigned clinical follow-up',
+  'care.clinician.unassignedTitle': 'Recorded events awaiting orientation',
+  'care.clinician.empty': 'No assigned follow-up or waiting events.',
+  'care.clinician.assign': 'Create follow-up plan',
+  'care.clinician.detailTitle': 'Care plan',
+  'care.clinician.activateJ15': 'Activate J15 under the approved protocol',
+  'care.clinician.disableJ15': 'Deactivate J15',
+  'care.clinician.privateNote': 'Confidential clinical note — visible only in authorized clinician mode.',
+  'care.clinician.savePlan': 'Save plan locally',
+  'care.clinician.actionError': 'Action could not be completed. Check the local plan and retry.',
+  'care.clinician.planCreated': 'Follow-up plan saved locally.',
+  'nurse.urgent.title': 'Immediate first steps',
+  'nurse.urgent.reviewPending': 'Content pending medical approval',
+  'nurse.urgent.body': 'SANAD does not provide an autonomous clinical protocol.',
+  'nurse.urgent.doNotSqueeze': 'Warning: do not make the wound bleed.',
+  'nurse.urgent.pendingDisclaimer': 'SANAD does not prescribe, score clinical risk, or replace immediate medical evaluation. Timer and antiseptic settings await physician approval of the institutional protocol.',
+  'nurse.urgent.wash': 'Wash thoroughly with soap and water.',
+  'nurse.urgent.rinse': 'Rinse thoroughly.',
+  'nurse.urgent.antiseptic': 'Physician-approved antiseptic — duration to be confirmed by institutional protocol.',
+  'nurse.urgent.completed': 'Completed',
+  'nurse.urgent.notCompleted': 'Not completed',
+  'nurse.urgent.timerTitle': 'Indicative 5-minute timer',
+  'nurse.urgent.timerDisclaimer': 'The relationship between this timer and care steps is pending supervising-physician approval. This is not a prescription.',
+  'nurse.urgent.timerInterrupted': 'Timer paused when the app left the active screen. Check the remaining time before resuming.',
+  'nurse.urgent.start': 'Start',
+  'nurse.urgent.pause': 'Pause',
+  'nurse.urgent.reset': 'Reset',
+  'nurse.urgent.contact': 'For any real exposure, promptly contact an occupational-health physician or designated medical referent in person.',
+  'incident.title': 'Record an AES incident',
+  'incident.disclaimer': 'SANAD does not prescribe, score clinical risk, or replace immediate medical evaluation.',
+  'incident.privacyNotice': 'Do not enter names, dates of birth, national ID numbers, phone numbers, hospital record numbers, or any other information that could identify a person.',
+  'incident.date': 'Exact exposure date',
+  'incident.time': 'Exact exposure time (HH:MM)',
+  'incident.localTimePolicy': 'Date and time are stored exactly as entered, with the local time zone and offset. No UTC day shift is applied.',
+  'incident.invalidDate': 'Enter a valid date in YYYY-MM-DD format.',
+  'incident.invalidTime': 'Enter a valid time in 24-hour HH:MM format.',
+  'incident.exposureType': 'Exposure type',
+  'incident.exposure.percutaneous': 'Percutaneous',
+  'incident.exposure.mucocutaneous': 'Mucocutaneous',
+  'incident.exposure.other': 'Other',
+  'incident.location': 'Anatomical location (provisional configuration)',
+  'incident.location.hand': 'Hand',
+  'incident.location.finger': 'Finger',
+  'incident.location.eye': 'Eye',
+  'incident.location.mucousMembrane': 'Mucous membrane',
+  'incident.mechanism': 'Device or mechanism',
+  'incident.mechanism.hollowNeedle': 'Hollow-bore needle',
+  'incident.mechanism.sutureNeedle': 'Suture needle',
+  'incident.mechanism.scalpel': 'Scalpel',
+  'incident.mechanism.otherSharp': 'Other sharp object',
+  'incident.mechanism.splash': 'Splash',
+  'incident.activity': 'Nursing activity',
+  'incident.activity.patientCare': 'Patient care',
+  'incident.activity.specimenHandling': 'Specimen handling',
+  'incident.activity.deviceDisposal': 'Device disposal',
+  'incident.activity.cleaning': 'Cleaning',
+  'incident.sourceContext': 'Non-identifying source context',
+  'incident.source.notRecorded': 'Not recorded',
+  'incident.source.unknown': 'Unknown',
+  'incident.source.contextOnly': 'General context only',
+  'incident.option.other': 'Other',
+  'incident.option.unknown': 'Unknown',
+  'incident.circumstances': 'Brief circumstances',
+  'incident.circumstancesPlaceholder': 'Briefly describe the activity and circumstances without personal identifiers.',
+  'incident.saving': 'Saving locally…',
+  'incident.draftSaved': 'Draft saved locally.',
+  'incident.draft': 'Local draft',
+  'incident.saveError': 'Could not save. Check your context and try again.',
+  'incident.save': 'Save incident',
+  'incident.care': 'My care',
+  'incident.savedLocally': 'Saved locally',
+  'incident.confirmation': 'Your personal record is stored on this device. No HR transmission takes place.',
+  'incident.unavailableTitle': 'Record unavailable',
+  'incident.unavailable': 'This record cannot be found or accessed in the current context. Return to your personal records or try again.',
+  'nurse.clinician.title': 'Occupational Health Mode',
+  'nurse.clinician.description': 'Restricted demonstration space for authorized occupational-health cases and actions.',
+  'nurse.clinician.openQueue': 'Open care queue',
+  'nurse.clinician.queueDescription': 'View assigned cases and manage authorized follow-up.',
+  'nurse.clinician.exit': 'Return to nurse mode',
+  'theme.dark': 'Dark',
+  'theme.light': 'Light',
   'prevention.create.acknowledgement.confirm': 'Confirm presentation',
   'prevention.create.acknowledgement.inProgress': 'Confirming presentation...',
   'prevention.create.acknowledgement.error': 'Error confirming presentation',
@@ -1767,6 +2489,7 @@ const en: TranslationMap = {
   'db.initializing': 'Initializing database…',
   'db.ready': 'Database ready',
   'db.error': 'Database error',
+  'db.retry': 'Retry',
 
   'nav.declarations': 'AES Declarations',
   'nav.newDeclaration': 'New Declaration',
@@ -1786,7 +2509,7 @@ const en: TranslationMap = {
   'form.title.edit': 'Edit Draft',
   'form.unauthorized': 'Only the reporting professional can use this screen.',
   'form.incidentDate': 'Incident Date and Time',
-  'form.incidentDate.placeholder': 'DD/MM/YYYY',
+  'form.incidentDate.placeholder': 'YYYY-MM-DD',
   'form.incidentType': 'Type of Exposure',
   'form.incidentType.placeholder': 'Select exposure type',
   'form.incidentType.percutaneous': 'Percutaneous accident (needlestick / cut)',
@@ -1841,7 +2564,7 @@ const en: TranslationMap = {
   'validation.required': 'This field is required',
   'validation.incidentDateRequired': 'Incident date is required',
   'validation.incidentTypeRequired': 'Exposure type is required',
-  'validation.incidentDateInvalid': 'Invalid date format (DD/MM/YYYY)',
+  'validation.incidentDateInvalid': 'Invalid date. Enter a real calendar date in YYYY-MM-DD format.',
 
   'status.draft': 'Draft',
   'status.submitted': 'Submitted',
@@ -2009,6 +2732,10 @@ const en: TranslationMap = {
   'oh.event.notePlaceholder': "Brief non-clinical coordination note…",
   'oh.event.submit': "Record Event",
   'oh.event.submitting': "Recording…",
+  'oh.event.leaveTitle': 'Leave without saving?',
+  'oh.event.leaveMessage': 'Unsubmitted changes to this event will be discarded.',
+  'oh.event.leaveCancel': 'Continue',
+  'oh.event.leaveConfirm': 'Leave',
   'oh.status.pending_acknowledgement': "Pending Acknowledgement",
   'oh.status.acknowledged': "Acknowledged",
   'oh.status.completed': "Follow-Up Complete",
@@ -2119,6 +2846,13 @@ const en: TranslationMap = {
   'prevention.register.all': "All",
   'prevention.register.retry': "Retry",
   'prevention.register.viewDetails': "View action details",
+  'prevention.register.searchLabel': "Search action register",
+  'prevention.register.searchPlaceholder': "Reference, title, description, or date",
+  'prevention.register.searchClear': "Clear search",
+  'prevention.register.searchEmpty': "No actions match your search or selected filters.",
+  'prevention.register.previousPage': "Previous page",
+  'prevention.register.nextPage': "Next page",
+  'prevention.register.page': "Page {page}",
   'prevention.create.title': "New CAPA Action",
   'prevention.create.subtitle': "Formulate a corrective or preventive measure",
   'prevention.create.actionTitle': "Action Title *",
@@ -2141,7 +2875,7 @@ const en: TranslationMap = {
   'prevention.create.validation.title': "The title must contain at least 3 characters.",
   'prevention.create.validation.description': "The description must contain at least 5 characters.",
   'prevention.create.validation.rationale': "The rationale must contain at least 5 characters.",
-  'prevention.create.validation.targetDate': "The target date must use YYYY-MM-DD format.",
+  'prevention.create.validation.targetDate': "Invalid target date. Enter a real calendar date in YYYY-MM-DD format.",
   'prevention.create.validation.surveillanceReference': "The reference must be an aggregate observation, not an individual AES reference.",
   'prevention.create.placeholder.title': "Example: Provision of safety sharps containers",
   'prevention.create.placeholder.description': "Describe the proposed measure",
@@ -2426,6 +3160,9 @@ const en: TranslationMap = {
   'reset.inProgress': "Resetting demonstration database…",
   'reset.successTitle': "Reset Completed",
   'reset.successMessage': "The demonstration scenario has been restored.",
+  'reset.successDeclarationsCount': "Declarations: {count}",
+  'reset.successCapaCount': "CAPA actions: {count}",
+  'reset.successAuditReset': "Audit log reset",
   'reset.errorTitle': "Reset Failed",
   'reset.errorMessage': "An error occurred during atomic reset execution:",
 
@@ -2470,6 +3207,8 @@ const en: TranslationMap = {
   'notificationCentre.errorLoad': "Unable to load notifications.",
   'notificationCentre.errorNavigation': "Destination not found or access denied.",
   'notificationCentre.errorStale': "This notification may be outdated or you no longer have access.",
+  'notificationCentre.errorUnsupported': "This notification type cannot be opened.",
+  'notificationCentre.unsupported': "Unsupported notification",
   'notificationCentre.techAdminRestricted': "Technical administrators do not have access to operational notifications.",
   'notificationCentre.a11y.unreadBadge': "Unread notifications",
   'notificationCentre.a11y.notificationItem': "Notification",
@@ -2488,6 +3227,128 @@ const en: TranslationMap = {
   'access.demo': 'Demonstration mode',
   'access.signInNoticeTitle': 'Sign-in unavailable',
   'access.signInNoticeBody': 'Online sign-in is not enabled in this offline prototype. No real authentication is available. Choose “Demonstration mode” to continue with synthetic roles and data.',
+  'access.academy': 'Academy',
+  'academy.title': 'SANAD Academy',
+  'academy.description': 'Independent learning about occupational blood exposure incidents.',
+  'academy.independentNotice': 'The Academy is freely accessible without an AES declaration, care plan or research participation.',
+  'academy.module.understand': 'Understanding blood exposure incidents',
+  'academy.module.respond': 'Respond immediately',
+  'academy.module.consult': 'Seek medical consultation promptly',
+  'academy.module.followup': 'Understand follow-up',
+  'academy.module.prevent': 'Prevent blood exposure incidents',
+  'academy.unavailable': 'Under preparation',
+  'academy.glossary': 'Open the glossary',
+  'academy.glossary.searchLabel': 'Search the glossary',
+  'academy.glossary.searchPlaceholder': 'Search a term or alias',
+  'academy.glossary.clearSearch': 'Clear search',
+  'academy.glossary.empty': 'No published glossary terms are available yet.',
+  'academy.glossary.noResults': 'No terms match this search.',
+  'academy.glossary.openTerm': 'Read definition',
+  'academy.glossary.unavailable': 'This published term is unavailable in the selected language.',
+  'academy.glossary.aliases': 'Also known as',
+  'academy.reference.type': 'Source type',
+  'academy.reference.type.guideline': 'Guideline',
+  'academy.reference.type.systematicReview': 'Systematic review',
+  'academy.reference.type.primaryStudy': 'Primary study',
+  'academy.reference.type.policy': 'Policy or institutional document',
+  'academy.reference.type.technical': 'Technical documentation',
+  'academy.reference.type.other': 'Other source',
+  'academy.reference.context': 'Reference context',
+  'academy.reference.limitations': 'Stated limitations',
+  'academy.reference.listed': 'Reference listed in educational content; its presence does not constitute clinical approval.',
+  'academy.reference.external': 'Open external resource',
+  'academy.reference.externalOffline': 'This external resource requires an Internet connection and will not be downloaded automatically.',
+  'academy.reference.externalError': 'Unable to open this external resource.',
+  'academy.reference.localArtifact': 'Local resource noted',
+  'academy.progress.title': 'My learning progress',
+  'academy.progress.empty': 'No published modules are available to show progress.',
+  'academy.progress.privacyNotice': 'This progress is temporary, held only in memory during the current app session, and is not tied to an account, role, or research data. Clear it before sharing this device.',
+  'academy.progress.moduleViewed': 'Module viewed',
+  'academy.progress.moduleNotViewed': 'Module not viewed',
+  'academy.progress.moduleCoverage': '{completed} of {total} lessons completed',
+  'academy.progress.lessonNotStarted': 'Not started',
+  'academy.progress.lessonInProgress': 'In progress',
+  'academy.progress.lessonCompleted': 'Completed',
+  'academy.progress.activityNotStarted': 'Not submitted',
+  'academy.progress.activityAttempted': 'Response submitted',
+  'academy.progress.activityCompleted': 'Completed',
+  'academy.progress.activityLabel': 'Activity {number}',
+  'academy.progress.reset': 'Clear this session’s progress',
+  'academy.progress.resetTitle': 'Clear progress?',
+  'academy.progress.resetBody': 'Temporary learning indicators for this session will be cleared.',
+  'academy.progress.resetConfirm': 'Clear',
+  'academy.progress.cancel': 'Cancel',
+  'academy.missions.title': 'Learning missions',
+  'academy.missions.sessionNotice': 'Missions reflect only your temporary progress in this session. They do not measure clinical competence or certification.',
+  'academy.missions.emptyTitle': 'No published missions yet',
+  'academy.missions.emptyBody': 'Missions will appear when educational modules, lessons, or resources are published in your language.',
+  'academy.missions.notStarted': 'Ready to explore',
+  'academy.missions.inProgress': 'In progress',
+  'academy.missions.completed': 'Completed',
+  'academy.missions.open': 'Open resource',
+  'academy.missions.suggestionsTitle': 'Optional suggestions',
+  'academy.missions.suggestionsNote': 'The glossary is a related resource and does not count as a completed mission.',
+  'academy.missions.openSuggestion': 'Read term',
+  'academy.missions.optionalResource': 'Optional resource',
+  'academy.missions.progressLink': 'View my progress',
+  'academy.mission.module.title': 'Engage with the module: {resource}',
+  'academy.mission.module.purpose': 'Submit at least one published learning activity in this module.',
+  'academy.mission.lesson.title': 'Complete a lesson: {resource}',
+  'academy.mission.lesson.purpose': 'Submit every published learning activity in this lesson. Answer correctness does not affect progress.',
+  'academy.mission.activity.title': 'Submit an activity: {resource}',
+  'academy.mission.activity.purpose': 'Submit this learning activity. Answer correctness does not affect progress.',
+  'academy.mission.scenario.title': 'Explore the scenario: {resource}',
+  'academy.mission.scenario.purpose': 'Follow the choices to the fictional scenario’s terminal debrief.',
+  'academy.search.title': 'Search Academy',
+  'academy.search.inputLabel': 'Search educational resources',
+  'academy.search.placeholder': 'Topic, lesson, term…',
+  'academy.search.clear': 'Clear search',
+  'academy.search.prompt': 'Search published modules, lessons, terms, references, and missions.',
+  'academy.search.noResults': 'No results match this search.',
+  'academy.search.noPublishedContent': 'No educational content is published in this language yet.',
+  'academy.search.type.module': 'Module',
+  'academy.search.type.lesson': 'Lesson',
+  'academy.search.type.glossary': 'Glossary',
+  'academy.search.type.reference': 'Reference',
+  'academy.search.type.mission': 'Mission',
+  'academy.backToAccess': 'Back to access',
+  'academy.empty.title': 'Academy content is being prepared',
+  'academy.empty.body': 'Published learning modules will appear here when they are ready.',
+  'academy.module.published': 'Published',
+  'academy.module.open': 'Open module',
+  'academy.module.noLessons': 'No published lessons are available in this module yet.',
+  'academy.module.notFound': 'This published module could not be found.',
+  'academy.lesson.open': 'Open lesson',
+  'academy.lesson.notFound': 'This published lesson could not be found.',
+  'academy.loading': 'Loading Academy content…',
+  'academy.loadError': 'Academy content could not be loaded. Please try again.',
+  'academy.retry': 'Try again',
+  'academy.backToCatalogue': 'Back to catalogue',
+  'academy.minutes': 'min',
+  'academy.activitiesUnavailable': 'Activities for this lesson are not available yet.',
+  'academy.activity.submit': 'Submit answer',
+  'academy.activity.retry': 'Try again',
+  'academy.activity.correct': 'Correct answer.',
+  'academy.activity.incorrect': 'This does not match the expected answer.',
+  'academy.activity.multiSelectHint': 'Select all that apply.',
+  'academy.activity.selectExactly': 'Select exactly {count} options.',
+  'academy.activity.selectRange': 'Select between {minimum} and {maximum} options.',
+  'academy.activity.moveUp': 'Move up',
+  'academy.activity.moveDown': 'Move down',
+  'academy.activity.matchWith': 'Match',
+  'academy.activity.matchingOneToOne': 'Match each left item to a different right item.',
+  'academy.activity.matchingReuseAllowed': 'Match each left item to a right item; the same right item may be reused.',
+  'academy.activity.unavailable': 'This published activity is unavailable in the selected language.',
+  'academy.activity.scenarioUnavailable': 'Scenario activities are not supported yet.',
+  'academy.scenario.instructions': 'Select a choice, then confirm to continue.',
+  'academy.scenario.step': 'Step {step}',
+  'academy.scenario.confirm': 'Confirm choice',
+  'academy.scenario.complete': 'Scenario complete.',
+  'academy.scenario.review': 'Review completed scenario',
+  'academy.reader.disclaimer': 'Learning content alone does not certify clinical competence.',
+  'academy.section.imageUnavailable': 'This local image is not available in this version.',
+  'academy.section.objectiveUnavailable': 'This published objective is unavailable.',
+  'academy.section.contentUnavailable': 'This content is unavailable in the selected language.',
   'onboarding.lang.overline': 'SYSTEM LANGUAGE',
   'onboarding.lang.title': 'Choose your language',
   'onboarding.lang.subtitle': 'Select the display language for the hospital demonstration prototype.',
@@ -2561,12 +3422,160 @@ const ar: TranslationMap = {
   // Extra keys
   'navigation.back': 'رجوع',
   'navigation.tab.home': 'الرئيسية',
+  'navigation.tab.education': 'التثقيف',
+  'navigation.tab.report': 'الإبلاغ عن تعرض',
+  'navigation.tab.care': 'رعايتي',
   'navigation.tab.declare': 'الإبلاغ',
   'navigation.tab.followup': 'المتابعة',
   'navigation.tab.prevention': 'الوقاية',
   'navigation.tab.profile': 'الملف الشخصي',
   'navigation.tab.accessibility': 'التنقل الرئيسي',
   'workspace.nav.title': 'مساحة SANAD',
+  'role.accessDenied': 'لا يملك هذا الوضع صلاحية الوصول إلى هذه الشاشة.',
+  'profile.nurse.title': 'الملف الشخصي',
+  'profile.nurse.role': 'ممرض/ة',
+  'profile.nurse.clinicianMode': 'وضع طبيب الصحة المهنية',
+  'profile.nurse.clinicianModeDescription': 'وصول تجريبي محدود إلى مسارات الرعاية المصرح بها.',
+  'profile.nurse.privacyTitle': 'الخصوصية والبيانات المحلية',
+  'profile.nurse.privacy': 'تقتصر السجلات الشخصية على سياق العرض المحلي. لا تُدخل بيانات حقيقية في هذا النموذج الأولي.',
+  'nurse.profile.theme': 'السمة',
+  'nurse.profile.prototype': 'SANAD نموذج أكاديمي يعمل دون اتصال. لا يحل محل الاستشارة الطبية ولا يقدم تشخيصاً أو وصفة.',
+  'nurse.home.title': 'الرئيسية - SANAD',
+  'nurse.home.subtitle': 'إرشادات فورية ومصادر تعليمية ومتابعة شخصية.',
+  'nurse.home.urgentTitle': 'تعرض للدم؟ الخطوات الأولى فوراً',
+  'nurse.home.urgentDescription': 'افتح معلومات السلامة والتوجيه الطبي دون تأخير.',
+  'nurse.home.quickAccess': 'وصول سريع',
+  'nurse.home.disclaimer': 'يجب اعتماد المحتوى السريري طبياً. لا يشخّص SANAD ولا يصف العلاج.',
+  'nurse.education.title': 'التثقيف حول التعرض',
+  'nurse.education.description': 'موارد تعليمية دون اتصال ومعجم لمصطلحات التعرض.',
+  'nurse.education.reviewNotice': 'المحتوى السريري والوحدات التعليمية بانتظار مراجعة الطبيب المشرف.',
+  'nurse.education.glossaryTitle': 'معجم التعرض',
+  'nurse.education.glossaryDescription': 'ابحث عن مصطلحات تعليمية عامة.',
+  'nurse.report.title': 'الإبلاغ عن تعرض',
+  'nurse.report.description': 'لا يتوقف الوصول إلى المعلومات العاجلة على إكمال نموذج.',
+  'nurse.report.captureTitle': 'تسجيل واقعة',
+  'nurse.report.captureDescription': 'سجّل التعرض دون اتصال في مساحة شخصية. لا تُدخل بيانات حقيقية.',
+  'nurse.care.title': 'رعايتي',
+  'nurse.care.description': 'راجع الوقائع المحفوظة ومعلومات التوجيه العامة للرعاية.',
+  'nurse.care.orientation': 'عند حدوث تعرض حقيقي، تواصل حضورياً مع طبيب الصحة المهنية أو المرجع الطبي المحدد.',
+  'nurse.care.recordsTitle': 'الوقائع المسجلة',
+  'nurse.care.loadError': 'تعذر تحميل العناصر. أعد المحاولة عند توفر قاعدة البيانات المحلية.',
+  'nurse.care.empty': 'لا توجد وقائع مسجلة حالياً.',
+  'nurse.care.recorded': 'واقعة شخصية',
+  'nurse.care.savedLocally': 'حُفظت محلياً',
+  'care.orientation.heading': 'التوجيه الطبي',
+  'care.orientation.body': 'تواصل حضورياً مع طبيب الصحة المهنية أو المرجع الطبي المحدد للتقييم.',
+  'care.orientation.inPersonOnly': 'لا يوفر SANAD استشارة عن بُعد أو اختياراً آلياً للعلاج أو تفسيراً سريرياً.',
+  'care.consultation.heading': 'هل تمت الاستشارة الطبية؟',
+  'care.consultation.pending': 'قيد الانتظار',
+  'care.consultation.yes': 'نعم',
+  'care.consultation.no': 'لا',
+  'care.consultation.provenanceNurse': 'أكدتَ ذلك',
+  'care.consultation.provenanceClinician': 'أكده الطبيب',
+  'care.j0.heading': 'حالة فحوصات خط الأساس J0',
+  'care.j0.pending': 'قيد الانتظار',
+  'care.j0.completed': 'مكتمل',
+  'care.j0.notApplicable': 'غير مطلوب حسب الطبيب',
+  'care.j15.conditional': 'موعد J15 مشروط ويبقى غير نشط ما لم يحدده الطبيب صراحةً وفق البروتوكول المعتمد.',
+  'care.j15.indicated': 'حدده الطبيب',
+  'care.followup.heading': 'متابعتي',
+  'care.followup.noPlan': 'لم تُسند خطة متابعة. تواصل حضورياً مع المرجع الطبي.',
+  'care.followup.loadError': 'تعذر تحميل المتابعة المحلية. حاول مرة أخرى.',
+  'care.followup.saved': 'حُفظت الحالة محلياً.',
+  'care.milestone.J0': 'J0 — حالة خط الأساس',
+  'care.milestone.J15': 'J15 — متابعة مشروطة',
+  'care.milestone.M1_5': 'M1.5 — متابعة',
+  'care.milestone.M3': 'M3 — متابعة',
+  'care.milestone.planned': 'مخطط',
+  'care.milestone.completed': 'مكتمل',
+  'care.milestone.notApplicable': 'غير منطبق',
+  'care.milestone.deferred': 'مؤجل',
+  'care.reminder.title': 'تذكير بالمتابعة',
+  'care.reminder.upcoming_soon': 'اقترب موعد متابعة.',
+  'care.reminder.due_today': 'موعد متابعة مستحق اليوم.',
+  'care.reminder.overdue': 'تأخر موعد متابعة مخطط. تواصل مع المرجع الطبي.',
+  'care.reminder.backgroundNotice': 'تظهر التذكيرات داخل التطبيق عند فتحه أو استئنافه. لا توجد منبهات خلفية لنظام التشغيل.',
+  'care.clinician.queueTitle': 'المتابعات السريرية المسندة',
+  'care.clinician.unassignedTitle': 'وقائع مسجلة بانتظار التوجيه',
+  'care.clinician.empty': 'لا توجد متابعة مسندة أو وقائع بانتظار التوجيه.',
+  'care.clinician.assign': 'إنشاء خطة متابعة',
+  'care.clinician.detailTitle': 'خطة الرعاية',
+  'care.clinician.activateJ15': 'تفعيل J15 وفق البروتوكول المعتمد',
+  'care.clinician.disableJ15': 'إلغاء تفعيل J15',
+  'care.clinician.privateNote': 'ملاحظة سريرية سرية — تظهر فقط في وضع الطبيب المصرح به.',
+  'care.clinician.savePlan': 'حفظ الخطة محلياً',
+  'care.clinician.actionError': 'تعذر تنفيذ الإجراء. تحقق من الخطة المحلية وحاول مجدداً.',
+  'care.clinician.planCreated': 'حُفظت خطة المتابعة محلياً.',
+  'nurse.urgent.title': 'الخطوات الأولى فوراً',
+  'nurse.urgent.reviewPending': 'المحتوى بانتظار الاعتماد الطبي',
+  'nurse.urgent.body': 'لا يقدم SANAD بروتوكولاً سريرياً مستقلاً.',
+  'nurse.urgent.doNotSqueeze': 'تنبيه: لا تجعل الجرح ينزف.',
+  'nurse.urgent.pendingDisclaimer': 'لا يصف SANAD علاجاً، ولا يقيّم المخاطر السريرية، ولا يحل محل التقييم الطبي الفوري. إعدادات المؤقت والمطهر بانتظار اعتماد الطبيب للبروتوكول المؤسسي.',
+  'nurse.urgent.wash': 'اغسل جيداً بالماء والصابون.',
+  'nurse.urgent.rinse': 'اشطف جيداً.',
+  'nurse.urgent.antiseptic': 'مطهر معتمد من الطبيب — تُحدد المدة وفق البروتوكول المؤسسي.',
+  'nurse.urgent.completed': 'تم',
+  'nurse.urgent.notCompleted': 'لم يتم',
+  'nurse.urgent.timerTitle': 'مؤقت إرشادي لمدة 5 دقائق',
+  'nurse.urgent.timerDisclaimer': 'ارتباط المؤقت بخطوات الرعاية بانتظار اعتماد الطبيب المشرف. هذا ليس وصفة علاجية.',
+  'nurse.urgent.timerInterrupted': 'توقف المؤقت عند مغادرة التطبيق للشاشة النشطة. تحقق من الوقت المتبقي قبل الاستئناف.',
+  'nurse.urgent.start': 'ابدأ',
+  'nurse.urgent.pause': 'إيقاف مؤقت',
+  'nurse.urgent.reset': 'إعادة ضبط',
+  'nurse.urgent.contact': 'عند حدوث تعرض حقيقي، تواصل سريعاً حضورياً مع طبيب الصحة المهنية أو المرجع الطبي المحدد.',
+  'incident.title': 'تسجيل واقعة تعرض',
+  'incident.disclaimer': 'لا يصف SANAD علاجاً، ولا يقيّم المخاطر السريرية، ولا يحل محل التقييم الطبي الفوري.',
+  'incident.privacyNotice': 'لا تُدخل الأسماء أو تواريخ الميلاد أو أرقام الهوية أو الهواتف أو أرقام الملفات الاستشفائية أو أي معلومة تكشف هوية شخص.',
+  'incident.date': 'التاريخ الدقيق للتعرض',
+  'incident.time': 'الوقت الدقيق للتعرض (HH:MM)',
+  'incident.localTimePolicy': 'يُحفظ التاريخ والوقت كما أُدخلا مع المنطقة الزمنية المحلية وفارقها. لا يُطبّق تغيير اليوم بتوقيت UTC.',
+  'incident.invalidDate': 'أدخل تاريخاً صالحاً بالتنسيق YYYY-MM-DD.',
+  'incident.invalidTime': 'أدخل وقتاً صالحاً بنظام 24 ساعة بالتنسيق HH:MM.',
+  'incident.exposureType': 'نوع التعرض',
+  'incident.exposure.percutaneous': 'عن طريق الجلد',
+  'incident.exposure.mucocutaneous': 'مخاطي جلدي',
+  'incident.exposure.other': 'أخرى',
+  'incident.location': 'الموضع التشريحي (إعداد أولي)',
+  'incident.location.hand': 'اليد',
+  'incident.location.finger': 'الإصبع',
+  'incident.location.eye': 'العين',
+  'incident.location.mucousMembrane': 'غشاء مخاطي',
+  'incident.mechanism': 'الجهاز أو الآلية',
+  'incident.mechanism.hollowNeedle': 'إبرة مجوفة',
+  'incident.mechanism.sutureNeedle': 'إبرة خياطة',
+  'incident.mechanism.scalpel': 'مشرط',
+  'incident.mechanism.otherSharp': 'أداة حادة أخرى',
+  'incident.mechanism.splash': 'رذاذ',
+  'incident.activity': 'النشاط التمريضي',
+  'incident.activity.patientCare': 'رعاية المريض',
+  'incident.activity.specimenHandling': 'التعامل مع عينة',
+  'incident.activity.deviceDisposal': 'التخلص من الجهاز',
+  'incident.activity.cleaning': 'التنظيف',
+  'incident.sourceContext': 'سياق المصدر غير المحدد للهوية',
+  'incident.source.notRecorded': 'غير مسجل',
+  'incident.source.unknown': 'غير معروف',
+  'incident.source.contextOnly': 'سياق عام فقط',
+  'incident.option.other': 'أخرى',
+  'incident.option.unknown': 'غير معروف',
+  'incident.circumstances': 'ظروف موجزة',
+  'incident.circumstancesPlaceholder': 'صف النشاط والظروف باختصار دون أي معرّفات شخصية.',
+  'incident.saving': 'جارٍ الحفظ محلياً…',
+  'incident.draftSaved': 'حُفظت المسودة محلياً.',
+  'incident.draft': 'مسودة محلية',
+  'incident.saveError': 'تعذر الحفظ. تحقق من السياق وحاول مجدداً.',
+  'incident.save': 'حفظ الواقعة',
+  'incident.care': 'رعايتي',
+  'incident.savedLocally': 'حُفظت محلياً',
+  'incident.confirmation': 'حُفظ سجلك الشخصي على هذا الجهاز. لا يتم إرسال أي معلومات إلى الموارد البشرية.',
+  'incident.unavailableTitle': 'السجل غير متاح',
+  'incident.unavailable': 'تعذر العثور على هذا السجل أو الوصول إليه في السياق الحالي. عُد إلى سجلاتك الشخصية أو أعد المحاولة.',
+  'nurse.clinician.title': 'وضع الصحة المهنية',
+  'nurse.clinician.description': 'مساحة عرض محدودة للحالات والإجراءات المصرح بها لمهني الصحة المهنية.',
+  'nurse.clinician.openQueue': 'فتح قائمة الرعاية',
+  'nurse.clinician.queueDescription': 'عرض الحالات المسندة وإدارة المتابعات المصرح بها.',
+  'nurse.clinician.exit': 'العودة إلى وضع الممرض/ة',
+  'theme.dark': 'داكن',
+  'theme.light': 'فاتح',
   'prevention.create.acknowledgement.confirm': 'تأكيد العرض',
   'prevention.create.acknowledgement.inProgress': 'جاري تأكيد العرض...',
   'prevention.create.acknowledgement.error': 'خطأ أثناء تأكيد العرض',
@@ -2598,6 +3607,7 @@ const ar: TranslationMap = {
   'db.initializing': '…جارٍ تهيئة قاعدة البيانات',
   'db.ready': 'قاعدة البيانات جاهزة',
   'db.error': 'خطأ في قاعدة البيانات',
+  'db.retry': 'إعادة المحاولة',
 
   'nav.declarations': 'تصريحات AES',
   'nav.newDeclaration': 'تصريح جديد',
@@ -2617,7 +3627,7 @@ const ar: TranslationMap = {
   'form.title.edit': 'تعديل المسودة',
   'form.unauthorized': 'هذه الشاشة مخصصة للممارس الذي أبلغ عن الحادث.',
   'form.incidentDate': 'تاريخ ووقت الحادثة',
-  'form.incidentDate.placeholder': 'يي/شش/سسسس',
+  'form.incidentDate.placeholder': 'YYYY-MM-DD',
   'form.incidentType': 'نوع التعرض',
   'form.incidentType.placeholder': 'اختر نوع التعرض',
   'form.incidentType.percutaneous': 'حادث جلدي (وخز إبرة / جرح)',
@@ -2672,7 +3682,7 @@ const ar: TranslationMap = {
   'validation.required': 'هذا الحقل مطلوب',
   'validation.incidentDateRequired': 'تاريخ الحادثة مطلوب',
   'validation.incidentTypeRequired': 'نوع التعرض مطلوب',
-  'validation.incidentDateInvalid': 'صيغة التاريخ غير صالحة (يي/شش/سسسس)',
+  'validation.incidentDateInvalid': 'التاريخ غير صالح. أدخل تاريخًا تقويميًا صحيحًا بصيغة YYYY-MM-DD.',
 
   'status.draft': 'مسودة',
   'status.submitted': 'مُقدَّم',
@@ -2840,6 +3850,10 @@ const ar: TranslationMap = {
   'oh.event.notePlaceholder': "ملاحظة تنسيق إدارية مختصرة وغير سريرية…",
   'oh.event.submit': "تسجيل الحدث",
   'oh.event.submitting': "جارٍ التسجيل…",
+  'oh.event.leaveTitle': 'المغادرة دون الحفظ؟',
+  'oh.event.leaveMessage': 'سيتم تجاهل التغييرات غير المسجلة في هذا الحدث.',
+  'oh.event.leaveCancel': 'المتابعة',
+  'oh.event.leaveConfirm': 'المغادرة',
   'oh.status.pending_acknowledgement': "في انتظار التأكيد",
   'oh.status.acknowledged': "تم التأكيد",
   'oh.status.completed': "اكتملت المتابعة",
@@ -2950,6 +3964,13 @@ const ar: TranslationMap = {
   'prevention.register.all': "الكل",
   'prevention.register.retry': "إعادة المحاولة",
   'prevention.register.viewDetails': "عرض تفاصيل الإجراء",
+  'prevention.register.searchLabel': "البحث في سجل الإجراءات",
+  'prevention.register.searchPlaceholder': "المرجع أو العنوان أو الوصف أو التاريخ",
+  'prevention.register.searchClear': "مسح البحث",
+  'prevention.register.searchEmpty': "لا توجد إجراءات تطابق البحث أو معايير التصفية.",
+  'prevention.register.previousPage': "الصفحة السابقة",
+  'prevention.register.nextPage': "الصفحة التالية",
+  'prevention.register.page': "صفحة {page}",
   'prevention.create.title': "إجراء CAPA جديد",
   'prevention.create.subtitle': "صياغة إجراء تصحيحي أو وقائي",
   'prevention.create.actionTitle': "عنوان الإجراء *",
@@ -2972,7 +3993,7 @@ const ar: TranslationMap = {
   'prevention.create.validation.title': "يجب أن يحتوي العنوان على 3 أحرف على الأقل.",
   'prevention.create.validation.description': "يجب أن يحتوي الوصف على 5 أحرف على الأقل.",
   'prevention.create.validation.rationale': "يجب أن يحتوي المبرر على 5 أحرف على الأقل.",
-  'prevention.create.validation.targetDate': "يجب أن يكون التاريخ المستهدف بصيغة YYYY-MM-DD.",
+  'prevention.create.validation.targetDate': "التاريخ المستهدف غير صالح. أدخل تاريخًا تقويميًا صحيحًا بصيغة YYYY-MM-DD.",
   'prevention.create.validation.surveillanceReference': "يجب أن يكون المرجع ملاحظة مراقبة مجمعة دون مرجع AES فردي.",
   'prevention.create.placeholder.title': "مثال: توفير حاويات آمنة للأدوات الحادة",
   'prevention.create.placeholder.description': "صف الإجراء المقترح",
@@ -3258,6 +4279,9 @@ const ar: TranslationMap = {
   'reset.inProgress': "جارٍ إعادة ضبط قاعدة البيانات…",
   'reset.successTitle': "تمت إعادة الضبط بنجاح",
   'reset.successMessage': "تمت استعادة سيناريو العرض التجريبي.",
+  'reset.successDeclarationsCount': "عدد التصريحات: {count}",
+  'reset.successCapaCount': "عدد إجراءات CAPA: {count}",
+  'reset.successAuditReset': "تمت إعادة ضبط سجل التدقيق",
   'reset.errorTitle': "فشل إعادة الضبط",
   'reset.errorMessage': "حدث خطأ أثناء تنفيذ عملية إعادة الضبط المعاملاتية:",
 
@@ -3302,6 +4326,8 @@ const ar: TranslationMap = {
   'notificationCentre.errorLoad': "تعذّر تحميل الإشعارات.",
   'notificationCentre.errorNavigation': "الوجهة غير موجودة أو تم رفض الوصول.",
   'notificationCentre.errorStale': "قد يكون هذا الإشعار قديمًا أو لم يعد لديك حق الوصول إليه.",
+  'notificationCentre.errorUnsupported': "لا يمكن فتح هذا النوع من الإشعارات.",
+  'notificationCentre.unsupported': "إشعار غير مدعوم",
   'notificationCentre.techAdminRestricted': "لا يملك مسؤولو النظام التقنيون صلاحية الوصول إلى إشعارات العمليات.",
   'notificationCentre.a11y.unreadBadge': "إشعارات غير مقروءة",
   'notificationCentre.a11y.notificationItem': "إشعار",
@@ -3320,6 +4346,128 @@ const ar: TranslationMap = {
   'access.demo': 'وضع العرض التوضيحي',
   'access.signInNoticeTitle': 'تسجيل الدخول غير متاح',
   'access.signInNoticeBody': 'تسجيل الدخول عبر الإنترنت غير مفعّل في هذا النموذج الأولي غير المتصل. لا تتوفر مصادقة حقيقية. اختر «وضع العرض التوضيحي» للمتابعة باستخدام أدوار وبيانات اصطناعية.',
+  'access.academy': 'الأكاديمية',
+  'academy.title': 'أكاديمية SANAD',
+  'academy.description': 'تعلم مستقل حول حوادث التعرض المهني للدم.',
+  'academy.independentNotice': 'الأكاديمية متاحة بحرية دون بلاغ AES أو خطة متابعة أو المشاركة في بحث.',
+  'academy.module.understand': 'فهم حوادث التعرض للدم',
+  'academy.module.respond': 'التصرف فوراً',
+  'academy.module.consult': 'طلب الاستشارة الطبية دون تأخير',
+  'academy.module.followup': 'فهم المتابعة',
+  'academy.module.prevent': 'الوقاية من حوادث التعرض للدم',
+  'academy.unavailable': 'قيد الإعداد',
+  'academy.glossary': 'فتح المسرد',
+  'academy.glossary.searchLabel': 'البحث في المسرد',
+  'academy.glossary.searchPlaceholder': 'ابحث عن مصطلح أو اسم بديل',
+  'academy.glossary.clearSearch': 'مسح البحث',
+  'academy.glossary.empty': 'لا توجد مصطلحات منشورة متاحة حالياً.',
+  'academy.glossary.noResults': 'لا توجد مصطلحات تطابق هذا البحث.',
+  'academy.glossary.openTerm': 'قراءة التعريف',
+  'academy.glossary.unavailable': 'هذا المصطلح المنشور غير متاح باللغة المحددة.',
+  'academy.glossary.aliases': 'يُعرف أيضاً باسم',
+  'academy.reference.type': 'نوع المصدر',
+  'academy.reference.type.guideline': 'إرشاد أو دليل',
+  'academy.reference.type.systematicReview': 'مراجعة منهجية',
+  'academy.reference.type.primaryStudy': 'دراسة أصلية',
+  'academy.reference.type.policy': 'سياسة أو وثيقة مؤسسية',
+  'academy.reference.type.technical': 'وثائق تقنية',
+  'academy.reference.type.other': 'مصدر آخر',
+  'academy.reference.context': 'سياق المرجع',
+  'academy.reference.limitations': 'القيود المذكورة',
+  'academy.reference.listed': 'مرجع مدرج في المحتوى التعليمي؛ ووجوده لا يعني اعتماده سريرياً.',
+  'academy.reference.external': 'فتح مورد خارجي',
+  'academy.reference.externalOffline': 'يتطلب هذا المورد الخارجي اتصالاً بالإنترنت ولن يُنزّل تلقائياً.',
+  'academy.reference.externalError': 'تعذر فتح هذا المورد الخارجي.',
+  'academy.reference.localArtifact': 'مورد محلي مذكور',
+  'academy.progress.title': 'تقدمي التعليمي',
+  'academy.progress.empty': 'لا توجد وحدات منشورة متاحة لعرض التقدم.',
+  'academy.progress.privacyNotice': 'هذا التقدم مؤقت ومحفوظ في الذاكرة فقط خلال استخدام التطبيق الحالي، وغير مرتبط بحساب أو دور أو بيانات بحثية. امسحه قبل مشاركة هذا الجهاز.',
+  'academy.progress.moduleViewed': 'تم عرض الوحدة',
+  'academy.progress.moduleNotViewed': 'لم تُعرض الوحدة',
+  'academy.progress.moduleCoverage': 'اكتملت {completed} من أصل {total} دروس',
+  'academy.progress.lessonNotStarted': 'لم يبدأ',
+  'academy.progress.lessonInProgress': 'قيد التقدم',
+  'academy.progress.lessonCompleted': 'مكتمل',
+  'academy.progress.activityNotStarted': 'لم تُرسل',
+  'academy.progress.activityAttempted': 'تم إرسال الإجابة',
+  'academy.progress.activityCompleted': 'مكتمل',
+  'academy.progress.activityLabel': 'النشاط {number}',
+  'academy.progress.reset': 'مسح تقدم هذه الجلسة',
+  'academy.progress.resetTitle': 'مسح التقدم؟',
+  'academy.progress.resetBody': 'سيتم مسح مؤشرات التعلم المؤقتة لهذه الجلسة.',
+  'academy.progress.resetConfirm': 'مسح',
+  'academy.progress.cancel': 'إلغاء',
+  'academy.missions.title': 'مهام التعلم',
+  'academy.missions.sessionNotice': 'تعكس المهام تقدمك المؤقت في هذه الجلسة فقط. ولا تقيس الكفاءة السريرية أو الشهادة.',
+  'academy.missions.emptyTitle': 'لا توجد مهام منشورة بعد',
+  'academy.missions.emptyBody': 'ستظهر المهام عند نشر وحدات أو دروس أو موارد تعليمية بلغتك.',
+  'academy.missions.notStarted': 'جاهزة للاستكشاف',
+  'academy.missions.inProgress': 'قيد التقدم',
+  'academy.missions.completed': 'مكتملة',
+  'academy.missions.open': 'فتح المورد',
+  'academy.missions.suggestionsTitle': 'اقتراحات اختيارية',
+  'academy.missions.suggestionsNote': 'المعجم مورد مرتبط ولا يُحتسب كمهمة مكتملة.',
+  'academy.missions.openSuggestion': 'قراءة المصطلح',
+  'academy.missions.optionalResource': 'مورد اختياري',
+  'academy.missions.progressLink': 'عرض تقدمي',
+  'academy.mission.module.title': 'أكمل نشاطاً في الوحدة: {resource}',
+  'academy.mission.module.purpose': 'أرسل نشاطاً تعليمياً منشوراً واحداً على الأقل في هذه الوحدة.',
+  'academy.mission.lesson.title': 'أكمل درساً: {resource}',
+  'academy.mission.lesson.purpose': 'أرسل كل نشاط تعليمي منشور في هذا الدرس. ولا تؤثر صحة الإجابات في التقدم.',
+  'academy.mission.activity.title': 'أرسل نشاطاً: {resource}',
+  'academy.mission.activity.purpose': 'أرسل هذا النشاط التعليمي. ولا تؤثر صحة الإجابة في التقدم.',
+  'academy.mission.scenario.title': 'استكشف السيناريو: {resource}',
+  'academy.mission.scenario.purpose': 'اتبع الاختيارات حتى الإحاطة النهائية للسيناريو الخيالي.',
+  'academy.search.title': 'البحث في الأكاديمية',
+  'academy.search.inputLabel': 'البحث عن موارد تعليمية',
+  'academy.search.placeholder': 'موضوع، درس، مصطلح…',
+  'academy.search.clear': 'مسح البحث',
+  'academy.search.prompt': 'ابحث في الوحدات والدروس والمصطلحات والمراجع والمهام المنشورة.',
+  'academy.search.noResults': 'لا توجد نتائج تطابق هذا البحث.',
+  'academy.search.noPublishedContent': 'لا يوجد محتوى تعليمي منشور بهذه اللغة.',
+  'academy.search.type.module': 'وحدة',
+  'academy.search.type.lesson': 'درس',
+  'academy.search.type.glossary': 'معجم',
+  'academy.search.type.reference': 'مرجع',
+  'academy.search.type.mission': 'مهمة',
+  'academy.backToAccess': 'العودة إلى شاشة الدخول',
+  'academy.empty.title': 'يجري إعداد محتوى الأكاديمية',
+  'academy.empty.body': 'ستظهر وحدات التعلم المنشورة هنا عند جاهزيتها.',
+  'academy.module.published': 'منشور',
+  'academy.module.open': 'فتح الوحدة',
+  'academy.module.noLessons': 'لا تتوفر حالياً دروس منشورة في هذه الوحدة.',
+  'academy.module.notFound': 'تعذر العثور على هذه الوحدة المنشورة.',
+  'academy.lesson.open': 'فتح الدرس',
+  'academy.lesson.notFound': 'تعذر العثور على هذا الدرس المنشور.',
+  'academy.loading': 'جارٍ تحميل محتوى الأكاديمية…',
+  'academy.loadError': 'تعذر تحميل محتوى الأكاديمية. حاول مرة أخرى.',
+  'academy.retry': 'إعادة المحاولة',
+  'academy.backToCatalogue': 'العودة إلى الفهرس',
+  'academy.minutes': 'دقيقة',
+  'academy.activitiesUnavailable': 'أنشطة هذا الدرس غير متاحة بعد.',
+  'academy.activity.submit': 'إرسال الإجابة',
+  'academy.activity.retry': 'أعد المحاولة',
+  'academy.activity.correct': 'إجابة صحيحة.',
+  'academy.activity.incorrect': 'هذه الإجابة لا تطابق الإجابة المتوقعة.',
+  'academy.activity.multiSelectHint': 'اختر جميع الإجابات المناسبة.',
+  'academy.activity.selectExactly': 'اختر {count} إجابات بالضبط.',
+  'academy.activity.selectRange': 'اختر من {minimum} إلى {maximum} إجابات.',
+  'academy.activity.moveUp': 'تحريك إلى الأعلى',
+  'academy.activity.moveDown': 'تحريك إلى الأسفل',
+  'academy.activity.matchWith': 'طابق',
+  'academy.activity.matchingOneToOne': 'طابق كل عنصر في اليسار مع عنصر مختلف في اليمين.',
+  'academy.activity.matchingReuseAllowed': 'طابق كل عنصر في اليسار مع عنصر في اليمين؛ يمكن إعادة استخدام العنصر نفسه.',
+  'academy.activity.unavailable': 'هذا النشاط المنشور غير متاح باللغة المحددة.',
+  'academy.activity.scenarioUnavailable': 'أنشطة السيناريو غير مدعومة بعد.',
+  'academy.scenario.instructions': 'اختر أحد الخيارات ثم أكّد للمتابعة.',
+  'academy.scenario.step': 'الخطوة {step}',
+  'academy.scenario.confirm': 'تأكيد الاختيار',
+  'academy.scenario.complete': 'اكتمل السيناريو.',
+  'academy.scenario.review': 'مراجعة السيناريو المكتمل',
+  'academy.reader.disclaimer': 'محتوى التعلم وحده لا يثبت الكفاءة السريرية.',
+  'academy.section.imageUnavailable': 'هذه الصورة المحلية غير متاحة في هذا الإصدار.',
+  'academy.section.objectiveUnavailable': 'هذا الهدف المنشور غير متاح.',
+  'academy.section.contentUnavailable': 'هذا المحتوى غير متاح باللغة المحددة.',
   'onboarding.lang.overline': 'لغة النظام',
   'onboarding.lang.title': 'اختر لغة النظام',
   'onboarding.lang.subtitle': 'حدد لغة العرض للنموذج الأولي للمستشفى.',

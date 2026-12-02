@@ -260,21 +260,24 @@ describe('Phase 2C.7 — End-to-End Workflow Integration & Demonstration Readine
   describe('Complete End-to-End Operational Lifecycle', () => {
     test('full progression: declaration -> review -> correction -> OH follow-up -> surveillance -> CAPA', async () => {
       // ── Step 1: Exposed Professional creates and submits an AES declaration
-      const draftId = await db.createDraft({
-        declared_by_user_id: exposedUserId,
-        incident_date: '2026-11-12T14:30:00Z',
-        incident_type: 'percutaneous_exposure',
-        circumstances: 'Prélèvement sanguin per-opératoire',
-        exposure_description: 'Piqûre profonde avec aiguille creuse 21G',
-        protective_measures_taken: 'Gants chirurgicaux',
-        department_code: 'CHIR-ORTHO',
-      });
+      const draftId = await db.createDraft(
+        {
+          declared_by_user_id: exposedUserId,
+          incident_date: '2026-11-12T14:30:00Z',
+          incident_type: 'percutaneous_exposure',
+          circumstances: 'Prélèvement sanguin per-opératoire',
+          exposure_description: 'Piqûre profonde avec aiguille creuse 21G',
+          protective_measures_taken: 'Gants chirurgicaux',
+          department_code: 'CHIR-ORTHO',
+        },
+        exposedUserId,
+      );
       expect(draftId).toBeGreaterThan(0);
 
       const draftDecl = await db.getDeclarationById(draftId, exposedUserId);
       expect(draftDecl!.status).toBe('draft');
 
-      await db.submitDeclaration(draftId);
+      await db.submitDeclaration(draftId, exposedUserId);
       const submittedDecl = await db.getDeclarationById(draftId, exposedUserId);
       expect(submittedDecl!.status).toBe('submitted');
 

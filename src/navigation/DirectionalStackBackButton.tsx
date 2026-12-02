@@ -3,7 +3,7 @@ import React from 'react';
 import { TouchableOpacity, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { AppIcon } from '../components/AppIcon';
-import { aesColors, aesRadii } from '../theme/tokens';
+import { aesRadii } from '../theme/tokens';
 import {
   getLayoutTextAlign,
   t,
@@ -31,9 +31,16 @@ const STACK_TITLE_KEYS: Partial<Record<string, TranslationKey>> = {
   preventionRegister: 'prevention.register.title',
   preventionCreate: 'prevention.create.title',
   preventionActionDetail: 'prevention.detail.title',
+  academyGlossary: 'academy.glossary',
+  academyMissions: 'academy.missions.title',
+  academySearch: 'academy.search.title',
   helpGlossary: 'helpGlossary.title',
   aesGuardianProfile: 'profile.title',
   notificationCentre: 'notificationCentre.title',
+  urgentFirstAid: 'nurse.urgent.title',
+  personalCare: 'nurse.care.title',
+  clinicianCareQueue: 'nurse.clinician.title',
+  clinicianCareDetail: 'oh.detail.title',
 };
 
 export function getDirectionalStackBackSide(locale: Parameters<typeof t>[1]): 'left' | 'right' {
@@ -57,6 +64,7 @@ export const DirectionalStackBackButton: React.FC<DirectionalStackBackButtonProp
   const navigation = useNavigation();
   const locale = useLocale();
   const rtl = useLayoutDirection() === 'rtl';
+  const { colors } = useTheme();
   const expectedSide = rtl ? 'right' : 'left';
 
   if (side !== expectedSide || !navigation.canGoBack()) {
@@ -75,7 +83,7 @@ export const DirectionalStackBackButton: React.FC<DirectionalStackBackButtonProp
       <AppIcon
         name="back"
         size={22}
-        color={aesColors.textPrimary}
+        color={colors.foreground}
       />
     </TouchableOpacity>
   );
