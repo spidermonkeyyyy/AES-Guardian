@@ -1,3 +1,8 @@
+/**
+ * @deprecated Legacy style-factory helpers with zero active consumers.
+ * Use `useTheme()`, `AppText`, `AppTextInput`, `AesButton`/`AppButton`,
+ * and `AesCard`/`AppCard` directly instead. Retained for backward compatibility.
+ */
 import { useTheme } from '../theme/ThemeContext';
 import { spacing, typography, shapes } from '../theme/tokens';
 

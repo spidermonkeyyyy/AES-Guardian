@@ -1,9 +1,14 @@
 import React from 'react';
-import { View, StyleSheet, ViewStyle, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, ViewStyle } from 'react-native';
 import { shapes, spacing } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeContext';
+import { SanadPressable } from './SanadPressable';
 
-interface AppCardProps {
+/**
+ * Shared low-level surface card.
+ * Workflow screens across AES Guardian and Academy primarily use `AesCard`.
+ */
+export interface AppCardProps {
   children: React.ReactNode;
   style?: ViewStyle | ViewStyle[];
   onPress?: () => void;
@@ -28,9 +33,15 @@ export const AppCard: React.FC<AppCardProps> = ({
 
   if (onPress) {
     return (
-      <TouchableOpacity style={cardStyle} onPress={onPress} activeOpacity={0.7}>
+      <SanadPressable
+        accessibilityRole="button"
+        style={cardStyle}
+        onPress={onPress}
+        rippleTone="surface"
+        pressedOpacity={0.86}
+      >
         {children}
-      </TouchableOpacity>
+      </SanadPressable>
     );
   }
 

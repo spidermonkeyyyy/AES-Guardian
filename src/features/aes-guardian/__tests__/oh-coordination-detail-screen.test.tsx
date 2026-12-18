@@ -16,11 +16,12 @@ import { StyleSheet } from 'react-native';
 import { OhCoordinationDetailScreen } from '../screens/OhCoordinationDetailScreen';
 import {
   initializeDatabase,
-  resetDatabaseForTesting,
   getDatabase,
   useDemoRoleStore,
   UNAUTHENTICATED_CONTEXT,
 } from '../../../core';
+import { resetDatabaseForTesting } from '../../../core/testing';
+import { getDatabaseForTesting } from '../../../core/database';
 import { ThemeProvider } from '../../../theme/ThemeContext';
 import { setLocale, t } from '../../../localization';
 import { ThemeTestControls } from '../test-support/ThemeTestControls';
@@ -311,7 +312,7 @@ describe('Phase 2D.2C.3.4: OhCoordinationDetailScreen Runtime-Consumption Tests'
       {
         declared_by_user_id: 1,
         incident_date: '2026-04-01',
-        incident_type: 'sexual_assault',
+        incident_type: 'other',
       },
       1,
     );
@@ -321,7 +322,10 @@ describe('Phase 2D.2C.3.4: OhCoordinationDetailScreen Runtime-Consumption Tests'
       coordination_reason: 'specialized_evaluation',
     });
     // Clear the reference number
-    await (db as any).db.execute("UPDATE aes_declarations SET reference_number = '' WHERE id = ?", [unlinkedDeclId]);
+    await getDatabaseForTesting().execute(
+      "UPDATE aes_declarations SET reference_number = '' WHERE id = ?",
+      [unlinkedDeclId],
+    );
 
     mockRouteParams = { coordinationId: unlinkedCoordId };
 

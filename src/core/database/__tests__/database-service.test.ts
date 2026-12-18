@@ -1,4 +1,8 @@
-jest.mock('@op-engineering/op-sqlite', () => ({ open: jest.fn() }));
+jest.mock('@op-engineering/op-sqlite', () => ({
+  open: jest.fn(),
+  isSQLCipher: () => false,
+  isLibsql: () => false,
+}));
 
 import { open } from '@op-engineering/op-sqlite';
 import { DatabaseService } from '../DatabaseService';

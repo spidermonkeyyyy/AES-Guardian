@@ -9,14 +9,15 @@
  */
 
 import React from 'react';
-import { StyleSheet } from 'react-native';
-import { render, fireEvent, act } from '@testing-library/react-native';
+import { Alert, StyleSheet } from 'react-native';
+import { render, fireEvent, act, waitFor } from '@testing-library/react-native';
 import {
   initializeDatabase,
-  resetDatabaseForTesting,
   getDatabase,
   useDemoRoleStore,
 } from '../../../core';
+import { resetDatabaseForTesting } from '../../../core/testing';
+import { getDatabaseForTesting } from '../../../core/database';
 import { ThemeProvider } from '../../../theme/ThemeContext';
 import { setLocale, t, translations } from '../../../localization';
 import { aesTypography } from '../../../theme/tokens';
@@ -30,6 +31,7 @@ const { clearAllMockStores } = require('@op-engineering/op-sqlite');
 
 const mockNavigate = jest.fn();
 const mockGoBack = jest.fn();
+let mockCanGoBack = true;
 let mockRouteParams: { declarationId?: number } = {};
 
 jest.mock('@react-navigation/native', () => {
@@ -39,6 +41,7 @@ jest.mock('@react-navigation/native', () => {
     useNavigation: () => ({
       navigate: mockNavigate,
       goBack: mockGoBack,
+      canGoBack: () => mockCanGoBack,
     }),
     useRoute: () => ({
       params: mockRouteParams,
@@ -50,6 +53,7 @@ jest.mock('@react-navigation/native', () => {
 describe('AES Guardian Phase 2E.1.4.3.1: Batch 4 Acceptance Audit & Targeted Verification', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockCanGoBack = true;
     mockRouteParams = {};
     setLocale('fr');
     clearAllMockStores();
@@ -436,7 +440,7 @@ describe('AES Guardian Phase 2E.1.4.3.1: Batch 4 Acceptance Audit & Targeted Ver
       });
 
       // 5. Foreign exposed_professional submitted declaration (another declarant)
-      const foreignUserId = await db.insertDemoUser({
+      const foreignUserId = await getDatabaseForTesting().insertDemoUser({
         username: 'prof.demo.foreign.batch4.list',
         display_name: 'Autre Professionnel (Démo)',
         role: 'exposed_professional',
@@ -475,32 +479,21 @@ describe('AES Guardian Phase 2E.1.4.3.1: Batch 4 Acceptance Audit & Targeted Ver
 
       // The create action is represented by its button, with a Hugeicons plus glyph.
       expect(getByTestId('new-declaration-button')).toBeTruthy();
+      expect(getByTestId('declaration-list').props.keyboardDismissMode).toBe('on-drag');
+      expect(getByTestId('declaration-list').props.keyboardShouldPersistTaps).toBe('handled');
     });
 
-    it('admin_reviewer sees facility-wide declarations and has review queue shortcut', async () => {
-      useDemoRoleStore.getState().setRole('admin_reviewer');
-
-      const { findByText, getByTestId, queryByTestId } = render(
+    it('top Back control returns to the previous screen when the stack can go back', () => {
+      const { getByLabelText } = render(
         <ThemeProvider>
           <DeclarationListScreen />
         </ThemeProvider>
       );
 
-      // Admin sees records from both User 1 and User 4
-      expect(await findByText('Blood splash in ER')).toBeTruthy();
-      expect(await findByText('Foreign declarant exposure')).toBeTruthy();
+      fireEvent.press(getByLabelText(t('app.back', 'fr')));
 
-      // Header is "Toutes les déclarations"
-      expect(await findByText('Toutes les déclarations')).toBeTruthy();
-
-      // Review queue shortcut button is present and navigates to adminReviewQueue
-      const queueBtn = getByTestId('admin-queue-shortcut');
-      expect(queueBtn).toBeTruthy();
-      fireEvent.press(queueBtn);
-      expect(mockNavigate).toHaveBeenCalledWith('adminReviewQueue');
-
-      // Admin does not see the create-declaration action.
-      expect(queryByTestId('new-declaration-button')).toBeNull();
+      expect(mockGoBack).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).not.toHaveBeenCalledWith('aesGuardianWorkspace');
     });
 
     it('blocks oh_professional, quality_staff, and tech_admin from declaration list without DB query', async () => {
@@ -594,15 +587,6 @@ describe('AES Guardian Phase 2E.1.4.3.1: Batch 4 Acceptance Audit & Targeted Ver
 
       expect(await findByText('Sharp needlestick in ICU')).toBeTruthy();
 
-      // Change role to admin_reviewer while mounted
-      act(() => {
-        useDemoRoleStore.getState().setRole('admin_reviewer');
-      });
-
-      // Now foreign declarant is visible
-      expect(await findByText('Foreign declarant exposure')).toBeTruthy();
-      expect(await findByText('Toutes les déclarations')).toBeTruthy();
-
       // Change role to oh_professional -> instantly restricted
       act(() => {
         useDemoRoleStore.getState().setRole('oh_professional');
@@ -664,7 +648,7 @@ describe('AES Guardian Phase 2E.1.4.3.1: Batch 4 Acceptance Audit & Targeted Ver
         },
         1,
       );
-      await (getDatabase() as any).db.execute(
+      await getDatabaseForTesting().execute(
         'UPDATE aes_declarations SET reference_number = ? WHERE id = ?',
         ['', declarationId],
       );
@@ -742,7 +726,7 @@ describe('AES Guardian Phase 2E.1.4.3.1: Batch 4 Acceptance Audit & Targeted Ver
       });
 
       // 4. Foreign exposed_professional declaration
-      const foreignUserId = await db.insertDemoUser({
+      const foreignUserId = await getDatabaseForTesting().insertDemoUser({
         username: 'prof.demo.foreign.batch4.details',
         display_name: 'Autre Professionnel (Démo)',
         role: 'exposed_professional',
@@ -804,7 +788,7 @@ describe('AES Guardian Phase 2E.1.4.3.1: Batch 4 Acceptance Audit & Targeted Ver
 
     it('uses a neutral reference fallback instead of exposing a database ID', async () => {
       useDemoRoleStore.getState().setRole('exposed_professional');
-      await (getDatabase() as any).db.execute(
+      await getDatabaseForTesting().execute(
         'UPDATE aes_declarations SET reference_number = ? WHERE id = ?',
         ['', declIdDraft],
       );
@@ -975,72 +959,6 @@ describe('AES Guardian Phase 2E.1.4.3.1: Batch 4 Acceptance Audit & Targeted Ver
       });
     });
 
-    it('displays correction banner and navigates to correctionResponse for exposed_professional', async () => {
-      useDemoRoleStore.getState().setRole('exposed_professional');
-      mockRouteParams = { declarationId: declIdCorrection };
-
-      const { findByTestId, findByText } = render(
-        <ThemeProvider>
-          <DeclarationDetailsScreen />
-        </ThemeProvider>
-      );
-
-      expect(await findByText('Demande de correction reçue')).toBeTruthy();
-      expect(await findByText('Please specify room number')).toBeTruthy();
-
-      const respondBtn = await findByTestId('respond-correction-button');
-      expect(respondBtn).toBeTruthy();
-      fireEvent.press(respondBtn);
-      expect(mockNavigate).toHaveBeenCalledWith('correctionResponse', {
-        declarationId: declIdCorrection,
-        reviewId: expect.any(Number),
-      });
-    });
-
-    it('displays admin review action and create coordination buttons only for admin_reviewer', async () => {
-      // 1. As exposed_professional -> absent
-      useDemoRoleStore.getState().setRole('exposed_professional');
-      mockRouteParams = { declarationId: declId1 };
-
-      const { findByTestId, getByTestId, queryByTestId, unmount } = render(
-        <ThemeProvider>
-          <DeclarationDetailsScreen />
-        </ThemeProvider>
-      );
-
-      await findByTestId('tab-status');
-      fireEvent.press(getByTestId('tab-status'));
-      expect(queryByTestId('admin-review-action-button')).toBeNull();
-      expect(queryByTestId('create-coordination-button')).toBeNull();
-
-      unmount();
-
-      // 2. As admin_reviewer -> present and navigate correctly
-      useDemoRoleStore.getState().setRole('admin_reviewer');
-      const adminRender = render(
-        <ThemeProvider>
-          <DeclarationDetailsScreen />
-        </ThemeProvider>
-      );
-
-      await adminRender.findByTestId('tab-status');
-      fireEvent.press(adminRender.getByTestId('tab-status'));
-
-      const reviewBtn = adminRender.getByTestId('admin-review-action-button');
-      const coordBtn = adminRender.getByTestId('create-coordination-button');
-      expect(reviewBtn).toBeTruthy();
-      expect(coordBtn).toBeTruthy();
-
-      fireEvent.press(reviewBtn);
-      expect(mockNavigate).toHaveBeenCalledWith('adminReviewAction', {
-        declarationId: declId1,
-      });
-
-      fireEvent.press(coordBtn);
-      expect(mockNavigate).toHaveBeenCalledWith('createCoordination', {
-        declarationId: declId1,
-      });
-    });
 
     it('clears previous declaration and reloads when switching role or user while open', async () => {
       useDemoRoleStore.getState().setRole('exposed_professional');
@@ -1062,6 +980,39 @@ describe('AES Guardian Phase 2E.1.4.3.1: Batch 4 Acceptance Audit & Targeted Ver
       });
 
       expect((await findAllByText('Accès non autorisé')).length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('shows recoverable load error instead of not-found when loading declaration details throws, and recovers on retry', async () => {
+      setLocale('fr');
+      useDemoRoleStore.getState().setRole('exposed_professional');
+      mockRouteParams = { declarationId: declId1 };
+      const db = getDatabase();
+      const getSpy = jest
+        .spyOn(db, 'getDeclarationById')
+        .mockRejectedValueOnce(new Error('SQLite details read fault'));
+      const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+
+      const { findByTestId, queryByText, getByText } = render(
+        <ThemeProvider>
+          <DeclarationDetailsScreen />
+        </ThemeProvider>
+      );
+
+      expect(await findByTestId('declaration-details-load-error')).toBeTruthy();
+      expect(getByText(t('declaration.loadErrorTitle', 'fr'))).toBeTruthy();
+      expect(getByText(t('declaration.loadErrorDetail', 'fr'))).toBeTruthy();
+      expect(queryByText(t('details.notFound', 'fr'))).toBeNull();
+      expect(alertSpy).not.toHaveBeenCalledWith(t('error.generic', 'fr'), expect.anything());
+
+      getSpy.mockRestore();
+      await act(async () => {
+        fireEvent.press(await findByTestId('declaration-details-retry'));
+      });
+
+      await waitFor(async () => {
+        expect(await findByTestId('tab-summary')).toBeTruthy();
+      });
+      alertSpy.mockRestore();
     });
   });
 
@@ -1100,6 +1051,18 @@ describe('AES Guardian Phase 2E.1.4.3.1: Batch 4 Acceptance Audit & Targeted Ver
       'details.createCoordination',
       'details.respondToCorrection',
       'details.correctionPending',
+      'app.retry',
+      'form.autoSaved',
+      'form.submitDraftBeforeError',
+      'form.submitPersistenceError',
+      'declaration.loadErrorTitle',
+      'declaration.loadErrorDetail',
+      'correction.validationTitle',
+      'correction.loadErrorDetail',
+      'correction.saveErrorDetail',
+      'incident.restoreError',
+      'incident.recordErrorDetail',
+      'incident.draftFlushFailed',
     ] as const;
 
     const locales = ['fr', 'en', 'ar'] as const;

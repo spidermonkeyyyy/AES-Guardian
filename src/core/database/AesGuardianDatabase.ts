@@ -27,6 +27,12 @@
 import { DatabaseService } from './DatabaseService';
 import { formatLocalIsoDate, parseIsoDate } from '../../components/saved/dateOnly';
 import { evaluateFollowUpReminders } from '../../features/aes-guardian/care-follow-up-reminders';
+import { CLINICAL_PROTOCOL_CONFIG } from '../../features/aes-guardian/config/clinicalProtocolConfig';
+import {
+  serializePillarAtoBExposureHandoff,
+  type PillarAtoBExposureHandoff,
+} from '../domain/handoff';
+import { insertAuthorizedCarePlan } from './authorized-care-plan-creation';
 import type {
   AdministrativeReview,
   AesDeclaration,
@@ -81,7 +87,9 @@ import type {
   SqlQueryExecutor,
   TransactionExecutor,
   CapaCreationOperation,
+  StartupProtocolApprovalState,
 } from './types';
+import { SanadApplicationError } from '../diagnostics';
 import {
   canonicalCapaPayload,
   CapaOperationIdCollisionError,
@@ -107,7 +115,7 @@ import {
 } from './types';
 
 /** Current schema version. Increment when migrations are added. */
-const CURRENT_SCHEMA_VERSION = 12;
+const CURRENT_SCHEMA_VERSION = 17;
 
 /**
  * Ordered list of migrations.
@@ -609,6 +617,230 @@ export const MIGRATIONS: Array<{
        ON care_follow_up_reminders(owner_user_id, is_read, created_at DESC)`,
     ],
   },
+  {
+    version: 13,
+    description: 'Add additive incident date/time precision and circumstance certainty fields',
+    up: [
+      `ALTER TABLE nurse_incidents ADD COLUMN incident_date_precision TEXT NOT NULL DEFAULT 'legacy'
+       CHECK (incident_date_precision IN ('exact', 'approximate', 'unknown', 'legacy'))`,
+      `ALTER TABLE nurse_incidents ADD COLUMN incident_date_start TEXT`,
+      `ALTER TABLE nurse_incidents ADD COLUMN incident_date_end TEXT`,
+      `ALTER TABLE nurse_incidents ADD COLUMN incident_time_precision TEXT NOT NULL DEFAULT 'legacy'
+       CHECK (incident_time_precision IN ('exact', 'approximate', 'unknown', 'legacy'))`,
+      `ALTER TABLE nurse_incidents ADD COLUMN incident_time_start TEXT`,
+      `ALTER TABLE nurse_incidents ADD COLUMN incident_time_end TEXT`,
+      `ALTER TABLE nurse_incidents ADD COLUMN circumstances_certainty TEXT NOT NULL DEFAULT 'unanswered'
+       CHECK (circumstances_certainty IN ('known', 'partial', 'unknown', 'unanswered'))`,
+    ],
+  },
+  {
+    version: 14,
+    description: 'Add durable Pillar A personal exposure lifecycle and approved record fields',
+    up: [
+      `ALTER TABLE nurse_incidents ADD COLUMN personal_lifecycle TEXT NOT NULL DEFAULT 'draft'
+       CHECK (personal_lifecycle IN ('draft', 'recorded', 'under_follow_up', 'closed'))`,
+      `ALTER TABLE nurse_incidents ADD COLUMN body_fluid_category TEXT NOT NULL DEFAULT 'unknown'
+       CHECK (body_fluid_category IN ('blood', 'potentially_infectious_body_fluid', 'unknown'))`,
+      `ALTER TABLE nurse_incidents ADD COLUMN exposure_setting TEXT NOT NULL DEFAULT 'unknown'
+       CHECK (exposure_setting IN (
+         'patient_care',
+         'specimen_handling',
+         'device_disposal',
+         'cleaning',
+         'other',
+         'unknown'
+       ))`,
+      `ALTER TABLE nurse_incidents ADD COLUMN user_pep_note TEXT`,
+      `ALTER TABLE nurse_incidents ADD COLUMN pep_note_owner TEXT NOT NULL DEFAULT 'user'
+       CHECK (pep_note_owner IN ('user'))`,
+      `ALTER TABLE nurse_incidents ADD COLUMN personal_lifecycle_changed_at TEXT`,
+      `ALTER TABLE nurse_incidents ADD COLUMN closed_at TEXT`,
+      `UPDATE nurse_incidents
+       SET personal_lifecycle = CASE
+         WHEN status = 'recorded' THEN 'recorded'
+         ELSE 'draft'
+       END,
+       personal_lifecycle_changed_at = updated_at,
+       exposure_setting = CASE
+         WHEN nursing_activity IN (
+           'patient_care',
+           'specimen_handling',
+           'device_disposal',
+           'cleaning',
+           'other'
+         ) THEN nursing_activity
+         ELSE 'unknown'
+       END`,
+      `UPDATE nurse_incidents
+       SET personal_lifecycle = 'under_follow_up'
+       WHERE id IN (SELECT incident_id FROM care_plans)
+         AND personal_lifecycle = 'recorded'`,
+    ],
+  },
+  {
+    version: 15,
+    description: 'Decouple personal incident deletion from clinician care data and add protocol approval records',
+    up: [
+      `CREATE TABLE IF NOT EXISTS protocol_approval_records (
+        protocol_version TEXT PRIMARY KEY,
+        reviewer_name TEXT NOT NULL,
+        reviewer_role TEXT NOT NULL,
+        approval_date TEXT NOT NULL
+      )`,
+      `DROP INDEX IF EXISTS idx_care_reminders_owner_unread`,
+      `DROP INDEX IF EXISTS idx_follow_up_milestones_plan_status_date`,
+      `DROP INDEX IF EXISTS idx_care_plans_owner_updated`,
+      `DROP INDEX IF EXISTS idx_care_plans_clinician_updated`,
+      `ALTER TABLE care_follow_up_reminders RENAME TO care_follow_up_reminders_legacy_v15`,
+      `ALTER TABLE follow_up_milestones RENAME TO follow_up_milestones_legacy_v15`,
+      `ALTER TABLE care_plans RENAME TO care_plans_legacy_v15`,
+      `CREATE TABLE care_plans (
+        id                          INTEGER PRIMARY KEY AUTOINCREMENT,
+        incident_id                 INTEGER UNIQUE,
+        owner_user_id               INTEGER NOT NULL REFERENCES demo_users(id) ON DELETE CASCADE,
+        assigned_clinician_user_id  INTEGER NOT NULL REFERENCES demo_users(id),
+        plan_version                TEXT NOT NULL,
+        referent_type               TEXT NOT NULL CHECK (referent_type IN (
+                                      'occupational_health_physician',
+                                      'designated_medical_referent'
+                                    )),
+        orientation_status          TEXT NOT NULL DEFAULT 'pending'
+                                      CHECK (orientation_status IN ('pending', 'provided')),
+        consultation_occurred      TEXT NOT NULL DEFAULT 'pending'
+                                      CHECK (consultation_occurred IN ('pending', 'yes', 'no')),
+        consultation_date          TEXT,
+        consultation_provenance    TEXT
+                                      CHECK (consultation_provenance IN ('nurse', 'clinician')),
+        j0_serology_status          TEXT NOT NULL DEFAULT 'pending'
+                                      CHECK (j0_serology_status IN ('pending', 'completed', 'not_applicable')),
+        j0_completed_at             TEXT,
+        j0_provenance               TEXT CHECK (j0_provenance IN ('nurse', 'clinician')),
+        j15_indicated               INTEGER NOT NULL DEFAULT 0 CHECK (j15_indicated IN (0, 1)),
+        j15_condition_note          TEXT,
+        clinician_private_note      TEXT,
+        is_synthetic                INTEGER NOT NULL DEFAULT 0 CHECK (is_synthetic IN (0, 1)),
+        created_at                  TEXT NOT NULL,
+        updated_at                  TEXT NOT NULL,
+        FOREIGN KEY (owner_user_id, incident_id)
+          REFERENCES nurse_incidents(owner_user_id, id) ON DELETE SET NULL,
+        CHECK (
+          (consultation_occurred = 'pending' AND consultation_provenance IS NULL)
+          OR (consultation_occurred IN ('yes', 'no') AND consultation_provenance IS NOT NULL)
+        ),
+        CHECK (
+          (j0_serology_status = 'completed' AND j0_completed_at IS NOT NULL AND j0_provenance IS NOT NULL)
+          OR (j0_serology_status != 'completed' AND j0_completed_at IS NULL AND j0_provenance IS NULL)
+        )
+      )`,
+      `INSERT INTO care_plans (
+        id, incident_id, owner_user_id, assigned_clinician_user_id, plan_version,
+        referent_type, orientation_status, consultation_occurred, consultation_date,
+        consultation_provenance, j0_serology_status, j0_completed_at, j0_provenance,
+        j15_indicated, j15_condition_note, clinician_private_note, is_synthetic,
+        created_at, updated_at
+      )
+      SELECT id, incident_id, owner_user_id, assigned_clinician_user_id, plan_version,
+        referent_type, orientation_status, consultation_occurred, consultation_date,
+        consultation_provenance, j0_serology_status, j0_completed_at, j0_provenance,
+        j15_indicated, j15_condition_note, clinician_private_note, is_synthetic,
+        created_at, updated_at
+      FROM care_plans_legacy_v15`,
+      `CREATE TABLE follow_up_milestones (
+        id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+        care_plan_id        INTEGER NOT NULL REFERENCES care_plans(id) ON DELETE CASCADE,
+        milestone_code      TEXT NOT NULL CHECK (milestone_code IN ('J0', 'J15', 'M1_5', 'M3')),
+        target_date         TEXT,
+        status              TEXT NOT NULL CHECK (status IN ('planned', 'completed', 'not_applicable', 'deferred')),
+        completed_at        TEXT,
+        updated_by_role     TEXT CHECK (updated_by_role IN ('nurse', 'clinician')),
+        updated_by_user_id  INTEGER REFERENCES demo_users(id),
+        created_at          TEXT NOT NULL,
+        updated_at          TEXT NOT NULL,
+        UNIQUE (care_plan_id, milestone_code),
+        CHECK ((status = 'planned' AND target_date IS NOT NULL) OR status != 'planned'),
+        CHECK ((status = 'completed' AND completed_at IS NOT NULL) OR status != 'completed')
+      )`,
+      `INSERT INTO follow_up_milestones (
+        id, care_plan_id, milestone_code, target_date, status, completed_at,
+        updated_by_role, updated_by_user_id, created_at, updated_at
+      )
+      SELECT id, care_plan_id, milestone_code, target_date, status, completed_at,
+        updated_by_role, updated_by_user_id, created_at, updated_at
+      FROM follow_up_milestones_legacy_v15`,
+      `CREATE TABLE care_follow_up_reminders (
+        id                INTEGER PRIMARY KEY AUTOINCREMENT,
+        owner_user_id     INTEGER NOT NULL REFERENCES demo_users(id) ON DELETE CASCADE,
+        milestone_id      INTEGER NOT NULL REFERENCES follow_up_milestones(id) ON DELETE CASCADE,
+        category          TEXT NOT NULL CHECK (category IN ('upcoming_soon', 'due_today', 'overdue')),
+        target_date       TEXT NOT NULL,
+        title_key         TEXT NOT NULL,
+        message_key       TEXT NOT NULL,
+        is_read           INTEGER NOT NULL DEFAULT 0 CHECK (is_read IN (0, 1)),
+        created_at        TEXT NOT NULL,
+        read_at           TEXT,
+        idempotency_key   TEXT NOT NULL UNIQUE
+      )`,
+      `INSERT INTO care_follow_up_reminders (
+        id, owner_user_id, milestone_id, category, target_date, title_key,
+        message_key, is_read, created_at, read_at, idempotency_key
+      )
+      SELECT id, owner_user_id, milestone_id, category, target_date, title_key,
+        message_key, is_read, created_at, read_at, idempotency_key
+      FROM care_follow_up_reminders_legacy_v15`,
+      `CREATE INDEX idx_care_plans_owner_updated ON care_plans(owner_user_id, updated_at DESC)`,
+      `CREATE INDEX idx_care_plans_clinician_updated ON care_plans(assigned_clinician_user_id, updated_at DESC)`,
+      `CREATE INDEX idx_follow_up_milestones_plan_status_date ON follow_up_milestones(care_plan_id, status, target_date)`,
+      `CREATE INDEX idx_care_reminders_owner_unread ON care_follow_up_reminders(owner_user_id, is_read, created_at DESC)`,
+      `DROP TABLE care_follow_up_reminders_legacy_v15`,
+      `DROP TABLE follow_up_milestones_legacy_v15`,
+      `DROP TABLE care_plans_legacy_v15`,
+    ],
+  },
+  {
+    version: 16,
+    description: 'Persist minimal explicit Pillar A to Pillar B handoff projections',
+    up: [
+      `CREATE TABLE IF NOT EXISTS pillar_a_b_handoff (
+        id                          INTEGER PRIMARY KEY AUTOINCREMENT,
+        owner_user_id               INTEGER NOT NULL REFERENCES demo_users(id) ON DELETE CASCADE,
+        incident_id                 INTEGER NOT NULL
+                                      REFERENCES nurse_incidents(id) ON DELETE CASCADE,
+        exposure_type               TEXT NOT NULL
+                                      CHECK (exposure_type IN (
+                                        'percutaneous_exposure',
+                                        'mucocutaneous_exposure',
+                                        'other'
+                                      )),
+        exposure_date               TEXT NOT NULL,
+        body_fluid_category         TEXT NOT NULL
+                                      CHECK (body_fluid_category IN (
+                                        'blood',
+                                        'potentially_infectious_body_fluid',
+                                        'unknown'
+                                      )),
+        confirmed_at                TEXT NOT NULL,
+        UNIQUE (owner_user_id, incident_id),
+        FOREIGN KEY (owner_user_id, incident_id)
+          REFERENCES nurse_incidents(owner_user_id, id) ON DELETE CASCADE
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_pillar_a_b_handoff_owner
+       ON pillar_a_b_handoff(owner_user_id, incident_id)`,
+    ],
+  },
+  {
+    version: 17,
+    description: 'Record creation-time protocol provenance for care plans',
+    up: [
+      `ALTER TABLE care_plans ADD COLUMN approved_protocol_version TEXT`,
+      `ALTER TABLE care_plans ADD COLUMN approval_reviewer_name TEXT`,
+      `ALTER TABLE care_plans ADD COLUMN approval_reviewer_role TEXT`,
+      `ALTER TABLE care_plans ADD COLUMN approval_date TEXT`,
+      `ALTER TABLE care_plans ADD COLUMN creation_approval_authorized INTEGER NOT NULL DEFAULT 0
+       CHECK (creation_approval_authorized IN (0, 1))`,
+      `CREATE INDEX IF NOT EXISTS idx_care_plans_protocol_provenance
+       ON care_plans(plan_version, creation_approval_authorized, approved_protocol_version)`,
+    ],
+  },
 ];
 
 function generateReferenceNumber(): string {
@@ -699,6 +931,14 @@ export class PreventionActionCreationUncertainError extends Error {
 export class AesGuardianDatabase {
   private readonly db: DatabaseService;
   private initialization: Promise<void> | null = null;
+  private startupProtocolVerification: StartupProtocolApprovalState = {
+    active: false,
+    protocolVersion: null,
+    reviewerName: null,
+    reviewerRole: null,
+    approvalDate: null,
+  };
+  private startupApprovalQueue: Promise<void> = Promise.resolve();
 
   constructor(db: DatabaseService) {
     this.db = db;
@@ -706,7 +946,7 @@ export class AesGuardianDatabase {
 
   /**
    * Executes a SQL statement with parameters.
-   * Mirrors the older `db.run` used in tests.
+   * Internal compatibility API; not exposed through the application database facade.
    */
   async run(sql: string, params?: any[]) {
     return this.db.execute(sql, params ?? []);
@@ -760,6 +1000,134 @@ export class AesGuardianDatabase {
     }
   }
 
+  async verifyStartupProtocolApproval(config: {
+    protocolVersion: string | null;
+    reviewerName: string | null;
+    reviewerRole: string | null;
+    approvalDate: string | null;
+  }): Promise<{ active: boolean; protocolVersion: string | null }> {
+    return this.withStartupApprovalLock(() =>
+      this.verifyStartupProtocolApprovalUnlocked(config),
+    );
+  }
+
+  private async withStartupApprovalLock<T>(operation: () => Promise<T>): Promise<T> {
+    const previous = this.startupApprovalQueue;
+    let release!: () => void;
+    this.startupApprovalQueue = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    await previous;
+    try {
+      return await operation();
+    } finally {
+      release();
+    }
+  }
+
+  private async verifyStartupProtocolApprovalUnlocked(config: {
+    protocolVersion: string | null;
+    reviewerName: string | null;
+    reviewerRole: string | null;
+    approvalDate: string | null;
+  }): Promise<{ active: boolean; protocolVersion: string | null }> {
+    this.startupProtocolVerification = {
+      active: false,
+      protocolVersion: null,
+      reviewerName: null,
+      reviewerRole: null,
+      approvalDate: null,
+    };
+    if (!config.protocolVersion?.trim() ||
+        !config.reviewerName?.trim() ||
+        !config.reviewerRole?.trim() ||
+        !config.approvalDate ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(config.approvalDate) ||
+        !parseIsoDate(config.approvalDate)) {
+      return this.getStartupProtocolVerification();
+    }
+    const approvalTable = await this.db.query<{ name: string }>(
+      `PRAGMA table_info(protocol_approval_records)`,
+    );
+    if (!approvalTable.rows.some(row => row.name === 'protocol_version')) {
+      return this.getStartupProtocolVerification();
+    }
+    const approval = await this.db.query<{ protocol_version: string }>(
+      `SELECT protocol_version FROM protocol_approval_records
+       WHERE protocol_version = ? AND reviewer_name = ? AND reviewer_role = ? AND approval_date = ?`,
+      [
+        config.protocolVersion,
+        config.reviewerName,
+        config.reviewerRole,
+        config.approvalDate,
+      ],
+    );
+    if (!approval.rows[0]) {
+      return this.getStartupProtocolVerification();
+    }
+    this.startupProtocolVerification = {
+      active: true,
+      protocolVersion: config.protocolVersion,
+      reviewerName: config.reviewerName,
+      reviewerRole: config.reviewerRole,
+      approvalDate: config.approvalDate,
+    };
+    return this.getStartupProtocolVerification();
+  }
+
+  getStartupProtocolVerification(): { active: boolean; protocolVersion: string | null } {
+    return {
+      active: this.startupProtocolVerification.active,
+      protocolVersion: this.startupProtocolVerification.protocolVersion,
+    };
+  }
+
+  private async isCurrentApprovedCarePlan(
+    planId: number,
+  ): Promise<boolean> {
+    if (!this.startupProtocolVerification.active ||
+        !this.startupProtocolVerification.protocolVersion) {
+      return false;
+    }
+    const result = await this.db.query<{
+      plan_version: string;
+      is_synthetic: number;
+      approved_protocol_version: string | null;
+      approval_reviewer_name: string | null;
+      approval_reviewer_role: string | null;
+      approval_date: string | null;
+      creation_approval_authorized: number;
+      incident_is_synthetic: number | null;
+    }>(
+      `SELECT cp.plan_version, cp.is_synthetic, cp.approved_protocol_version,
+              cp.approval_reviewer_name, cp.approval_reviewer_role, cp.approval_date,
+              cp.creation_approval_authorized, ni.is_synthetic AS incident_is_synthetic
+       FROM care_plans cp
+       LEFT JOIN nurse_incidents ni ON ni.id = cp.incident_id
+       WHERE cp.id = ?`,
+      [planId],
+    );
+    const plan = result.rows[0];
+    return Boolean(
+      plan &&
+      plan.is_synthetic === 0 &&
+      (plan.incident_is_synthetic === null || plan.incident_is_synthetic === 0) &&
+      plan.creation_approval_authorized === 1 &&
+      plan.approved_protocol_version === this.startupProtocolVerification.protocolVersion &&
+      plan.plan_version === this.startupProtocolVerification.protocolVersion &&
+      plan.approved_protocol_version === plan.plan_version &&
+      Boolean(plan.approval_reviewer_name?.trim()) &&
+      Boolean(plan.approval_reviewer_role?.trim()) &&
+      Boolean(plan.approval_date &&
+        /^\d{4}-\d{2}-\d{2}$/.test(plan.approval_date) &&
+        parseIsoDate(plan.approval_date)),
+    );
+  }
+
+  private requireTransientClinicalCareContent(): never {
+    throw new Error('Clinician-derived care-plan content is transient and cannot be newly persisted.');
+  }
+
   // ────────────────────────────────────────────────────────────
   //  Schema versioning
   // ────────────────────────────────────────────────────────────
@@ -769,7 +1137,7 @@ export class AesGuardianDatabase {
       return this.initialization;
     }
 
-    const initialization = this.runInitialization();
+    const initialization = this.withStartupApprovalLock(() => this.runInitialization());
     this.initialization = initialization;
     try {
       await initialization;
@@ -781,7 +1149,22 @@ export class AesGuardianDatabase {
   }
 
   private async runInitialization(): Promise<void> {
+    this.startupProtocolVerification = {
+      active: false,
+      protocolVersion: null,
+      reviewerName: null,
+      reviewerRole: null,
+      approvalDate: null,
+    };
     const currentVersion = await this.getSchemaVersion();
+    if (currentVersion > CURRENT_SCHEMA_VERSION) {
+      throw new SanadApplicationError({
+        category: 'schema',
+        code: 'DB_UNSUPPORTED_SCHEMA',
+        retryable: false,
+        userSafeMessage: 'This database schema is newer than this app can safely read. No data was changed.',
+      });
+    }
 
     const migrationsToRun = (this as any).MIGRATIONS || MIGRATIONS;
     for (const migration of migrationsToRun) {
@@ -801,6 +1184,12 @@ export class AesGuardianDatabase {
           await this.db.execute('PRAGMA foreign_keys = ON;');
         }
       }
+      await this.verifyStartupProtocolApprovalUnlocked({
+        protocolVersion: CLINICAL_PROTOCOL_CONFIG.activeProtocolVersion,
+        reviewerName: CLINICAL_PROTOCOL_CONFIG.activeProtocolReviewerName,
+        reviewerRole: CLINICAL_PROTOCOL_CONFIG.activeProtocolReviewerRole,
+        approvalDate: CLINICAL_PROTOCOL_CONFIG.activeProtocolApprovalDate,
+      });
     }
 
     const checkResult = await this.db.query<{ sql: string }>(
@@ -908,7 +1297,92 @@ export class AesGuardianDatabase {
     }
   }
 
-  private validateNurseIncidentDraft(draft: NurseIncidentDraft): void {
+  private validateNurseIncidentDraft(draft: NurseIncidentDraft, status?: 'draft' | 'recorded'): void {
+    const datePrecision = draft.incident_date_precision ?? 'legacy';
+    const timePrecision = draft.incident_time_precision ?? 'legacy';
+    const circumstancesCertainty = draft.circumstances_certainty ?? 'unanswered';
+
+    if (!['exact', 'approximate', 'unknown', 'legacy'].includes(datePrecision)) {
+      throw new Error('Unsupported nurse incident date precision.');
+    }
+    if (!['exact', 'approximate', 'unknown', 'legacy'].includes(timePrecision)) {
+      throw new Error('Unsupported nurse incident time precision.');
+    }
+    if (!['known', 'partial', 'unknown', 'unanswered'].includes(circumstancesCertainty)) {
+      throw new Error('Unsupported nurse incident circumstances certainty.');
+    }
+
+    if (datePrecision === 'exact') {
+      if (draft.incident_date != null && !parseIsoDate(draft.incident_date)) {
+        throw new Error('Nurse incident date must use YYYY-MM-DD.');
+      }
+      if (draft.incident_date_start != null || draft.incident_date_end != null) {
+        throw new Error('Exact nurse incident date cannot include date bounds.');
+      }
+      if (status === 'recorded' && !draft.incident_date) {
+        throw new Error('Required nurse incident details are incomplete.');
+      }
+    } else if (datePrecision === 'approximate') {
+      if (draft.incident_date != null) {
+        throw new Error('Approximate nurse incident date cannot include an exact date.');
+      }
+      if (draft.incident_date_start != null && !parseIsoDate(draft.incident_date_start)) {
+        throw new Error('Approximate nurse incident date requires valid start and end dates.');
+      }
+      if (draft.incident_date_end != null && !parseIsoDate(draft.incident_date_end)) {
+        throw new Error('Approximate nurse incident date requires valid start and end dates.');
+      }
+      if (draft.incident_date_start && draft.incident_date_end &&
+        draft.incident_date_start > draft.incident_date_end) {
+        throw new Error('Nurse incident date range is inverted.');
+      }
+      if (status === 'recorded' && (!draft.incident_date_start || !draft.incident_date_end)) {
+        throw new Error('Approximate nurse incident date requires valid start and end dates.');
+      }
+    } else if (datePrecision === 'unknown') {
+      if (draft.incident_date != null || draft.incident_date_start != null || draft.incident_date_end != null) {
+        throw new Error('Unknown nurse incident date cannot include date values.');
+      }
+    }
+
+    if (timePrecision === 'exact') {
+      if (draft.incident_time != null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(draft.incident_time)) {
+        throw new Error('Nurse incident time must use HH:MM.');
+      }
+      if (draft.incident_time_start != null || draft.incident_time_end != null) {
+        throw new Error('Exact nurse incident time cannot include time bounds.');
+      }
+      if (status === 'recorded' && !draft.incident_time) {
+        throw new Error('Required nurse incident details are incomplete.');
+      }
+    } else if (timePrecision === 'approximate') {
+      if (draft.incident_time != null) {
+        throw new Error('Approximate nurse incident time cannot include an exact time.');
+      }
+      if (draft.incident_time_start != null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(draft.incident_time_start)) {
+        throw new Error('Approximate nurse incident time requires valid start and end times.');
+      }
+      if (draft.incident_time_end != null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(draft.incident_time_end)) {
+        throw new Error('Approximate nurse incident time requires valid start and end times.');
+      }
+      if (draft.incident_time_start && draft.incident_time_end) {
+        const orderedSameDay = draft.incident_time_start <= draft.incident_time_end;
+        const dateSpanAllowsOvernight = datePrecision === 'approximate' &&
+          Boolean(draft.incident_date_start && draft.incident_date_end &&
+            draft.incident_date_start < draft.incident_date_end);
+        if (!orderedSameDay && !dateSpanAllowsOvernight) {
+          throw new Error('Nurse incident time range is inverted.');
+        }
+      }
+      if (status === 'recorded' && (!draft.incident_time_start || !draft.incident_time_end)) {
+        throw new Error('Approximate nurse incident time requires valid start and end times.');
+      }
+    } else if (timePrecision === 'unknown') {
+      if (draft.incident_time != null || draft.incident_time_start != null || draft.incident_time_end != null) {
+        throw new Error('Unknown nurse incident time cannot include time values.');
+      }
+    }
+
     if (
       draft.incident_date != null &&
       !parseIsoDate(draft.incident_date)
@@ -932,6 +1406,24 @@ export class AesGuardianDatabase {
       !['not_recorded', 'unknown', 'context_only'].includes(draft.source_context_status)
     ) {
       throw new Error('Unsupported source context status.');
+    }
+    if (
+      draft.body_fluid_category != null &&
+      !['blood', 'potentially_infectious_body_fluid', 'unknown'].includes(draft.body_fluid_category)
+    ) {
+      throw new Error('Unsupported body-fluid category.');
+    }
+    if (
+      draft.exposure_setting != null &&
+      !['patient_care', 'specimen_handling', 'device_disposal', 'cleaning', 'other', 'unknown'].includes(draft.exposure_setting)
+    ) {
+      throw new Error('Unsupported exposure setting.');
+    }
+    if (draft.pep_note_owner != null && draft.pep_note_owner !== 'user') {
+      throw new Error('PEP note owner must remain user-owned.');
+    }
+    if (draft.user_pep_note != null && typeof draft.user_pep_note !== 'string') {
+      throw new Error('User PEP note must be text.');
     }
     if (draft.source_context_ref != null) {
       throw new Error('Source context references are disabled until an opaque token source is approved.');
@@ -980,7 +1472,30 @@ export class AesGuardianDatabase {
     idempotencyKey: string,
   ): Promise<number> {
     await this.requireNurseIncidentOwner(requestingUserId);
-    this.validateNurseIncidentDraft(draft);
+    const protectedFields = [
+      'owner_user_id',
+      'is_synthetic',
+      'status',
+      'personal_lifecycle',
+      'personal_lifecycle_changed_at',
+      'closed_at',
+    ];
+    if (protectedFields.some(field =>
+      Object.prototype.hasOwnProperty.call(draft, field),
+    )) {
+      throw new Error('Incident creation cannot set ownership, synthetic status or lifecycle.');
+    }
+    const normalizedDraft: NurseIncidentDraft = {
+      ...draft,
+      pep_note_owner: draft.user_pep_note !== undefined ? 'user' : draft.pep_note_owner,
+      incident_date_precision: draft.incident_date_precision ??
+        (draft.incident_date !== undefined ? 'exact' : 'legacy'),
+      incident_time_precision: draft.incident_time_precision ??
+        (draft.incident_time !== undefined ? 'exact' : 'legacy'),
+      circumstances_certainty: draft.circumstances_certainty ??
+        (draft.circumstances !== undefined ? 'known' : 'unanswered'),
+    };
+    this.validateNurseIncidentDraft(normalizedDraft);
     if (!idempotencyKey.trim() || idempotencyKey.length > 128) {
       throw new Error('A valid nurse incident idempotency key is required.');
     }
@@ -991,28 +1506,125 @@ export class AesGuardianDatabase {
     if (existing.rows[0]) return existing.rows[0].id;
 
     const now = new Date().toISOString();
+    const uncertaintyColumns = await this.db.query<{ name: string }>(
+      `PRAGMA table_info(nurse_incidents)`,
+    );
+    const hasUncertaintyColumns = uncertaintyColumns.rows.some(row =>
+      row.name === 'incident_date_precision');
+    const hasPersonalColumns = uncertaintyColumns.rows.some(row =>
+      row.name === 'personal_lifecycle');
+    if (!hasUncertaintyColumns) {
+      const legacyResult = await this.db.execute(
+        `INSERT INTO nurse_incidents (
+          owner_user_id, idempotency_key, incident_date, incident_time,
+          timezone_id, timezone_offset_minutes, exposure_type, anatomical_location,
+          device_or_mechanism, nursing_activity, circumstances, source_context_status,
+          source_context_ref, first_aid_steps_json, status, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?)`,
+        [
+          requestingUserId,
+          idempotencyKey,
+          normalizedDraft.incident_date ?? null,
+          normalizedDraft.incident_time ?? null,
+          normalizedDraft.timezone_id ?? 'UTC',
+          normalizedDraft.timezone_offset_minutes ?? 0,
+          normalizedDraft.exposure_type ?? null,
+          normalizedDraft.anatomical_location ?? null,
+          normalizedDraft.device_or_mechanism ?? null,
+          normalizedDraft.nursing_activity ?? null,
+          normalizedDraft.circumstances ?? null,
+          normalizedDraft.source_context_status ?? 'not_recorded',
+          normalizedDraft.source_context_ref ?? null,
+          normalizedDraft.first_aid_steps_json ?? '[]',
+          now,
+          now,
+        ],
+      );
+      return legacyResult.insertId!;
+    }
+    if (!hasPersonalColumns) {
+      const result = await this.db.execute(
+        `INSERT INTO nurse_incidents (
+          owner_user_id, idempotency_key, incident_date, incident_time,
+          incident_date_precision, incident_date_start, incident_date_end,
+          incident_time_precision, incident_time_start, incident_time_end,
+          circumstances_certainty,
+          timezone_id, timezone_offset_minutes, exposure_type, anatomical_location,
+          device_or_mechanism, nursing_activity, circumstances, source_context_status,
+          source_context_ref, first_aid_steps_json, status, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          requestingUserId,
+          idempotencyKey,
+          normalizedDraft.incident_date ?? null,
+          normalizedDraft.incident_time ?? null,
+          normalizedDraft.incident_date_precision,
+          normalizedDraft.incident_date_start ?? null,
+          normalizedDraft.incident_date_end ?? null,
+          normalizedDraft.incident_time_precision,
+          normalizedDraft.incident_time_start ?? null,
+          normalizedDraft.incident_time_end ?? null,
+          normalizedDraft.circumstances_certainty,
+          normalizedDraft.timezone_id ?? 'UTC',
+          normalizedDraft.timezone_offset_minutes ?? 0,
+          normalizedDraft.exposure_type ?? null,
+          normalizedDraft.anatomical_location ?? null,
+          normalizedDraft.device_or_mechanism ?? null,
+          normalizedDraft.nursing_activity ?? null,
+          normalizedDraft.circumstances ?? null,
+          normalizedDraft.source_context_status ?? 'not_recorded',
+          normalizedDraft.source_context_ref ?? null,
+          normalizedDraft.first_aid_steps_json ?? '[]',
+          'draft',
+          now,
+          now,
+        ],
+      );
+      return result.insertId!;
+    }
     const result = await this.db.execute(
       `INSERT INTO nurse_incidents (
         owner_user_id, idempotency_key, incident_date, incident_time,
+        incident_date_precision, incident_date_start, incident_date_end,
+        incident_time_precision, incident_time_start, incident_time_end,
+        circumstances_certainty,
         timezone_id, timezone_offset_minutes, exposure_type, anatomical_location,
         device_or_mechanism, nursing_activity, circumstances, source_context_status,
-        source_context_ref, first_aid_steps_json, status, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?)`,
+        source_context_ref, first_aid_steps_json, status,
+        personal_lifecycle, body_fluid_category, exposure_setting,
+        user_pep_note, pep_note_owner, personal_lifecycle_changed_at, closed_at,
+        created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         requestingUserId,
         idempotencyKey,
-        draft.incident_date ?? null,
-        draft.incident_time ?? null,
-        draft.timezone_id ?? 'UTC',
-        draft.timezone_offset_minutes ?? 0,
-        draft.exposure_type ?? null,
-        draft.anatomical_location ?? null,
-        draft.device_or_mechanism ?? null,
-        draft.nursing_activity ?? null,
-        draft.circumstances ?? null,
-        draft.source_context_status ?? 'not_recorded',
-        draft.source_context_ref ?? null,
-        draft.first_aid_steps_json ?? '[]',
+        normalizedDraft.incident_date ?? null,
+        normalizedDraft.incident_time ?? null,
+        normalizedDraft.incident_date_precision,
+        normalizedDraft.incident_date_start ?? null,
+        normalizedDraft.incident_date_end ?? null,
+        normalizedDraft.incident_time_precision,
+        normalizedDraft.incident_time_start ?? null,
+        normalizedDraft.incident_time_end ?? null,
+        normalizedDraft.circumstances_certainty,
+        normalizedDraft.timezone_id ?? 'UTC',
+        normalizedDraft.timezone_offset_minutes ?? 0,
+        normalizedDraft.exposure_type ?? null,
+        normalizedDraft.anatomical_location ?? null,
+        normalizedDraft.device_or_mechanism ?? null,
+        normalizedDraft.nursing_activity ?? null,
+        normalizedDraft.circumstances ?? null,
+        normalizedDraft.source_context_status ?? 'not_recorded',
+        normalizedDraft.source_context_ref ?? null,
+        normalizedDraft.first_aid_steps_json ?? '[]',
+        'draft',
+        'draft',
+        normalizedDraft.body_fluid_category ?? 'unknown',
+        normalizedDraft.exposure_setting ?? 'unknown',
+        normalizedDraft.user_pep_note ?? null,
+        normalizedDraft.pep_note_owner ?? 'user',
+        now,
+        null,
         now,
         now,
       ],
@@ -1027,33 +1639,52 @@ export class AesGuardianDatabase {
     status?: 'draft' | 'recorded',
   ): Promise<void> {
     await this.requireNurseIncidentOwner(requestingUserId);
-    this.validateNurseIncidentDraft(draft);
+    const normalizedDraft: NurseIncidentDraft = {
+      ...draft,
+      pep_note_owner: draft.user_pep_note !== undefined ? 'user' : draft.pep_note_owner,
+    };
+    this.validateNurseIncidentDraft(normalizedDraft, status);
     const existing = await this.db.query<NurseIncident>(
       `SELECT * FROM nurse_incidents WHERE id = ? AND owner_user_id = ?`,
       [incidentId, requestingUserId],
     );
     const current = existing.rows[0];
     if (!current) throw new Error('Nurse incident was not found or is inaccessible.');
+    if (current.personal_lifecycle === 'closed') {
+      throw new Error('Closed personal exposure records are archived and cannot be edited.');
+    }
     if (current.status === 'recorded' && status === 'draft') {
       throw new Error('A recorded nurse incident cannot return to draft.');
     }
     if (status === 'recorded' && (
-      !draft.incident_date ||
-      !draft.incident_time ||
-      !draft.exposure_type ||
-      !draft.anatomical_location ||
-      !draft.device_or_mechanism ||
-      !draft.nursing_activity ||
-      !draft.circumstances?.trim()
+      (normalizedDraft.incident_date_precision ?? current.incident_date_precision ?? 'legacy') === 'legacy' ||
+      (normalizedDraft.incident_time_precision ?? current.incident_time_precision ?? 'legacy') === 'legacy' ||
+      !(normalizedDraft.exposure_type ?? current.exposure_type) ||
+      !(normalizedDraft.nursing_activity ?? current.nursing_activity) ||
+      ((normalizedDraft.circumstances_certainty ?? current.circumstances_certainty) === 'unanswered')
     )) {
       throw new Error('Required nurse incident details are incomplete.');
     }
 
     const fields: string[] = [];
     const values: unknown[] = [];
+    const uncertaintyColumns = await this.db.query<{ name: string }>(
+      `PRAGMA table_info(nurse_incidents)`,
+    );
+    const hasUncertaintyColumns = uncertaintyColumns.rows.some(row =>
+      row.name === 'incident_date_precision');
+    const hasPersonalColumns = uncertaintyColumns.rows.some(row =>
+      row.name === 'personal_lifecycle');
     const allowedFields: Array<keyof NurseIncidentDraft> = [
       'incident_date',
       'incident_time',
+      'incident_date_precision',
+      'incident_date_start',
+      'incident_date_end',
+      'incident_time_precision',
+      'incident_time_start',
+      'incident_time_end',
+      'circumstances_certainty',
       'timezone_id',
       'timezone_offset_minutes',
       'exposure_type',
@@ -1064,20 +1695,262 @@ export class AesGuardianDatabase {
       'source_context_status',
       'source_context_ref',
       'first_aid_steps_json',
+      'body_fluid_category',
+      'exposure_setting',
+      'user_pep_note',
+      'pep_note_owner',
     ];
     for (const field of allowedFields) {
-      if (draft[field] !== undefined) {
+      if (!hasPersonalColumns && [
+        'body_fluid_category',
+        'exposure_setting',
+        'user_pep_note',
+        'pep_note_owner',
+        'personal_lifecycle',
+      ].includes(field)) continue;
+      if (!hasUncertaintyColumns && [
+        'incident_date_precision',
+        'incident_date_start',
+        'incident_date_end',
+        'incident_time_precision',
+        'incident_time_start',
+        'incident_time_end',
+        'circumstances_certainty',
+      ].includes(field)) continue;
+      if (normalizedDraft[field] !== undefined) {
         fields.push(`${field} = ?`);
-        values.push(draft[field]);
+        values.push(normalizedDraft[field]);
       }
     }
+    const now = new Date().toISOString();
+    const nextStatus = status ?? current.status;
     fields.push('updated_at = ?', 'status = ?');
-    values.push(new Date().toISOString(), status ?? current.status, incidentId, requestingUserId);
+    values.push(now, nextStatus);
+    if (hasPersonalColumns) {
+      if (nextStatus === 'recorded' && current.personal_lifecycle === 'draft') {
+        fields.push('personal_lifecycle = ?', 'personal_lifecycle_changed_at = ?');
+        values.push('recorded', now);
+      }
+    }
+    values.push(incidentId, requestingUserId);
     await this.db.execute(
       `UPDATE nurse_incidents SET ${fields.join(', ')}
        WHERE id = ? AND owner_user_id = ?`,
       values,
     );
+  }
+
+  async transitionPersonalExposureRecord(
+    incidentId: number,
+    requestingUserId: number,
+    to: import('./types').PersonalExposureLifecycle,
+  ): Promise<void> {
+    await this.requireNurseIncidentOwner(requestingUserId);
+    const incident = await this.db.query<
+      NurseIncident & { personal_lifecycle?: import('./types').PersonalExposureLifecycle }
+    >(
+      `SELECT * FROM nurse_incidents WHERE id = ? AND owner_user_id = ?`,
+      [incidentId, requestingUserId],
+    );
+    const current = incident.rows[0];
+    if (!current) throw new Error('Personal exposure record was not found or is inaccessible.');
+
+    const from = current.personal_lifecycle ?? 'draft';
+    const allowed: Record<import('./types').PersonalExposureLifecycle, import('./types').PersonalExposureLifecycle[]> = {
+      draft: ['recorded'],
+      recorded: ['under_follow_up', 'closed'],
+      under_follow_up: ['closed'],
+      closed: [],
+    };
+    if (!allowed[from].includes(to)) {
+      throw new Error(`Invalid personal exposure lifecycle transition from "${from}" to "${to}".`);
+    }
+
+    const now = new Date().toISOString();
+    if (to === 'recorded') {
+      await this.db.execute(
+        `UPDATE nurse_incidents
+         SET status = 'recorded',
+             personal_lifecycle = 'recorded',
+             personal_lifecycle_changed_at = ?,
+             updated_at = ?
+         WHERE id = ? AND owner_user_id = ?`,
+        [now, now, incidentId, requestingUserId],
+      );
+      return;
+    }
+    if (to === 'closed') {
+      await this.db.execute(
+        `UPDATE nurse_incidents
+         SET personal_lifecycle = 'closed',
+             personal_lifecycle_changed_at = ?,
+             closed_at = ?,
+             updated_at = ?
+         WHERE id = ? AND owner_user_id = ?`,
+        [now, now, now, incidentId, requestingUserId],
+      );
+      return;
+    }
+    await this.db.execute(
+      `UPDATE nurse_incidents
+       SET personal_lifecycle = 'under_follow_up',
+           personal_lifecycle_changed_at = ?,
+           updated_at = ?
+       WHERE id = ? AND owner_user_id = ?`,
+      [now, now, incidentId, requestingUserId],
+    );
+  }
+
+  async deletePersonalExposureRecord(
+    incidentId: number,
+    requestingUserId: number,
+    confirmedByUser: boolean,
+  ): Promise<void> {
+    if (confirmedByUser !== true) {
+      throw new Error('Personal exposure record deletion requires explicit user confirmation.');
+    }
+    await this.requireNurseIncidentOwner(requestingUserId);
+    const current = await this.db.query<{ id: number }>(
+      `SELECT id FROM nurse_incidents WHERE id = ? AND owner_user_id = ?`,
+      [incidentId, requestingUserId],
+    );
+    if (!current.rows[0]) {
+      await this.db.execute(
+        `DELETE FROM pillar_a_b_handoff
+         WHERE owner_user_id = ? AND incident_id = ?`,
+        [requestingUserId, incidentId],
+      );
+      return;
+    }
+
+    await this.db.transaction(async tx => {
+      const plan = await tx.query<{ id: number }>(
+        `SELECT id FROM care_plans WHERE incident_id = ? AND owner_user_id = ?`,
+        [incidentId, requestingUserId],
+      );
+      if (plan.rows[0]) {
+        await tx.execute(
+          `DELETE FROM care_follow_up_reminders
+           WHERE owner_user_id = ?
+             AND milestone_id IN (
+               SELECT fm.id FROM follow_up_milestones fm
+               WHERE fm.care_plan_id = ?
+             )`,
+          [requestingUserId, plan.rows[0].id],
+        );
+        await tx.execute(
+          `UPDATE care_plans SET incident_id = NULL, updated_at = ?
+           WHERE id = ? AND owner_user_id = ?`,
+          [new Date().toISOString(), plan.rows[0].id, requestingUserId],
+        );
+      }
+      await tx.execute(
+        `DELETE FROM nurse_incidents WHERE id = ? AND owner_user_id = ?`,
+        [incidentId, requestingUserId],
+      );
+    });
+  }
+
+  async createPillarAtoBExposureHandoff(
+    incidentId: number,
+    requestingUserId: number,
+    confirmedByUser: boolean,
+  ): Promise<PillarAtoBExposureHandoff> {
+    if (confirmedByUser !== true) {
+      throw new Error('Pillar A to B handoff requires explicit user confirmation.');
+    }
+    const incident = await this.db.query<NurseIncident>(
+      `SELECT * FROM nurse_incidents WHERE id = ? AND owner_user_id = ?`,
+      [incidentId, requestingUserId],
+    );
+    const record = incident.rows[0];
+    if (!record) throw new Error('Personal exposure record was not found or is inaccessible.');
+    let exposureDate: PillarAtoBExposureHandoff['exposureDate'];
+    if (record.incident_date_precision === 'approximate') {
+      if (!record.incident_date_start || !record.incident_date_end) {
+        throw new Error('Pillar A to B handoff requires a valid approximate exposure date range.');
+      }
+      exposureDate = {
+        state: 'approximate',
+        start: record.incident_date_start,
+        end: record.incident_date_end,
+      };
+    } else if (record.incident_date_precision === 'exact') {
+      if (!record.incident_date) {
+        throw new Error('Pillar A to B handoff requires a usable exact exposure date.');
+      }
+      exposureDate = { state: 'exact', value: record.incident_date };
+    } else if (record.incident_date_precision === 'unknown') {
+      exposureDate = { state: 'unknown' };
+    } else if (record.incident_date_precision === 'legacy') {
+      exposureDate = { state: 'uncertain' };
+    } else {
+      throw new Error('Pillar A to B handoff requires a supported exposure-date precision.');
+    }
+    const exposureType = record.exposure_type &&
+      ['percutaneous_exposure', 'mucocutaneous_exposure', 'other'].includes(record.exposure_type)
+      ? record.exposure_type
+      : 'unknown';
+    const handoff: PillarAtoBExposureHandoff = {
+      confirmedByUser: true,
+      exposureType,
+      exposureDate,
+      bodyFluidCategory: record.body_fluid_category ?? 'unknown',
+    };
+    serializePillarAtoBExposureHandoff(handoff);
+    await this.db.execute(
+      `INSERT INTO pillar_a_b_handoff (
+        owner_user_id, incident_id, exposure_type, exposure_date,
+        body_fluid_category, confirmed_at
+      ) VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(owner_user_id, incident_id) DO UPDATE SET
+        exposure_type = excluded.exposure_type,
+        exposure_date = excluded.exposure_date,
+        body_fluid_category = excluded.body_fluid_category,
+        confirmed_at = excluded.confirmed_at`,
+      [
+        requestingUserId,
+        incidentId,
+        handoff.exposureType,
+        JSON.stringify(handoff.exposureDate),
+        handoff.bodyFluidCategory,
+        new Date().toISOString(),
+      ],
+    );
+    return handoff;
+  }
+
+  async getPillarAtoBExposureHandoff(
+    incidentId: number,
+    requestingUserId: number,
+  ): Promise<PillarAtoBExposureHandoff | null> {
+    await this.requireNurseIncidentOwner(requestingUserId);
+    const result = await this.db.query<{
+      exposure_type: PillarAtoBExposureHandoff['exposureType'];
+      exposure_date: string;
+      body_fluid_category: PillarAtoBExposureHandoff['bodyFluidCategory'];
+    }>(
+      `SELECT exposure_type, exposure_date, body_fluid_category
+       FROM pillar_a_b_handoff
+       WHERE owner_user_id = ? AND incident_id = ?`,
+      [requestingUserId, incidentId],
+    );
+    const row = result.rows[0];
+    if (!row) return null;
+    let exposureDate: PillarAtoBExposureHandoff['exposureDate'];
+    try {
+      exposureDate = JSON.parse(row.exposure_date);
+    } catch {
+      return null;
+    }
+    const handoff: PillarAtoBExposureHandoff = {
+      confirmedByUser: true,
+      exposureType: row.exposure_type,
+      exposureDate,
+      bodyFluidCategory: row.body_fluid_category,
+    };
+    serializePillarAtoBExposureHandoff(handoff);
+    return handoff;
   }
 
   async getNurseIncidentById(
@@ -1090,6 +1963,17 @@ export class AesGuardianDatabase {
       [incidentId, requestingUserId],
     );
     return result.rows[0] ?? null;
+  }
+
+  async getNurseIncidentExportSnapshot(
+    incidentId: number,
+    requestingUserId: number,
+  ): Promise<import('./types').NurseIncidentExportSnapshot | null> {
+    await this.requireNurseIncidentOwner(requestingUserId);
+    const incident = await this.getNurseIncidentById(incidentId, requestingUserId);
+    if (!incident || incident.status !== 'recorded' || incident.is_synthetic !== 0) return null;
+    const carePlan = await this.getNurseCarePlanByIncident(incidentId, requestingUserId);
+    return { incident, carePlan };
   }
 
   async listNurseIncidents(requestingUserId: number): Promise<NurseIncident[]> {
@@ -1121,6 +2005,13 @@ export class AesGuardianDatabase {
   private validateCarePlanDraft(draft: CarePlanDraft): void {
     if (!draft.plan_version.trim() || draft.plan_version.length > 32) {
       throw new Error('A care plan version is required.');
+    }
+    if (!draft.protocol_reviewer_name?.trim() ||
+        !draft.protocol_reviewer_role?.trim() ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(draft.protocol_approval_date ?? '') ||
+        !draft.protocol_approval_date ||
+        !parseIsoDate(draft.protocol_approval_date)) {
+      throw new Error('Care plan activation requires the approved protocol version, reviewer name/role, and approval date.');
     }
     this.validateCareDate(draft.consultation_date, 'Consultation date');
     this.validateCareDate(draft.j0_completed_at?.slice(0, 10), 'J0 completion date');
@@ -1159,68 +2050,26 @@ export class AesGuardianDatabase {
     requestingClinicianId: number,
     draft: CarePlanDraft,
   ): Promise<number> {
+    const creationDraft: CarePlanDraft = {
+      ...draft,
+      milestones: draft.milestones.map(milestone => ({ ...milestone })),
+    };
     await this.requireCareClinician(requestingClinicianId);
-    this.validateCarePlanDraft(draft);
-    const incident = await this.db.query<NurseIncident>(
-      `SELECT id, owner_user_id, status FROM nurse_incidents WHERE id = ?`,
-      [draft.incident_id],
-    );
-    if (!incident.rows[0] || incident.rows[0].status !== 'recorded') {
-      throw new Error('Care target is unavailable or not yet recorded.');
-    }
-    const ownerUserId = incident.rows[0].owner_user_id;
-    await this.requireNurseIncidentOwner(ownerUserId);
-    const now = new Date().toISOString();
-    return this.db.transaction(async tx => {
-      const existing = await tx.query<{ id: number }>(
-        `SELECT id FROM care_plans WHERE incident_id = ? AND owner_user_id = ?`,
-        [draft.incident_id, ownerUserId],
-      );
-      if (existing.rows[0]) {
-        throw new Error('A care plan already exists for this incident.');
+    this.validateCarePlanDraft(creationDraft);
+    return this.withStartupApprovalLock(async () => {
+      const startupApproval = { ...this.startupProtocolVerification };
+      if (!startupApproval.active) {
+        throw new Error('Care plan activation unavailable: startup protocol approval verification failed closed.');
       }
-      const inserted = await tx.execute(
-        `INSERT INTO care_plans (
-          incident_id, owner_user_id, assigned_clinician_user_id, plan_version,
-          referent_type, orientation_status, consultation_occurred,
-          consultation_date, consultation_provenance, j0_serology_status,
-          j0_completed_at, j0_provenance, j15_indicated, j15_condition_note,
-          clinician_private_note, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, 'pending', NULL, NULL, 'pending', NULL, NULL, ?, ?, ?, ?, ?)`,
-        [
-          draft.incident_id,
-          ownerUserId,
+      return this.db.transaction(
+        tx => insertAuthorizedCarePlan(tx, {
           requestingClinicianId,
-          draft.plan_version,
-          draft.referent_type,
-          draft.orientation_status ?? 'provided',
-          draft.j15_indicated ?? 0,
-          draft.j15_indicated === 1
-            ? 'Individual J15 indication explicitly recorded by assigned clinician.'
-            : null,
-          draft.clinician_private_note ?? null,
-          now,
-          now,
-        ],
+          startupApproval,
+          draft: creationDraft,
+          createdAt: new Date().toISOString(),
+        }),
+        { immediate: true },
       );
-      const carePlanId = inserted.insertId!;
-      for (const milestone of draft.milestones) {
-        await tx.execute(
-          `INSERT INTO follow_up_milestones (
-            care_plan_id, milestone_code, target_date, status, completed_at,
-            updated_by_role, updated_by_user_id, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, NULL, NULL, NULL, ?, ?)`,
-          [
-            carePlanId,
-            milestone.milestone_code,
-            milestone.target_date,
-            milestone.status,
-            now,
-            now,
-          ],
-        );
-      }
-      return carePlanId;
     });
   }
 
@@ -1228,12 +2077,26 @@ export class AesGuardianDatabase {
     requestingClinicianId: number,
   ): Promise<ClinicianUnassignedIncident[]> {
     await this.requireCareClinician(requestingClinicianId);
+    const uncertaintyColumns = await this.db.query<{ name: string }>(
+      `PRAGMA table_info(nurse_incidents)`,
+    );
+    const hasUncertaintyColumns = uncertaintyColumns.rows.some(row =>
+      row.name === 'incident_date_precision');
+    const precisionSelect = hasUncertaintyColumns
+      ? `, ni.incident_date_precision, ni.incident_date_start, ni.incident_date_end,
+              ni.incident_time_precision, ni.incident_time_start, ni.incident_time_end,
+              ni.circumstances_certainty`
+      : '';
+    const orderExpr = hasUncertaintyColumns
+      ? `COALESCE(ni.incident_date, ni.incident_date_start) DESC, ni.id DESC`
+      : `ni.incident_date DESC, ni.id DESC`;
     const result = await this.db.query<ClinicianUnassignedIncident>(
-      `SELECT ni.id, ni.incident_date, ni.exposure_type, ni.is_synthetic
+      `SELECT ni.id, ni.incident_date, ni.incident_time, ni.circumstances,
+              ni.exposure_type, ni.is_synthetic${precisionSelect}
        FROM nurse_incidents ni
        LEFT JOIN care_plans cp ON cp.incident_id = ni.id
-       WHERE ni.status = 'recorded' AND cp.id IS NULL
-       ORDER BY ni.incident_date DESC, ni.id DESC`,
+       WHERE ni.status = 'recorded' AND ni.is_synthetic = 0 AND cp.id IS NULL
+       ORDER BY ${orderExpr}`,
     );
     return result.rows;
   }
@@ -1246,6 +2109,36 @@ export class AesGuardianDatabase {
       [carePlanId],
     );
     return result.rows;
+  }
+
+  private sanitizeHistoricalCarePlanProjection<T extends {
+    id: number;
+    plan_version: string;
+    milestones: FollowUpMilestone[];
+  }>(plan: T, isCurrent: boolean): T {
+    if (isCurrent) return plan;
+    return {
+      ...plan,
+      plan_version: 'HISTORICAL_UNVERIFIED',
+      referent_type: null,
+      orientation_status: 'pending',
+      consultation_occurred: 'pending',
+      consultation_date: null,
+      consultation_provenance: null,
+      j0_serology_status: 'pending',
+      j0_completed_at: null,
+      j0_provenance: null,
+      j15_indicated: 0,
+      j15_condition_note: null,
+      milestones: plan.milestones.map(milestone => ({
+        ...milestone,
+        target_date: null,
+        status: 'not_applicable',
+        completed_at: null,
+        updated_by_role: null,
+        updated_by_user_id: null,
+      })),
+    } as T;
   }
 
   async getNurseCarePlanByIncident(
@@ -1262,7 +2155,15 @@ export class AesGuardianDatabase {
       [incidentId, requestingUserId],
     );
     const plan = result.rows[0];
-    return plan ? { ...plan, milestones: await this.getMilestonesForCarePlan(plan.id) } : null;
+    if (!plan) return null;
+    const projection: NurseCarePlanProjection = {
+      ...plan,
+      milestones: await this.getMilestonesForCarePlan(plan.id),
+    };
+    return this.sanitizeHistoricalCarePlanProjection(
+      projection,
+      await this.isCurrentApprovedCarePlan(plan.id),
+    );
   }
 
   async listNurseCarePlans(requestingUserId: number): Promise<NurseCarePlanProjection[]> {
@@ -1275,10 +2176,16 @@ export class AesGuardianDatabase {
        FROM care_plans WHERE owner_user_id = ? ORDER BY updated_at DESC, id DESC`,
       [requestingUserId],
     );
-    return Promise.all(result.rows.map(async plan => ({
-      ...plan,
-      milestones: await this.getMilestonesForCarePlan(plan.id),
-    })));
+    return Promise.all(result.rows.map(async plan => {
+      const projection: NurseCarePlanProjection = {
+        ...plan,
+        milestones: await this.getMilestonesForCarePlan(plan.id),
+      };
+      return this.sanitizeHistoricalCarePlanProjection(
+        projection,
+        await this.isCurrentApprovedCarePlan(plan.id),
+      );
+    }));
   }
 
   async listClinicianCarePlans(
@@ -1291,7 +2198,18 @@ export class AesGuardianDatabase {
        ORDER BY updated_at DESC, id DESC`,
       [requestingClinicianId],
     );
-    return result.rows;
+    return Promise.all(result.rows.map(async plan => ({
+      ...plan,
+      referent_type: await this.isCurrentApprovedCarePlan(plan.id)
+        ? plan.referent_type
+        : null,
+      plan_version: await this.isCurrentApprovedCarePlan(plan.id)
+        ? plan.plan_version
+        : 'HISTORICAL_UNVERIFIED',
+      orientation_status: await this.isCurrentApprovedCarePlan(plan.id)
+        ? plan.orientation_status
+        : 'pending',
+    })));
   }
 
   async getClinicianCarePlan(
@@ -1309,7 +2227,69 @@ export class AesGuardianDatabase {
       [carePlanId, requestingClinicianId],
     );
     const plan = result.rows[0];
-    return plan ? { ...plan, milestones: await this.getMilestonesForCarePlan(plan.id) } : null;
+    if (!plan) return null;
+    const projection: ClinicianCarePlanProjection = {
+      ...plan,
+      milestones: await this.getMilestonesForCarePlan(plan.id),
+    };
+    const isCurrent = await this.isCurrentApprovedCarePlan(plan.id);
+    const sanitized = this.sanitizeHistoricalCarePlanProjection(projection, isCurrent);
+    if (!isCurrent) {
+      return { ...sanitized, clinician_private_note: null };
+    }
+    return sanitized;
+  }
+
+  async getClinicianIncidentExportSnapshot(
+    incidentId: number,
+    requestingClinicianId: number,
+  ): Promise<import('./types').ClinicianIncidentExportSnapshot | null> {
+    await this.requireCareClinician(requestingClinicianId);
+    const incidentResult = await this.db.query<NurseIncident>(
+      `SELECT * FROM nurse_incidents
+       WHERE id = ? AND status = 'recorded' AND is_synthetic = 0`,
+      [incidentId],
+    );
+    const incident = incidentResult.rows[0];
+    if (!incident) return null;
+
+    const assignedPlan = await this.db.query<Omit<ClinicianCarePlanProjection, 'milestones'>>(
+      `SELECT id, incident_id, owner_user_id, assigned_clinician_user_id,
+        plan_version, referent_type, orientation_status, consultation_occurred,
+        consultation_date, consultation_provenance, j0_serology_status,
+        j0_completed_at, j0_provenance, j15_indicated, j15_condition_note,
+        clinician_private_note
+       FROM care_plans
+       WHERE incident_id = ? AND assigned_clinician_user_id = ?`,
+      [incidentId, requestingClinicianId],
+    );
+    const ownedPlan = assignedPlan.rows[0];
+    if (ownedPlan) {
+      const carePlan: import('./types').NurseCarePlanProjection = this.sanitizeHistoricalCarePlanProjection({
+        id: ownedPlan.id,
+        incident_id: ownedPlan.incident_id,
+        owner_user_id: ownedPlan.owner_user_id,
+        plan_version: ownedPlan.plan_version,
+        referent_type: ownedPlan.referent_type,
+        orientation_status: ownedPlan.orientation_status,
+        consultation_occurred: ownedPlan.consultation_occurred,
+        consultation_date: ownedPlan.consultation_date,
+        consultation_provenance: ownedPlan.consultation_provenance,
+        j0_serology_status: ownedPlan.j0_serology_status,
+        j0_completed_at: ownedPlan.j0_completed_at,
+        j0_provenance: ownedPlan.j0_provenance,
+        j15_indicated: ownedPlan.j15_indicated,
+        j15_condition_note: ownedPlan.j15_condition_note,
+        milestones: await this.getMilestonesForCarePlan(ownedPlan.id),
+      }, await this.isCurrentApprovedCarePlan(ownedPlan.id));
+      return { incident, carePlan, carePlanAssignedToClinician: true };
+    }
+
+    const unassigned = await this.listUnassignedRecordedIncidentsForClinician(requestingClinicianId);
+    if (!unassigned.some(item => item.id === incidentId)) {
+      throw new Error('Unauthorized: incident is not owned or available to this clinician.');
+    }
+    return { incident, carePlan: null, carePlanAssignedToClinician: false };
   }
 
   private async requireOwnedCarePlan(
@@ -1335,6 +2315,7 @@ export class AesGuardianDatabase {
     status: ConsultationOccurred,
     consultationDate?: string | null,
   ): Promise<void> {
+    this.requireTransientClinicalCareContent();
     await this.requireNurseIncidentOwner(requestingUserId);
     this.validateCareDate(consultationDate, 'Consultation date');
     await this.requireOwnedCarePlan(carePlanId, requestingUserId, 'nurse');
@@ -1362,6 +2343,7 @@ export class AesGuardianDatabase {
     status: ConsultationOccurred,
     consultationDate?: string | null,
   ): Promise<void> {
+    this.requireTransientClinicalCareContent();
     await this.requireCareClinician(requestingClinicianId);
     this.validateCareDate(consultationDate, 'Consultation date');
     await this.requireOwnedCarePlan(carePlanId, requestingClinicianId, 'clinician');
@@ -1385,18 +2367,14 @@ export class AesGuardianDatabase {
 
   async updateJ0SerologyStatus(
     carePlanId: number,
-    requestingUserId: number,
+    requestingClinicianId: number,
     status: J0SerologyStatus,
-    actor: ConsultationProvenance = 'nurse',
     completionDate?: string | null,
   ): Promise<void> {
-    if (actor === 'nurse') {
-      await this.requireNurseIncidentOwner(requestingUserId);
-    } else {
-      await this.requireCareClinician(requestingUserId);
-    }
+    this.requireTransientClinicalCareContent();
+    await this.requireCareClinician(requestingClinicianId);
     this.validateCareDate(completionDate, 'J0 completion date');
-    await this.requireOwnedCarePlan(carePlanId, requestingUserId, actor);
+    await this.requireOwnedCarePlan(carePlanId, requestingClinicianId, 'clinician');
     if (status === 'completed' && !completionDate) {
       throw new Error('A completion date is required for completed J0 status.');
     }
@@ -1407,7 +2385,7 @@ export class AesGuardianDatabase {
       [
         status,
         status === 'completed' ? completionDate : null,
-        status === 'completed' ? actor : null,
+        status === 'completed' ? 'clinician' : null,
         now,
         carePlanId,
       ],
@@ -1417,11 +2395,11 @@ export class AesGuardianDatabase {
         completed_at = ?, updated_by_role = ?, updated_by_user_id = ?, updated_at = ?
        WHERE care_plan_id = ? AND milestone_code = 'J0'`,
       [
-        status === 'completed' ? 'completed' : status === 'not_applicable' ? 'not_applicable' : 'planned',
-        status === 'pending' ? formatLocalIsoDate() : null,
+        status === 'completed' ? 'completed' : status === 'not_applicable' ? 'not_applicable' : 'deferred',
+        null,
         status === 'completed' ? now : null,
-        actor,
-        requestingUserId,
+        'clinician',
+        requestingClinicianId,
         now,
         carePlanId,
       ],
@@ -1434,6 +2412,7 @@ export class AesGuardianDatabase {
     indicated: boolean,
     targetDate?: string | null,
   ): Promise<void> {
+    this.requireTransientClinicalCareContent();
     await this.requireCareClinician(requestingClinicianId);
     await this.requireOwnedCarePlan(carePlanId, requestingClinicianId, 'clinician');
     this.validateCareDate(targetDate, 'J15 target date');
@@ -1469,15 +2448,17 @@ export class AesGuardianDatabase {
     status: CareMilestoneStatus,
     targetDate?: string | null,
   ): Promise<void> {
+    this.requireTransientClinicalCareContent();
     await this.requireCareClinician(requestingClinicianId);
     await this.requireOwnedCarePlan(carePlanId, requestingClinicianId, 'clinician');
     this.validateCareDate(targetDate, 'Milestone date');
     const plan = await this.getClinicianCarePlan(carePlanId, requestingClinicianId);
     if (!plan) throw new Error('Care plan was not found or is inaccessible.');
-    if (code === 'J15' && status !== 'not_applicable' && plan.j15_indicated !== 1) {
+    const j15Indicated = plan?.j15_indicated ?? 0;
+    if (code === 'J15' && status !== 'not_applicable' && j15Indicated !== 1) {
       throw new Error('J15 remains conditional until explicitly indicated by the clinician.');
     }
-    const existing = plan.milestones.find(milestone => milestone.milestone_code === code);
+    const existing = (plan?.milestones ?? []).find(milestone => milestone.milestone_code === code);
     const effectiveDate = targetDate ?? existing?.target_date ?? null;
     if (status === 'planned' && !effectiveDate) {
       throw new Error('A planned milestone requires a local target date.');
@@ -1504,16 +2485,7 @@ export class AesGuardianDatabase {
     requestingClinicianId: number,
     note: string | null,
   ): Promise<void> {
-    await this.requireCareClinician(requestingClinicianId);
-    await this.requireOwnedCarePlan(carePlanId, requestingClinicianId, 'clinician');
-    if (note != null && (note.length > 1000 || /(?:\b\d{8,}\b|\b\d{2}[/-]\d{2}[/-]\d{4}\b)/.test(note))) {
-      throw new Error('Clinician note contains a disallowed identifier-like value or exceeds the limit.');
-    }
-    await this.db.execute(
-      `UPDATE care_plans SET clinician_private_note = ?, updated_at = ?
-       WHERE id = ? AND assigned_clinician_user_id = ?`,
-      [note?.trim() || null, new Date().toISOString(), carePlanId, requestingClinicianId],
-    );
+    this.requireTransientClinicalCareContent();
   }
 
   async refreshFollowUpReminders(
@@ -1524,55 +2496,9 @@ export class AesGuardianDatabase {
     if (!parseIsoDate(referenceIsoDate)) {
       throw new Error('Reminder reference date must use YYYY-MM-DD.');
     }
-    const milestones = await this.db.query<FollowUpMilestone>(
-      `SELECT fm.* FROM follow_up_milestones fm
-       JOIN care_plans cp ON cp.id = fm.care_plan_id
-       WHERE cp.owner_user_id = ?`,
-      [requestingUserId],
-    );
-    const evaluations = evaluateFollowUpReminders(milestones.rows, referenceIsoDate)
-      .filter(item => item.category !== 'planned');
-    const activeKeys = new Set<string>();
-    for (const item of evaluations) {
-      const idempotencyKey = `follow-up:${item.milestone.id}:${item.category}:${item.milestone.target_date}`;
-      activeKeys.add(idempotencyKey);
-      await this.db.execute(
-        `INSERT INTO care_follow_up_reminders (
-          owner_user_id, milestone_id, category, target_date, title_key,
-          message_key, created_at, idempotency_key
-        ) VALUES (?, ?, ?, ?, 'care.reminder.title', ?, ?, ?)
-        ON CONFLICT(idempotency_key) DO NOTHING`,
-        [
-          requestingUserId,
-          item.milestone.id,
-          item.category,
-          item.milestone.target_date,
-          `care.reminder.${item.category}`,
-          new Date().toISOString(),
-          idempotencyKey,
-        ],
-      );
-    }
-    const existing = await this.db.query<Pick<FollowUpReminder, 'id' | 'idempotency_key'>>(
-      `SELECT id, idempotency_key FROM care_follow_up_reminders
-       WHERE owner_user_id = ? AND is_read = 0`,
-      [requestingUserId],
-    );
-    for (const reminder of existing.rows) {
-      if (!activeKeys.has(reminder.idempotency_key)) {
-        await this.db.execute(
-          `UPDATE care_follow_up_reminders SET is_read = 1, read_at = ?
-           WHERE id = ? AND owner_user_id = ? AND is_read = 0`,
-          [new Date().toISOString(), reminder.id, requestingUserId],
-        );
-      }
-    }
-    const reminders = await this.db.query<FollowUpReminder>(
-      `SELECT * FROM care_follow_up_reminders
-       WHERE owner_user_id = ? AND is_read = 0 ORDER BY target_date ASC, id ASC`,
-      [requestingUserId],
-    );
-    return reminders.rows;
+    // P6-OQ-012 remains unresolved: approved clinician care-plan milestones
+    // cannot be converted into independent nurse reminder state in B19.
+    return [];
   }
 
   async getFollowUpReminderById(
@@ -1585,6 +2511,55 @@ export class AesGuardianDatabase {
       [reminderId, requestingUserId],
     );
     return result.rows[0] ?? null;
+  }
+
+  async getNurseIncidentIdByFollowUpReminder(
+    reminderId: number,
+    requestingUserId: number,
+  ): Promise<number | null> {
+    await this.requireNurseIncidentOwner(requestingUserId);
+    const result = await this.db.query<{ incident_id: number }>(
+      `SELECT cp.incident_id
+       FROM care_follow_up_reminders reminder
+       JOIN follow_up_milestones milestone ON milestone.id = reminder.milestone_id
+       JOIN care_plans cp ON cp.id = milestone.care_plan_id
+       WHERE reminder.id = ? AND reminder.owner_user_id = ? AND cp.owner_user_id = ?`,
+      [reminderId, requestingUserId, requestingUserId],
+    );
+    return result.rows[0]?.incident_id ?? null;
+  }
+
+  async getP24NurseReminderTargets(
+    requestingUserId: number,
+  ): Promise<Array<{
+    milestoneId: number;
+    carePlanId: number;
+    incidentId: number;
+    ownerUserId: number;
+    targetDate: string;
+    milestoneCode: CareMilestoneCode;
+  }>> {
+    await this.requireNurseIncidentOwner(requestingUserId);
+    // P6-OQ-012 remains unresolved: approved care-plan milestones cannot
+    // become independent nurse-owned reminder targets in this schema.
+    return [];
+  }
+
+  async getP24ClinicianReminderTargets(
+    requestingClinicianId: number,
+  ): Promise<Array<{
+    milestoneId: number;
+    carePlanId: number;
+    incidentId: number;
+    ownerUserId: number;
+    targetDate: string;
+    milestoneCode: CareMilestoneCode;
+  }>> {
+    await this.requireCareClinician(requestingClinicianId);
+    // P6-OQ-012 remains unresolved: clinician reminder targets cannot be
+    // exposed as nurse/clinician reminder state until independent persistence
+    // is explicitly authorized.
+    return [];
   }
 
   async markFollowUpReminderRead(reminderId: number, requestingUserId: number): Promise<void> {
@@ -5517,10 +6492,14 @@ export class AesGuardianDatabase {
       const incidentResult = await executor.execute(
         `INSERT INTO nurse_incidents (
           owner_user_id, idempotency_key, incident_date, incident_time,
+          incident_date_precision, incident_date_start, incident_date_end,
+          incident_time_precision, incident_time_start, incident_time_end,
+          circumstances_certainty,
           timezone_id, timezone_offset_minutes, exposure_type, anatomical_location,
           device_or_mechanism, nursing_activity, circumstances, source_context_status,
           source_context_ref, first_aid_steps_json, status, created_at, updated_at, is_synthetic
         ) VALUES (?, 'demo:phase3:synthetic-care', '2026-11-15', '08:30',
+          'exact', NULL, NULL, 'exact', NULL, NULL, 'known',
           'Africa/Tunis', 60, 'percutaneous_exposure', 'finger', 'hollow_bore_needle',
           'patient_care', 'Synthetic demonstration record; no real person or source details.',
           'not_recorded', NULL, '[]', 'recorded',
@@ -5534,44 +6513,6 @@ export class AesGuardianDatabase {
           [exposedUserId],
         )
       ).rows[0]?.id;
-      if (incidentId) {
-        const planResult = await executor.execute(
-          `INSERT OR IGNORE INTO care_plans (
-            incident_id, owner_user_id, assigned_clinician_user_id, plan_version,
-            referent_type, orientation_status, consultation_occurred, consultation_date,
-            consultation_provenance, j0_serology_status, j0_completed_at, j0_provenance,
-            j15_indicated, j15_condition_note, clinician_private_note, is_synthetic,
-            created_at, updated_at
-          ) VALUES (?, ?, ?, 'PV-7-pending-physician-approval-demo',
-            'occupational_health_physician', 'provided', 'yes', '2026-11-15',
-            'clinician', 'completed', '2026-11-15', 'clinician',
-            0, NULL, NULL, 1, '2026-11-15T09:00:00.000Z', '2026-11-15T09:00:00.000Z')`,
-          [incidentId, exposedUserId, ohUserId],
-        );
-        const planId = planResult.insertId ?? (
-          await executor.query<{ id: number }>(
-            `SELECT id FROM care_plans WHERE incident_id = ?`,
-            [incidentId],
-          )
-        ).rows[0]?.id;
-        if (planId) {
-          await executor.execute(
-            `INSERT OR IGNORE INTO follow_up_milestones (
-              care_plan_id, milestone_code, target_date, status, completed_at,
-              updated_by_role, updated_by_user_id, created_at, updated_at
-            ) VALUES
-              (?, 'J0', '2026-11-15', 'completed', '2026-11-15T09:00:00.000Z',
-                'clinician', ?, '2026-11-15T09:00:00.000Z', '2026-11-15T09:00:00.000Z'),
-              (?, 'J15', NULL, 'not_applicable', NULL, NULL, NULL,
-                '2026-11-15T09:00:00.000Z', '2026-11-15T09:00:00.000Z'),
-              (?, 'M1_5', '2026-12-30', 'planned', NULL, NULL, NULL,
-                '2026-11-15T09:00:00.000Z', '2026-11-15T09:00:00.000Z'),
-              (?, 'M3', '2027-02-13', 'planned', NULL, NULL, NULL,
-                '2026-11-15T09:00:00.000Z', '2026-11-15T09:00:00.000Z')`,
-            [planId, ohUserId, planId, planId, planId],
-          );
-        }
-      }
     }
 
     const finalDecl = await executor.query<{ count: number }>(
@@ -5668,3 +6609,19 @@ export class AesGuardianDatabase {
     };
   }
 }
+
+export type ApplicationDatabase = Omit<
+  AesGuardianDatabase,
+  | 'run'
+  | 'execute'
+  | 'query'
+  | 'transaction'
+  | 'get'
+  | 'all'
+  | 'insertDemoUser'
+  | 'updateDemoUser'
+  | 'deleteDemoUser'
+  | 'verifyStartupProtocolApproval'
+  | 'initialize'
+  | 'close'
+>;

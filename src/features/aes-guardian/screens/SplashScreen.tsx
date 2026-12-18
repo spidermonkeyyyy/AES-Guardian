@@ -12,7 +12,6 @@ import {
   View,
   StyleSheet,
   TouchableOpacity,
-  StatusBar,
   ActivityIndicator,
   ScrollView,
   useWindowDimensions,
@@ -22,10 +21,11 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AppIcon } from '../../../components/AppIcon';
 import { SanadLogo } from '../../../components/SanadLogo';
-import { aesSpacing, aesRadii, darkTheme } from '../../../theme/tokens';
+import { aesSpacing, aesRadii } from '../../../theme/tokens';
+import { useTheme } from '../../../theme/ThemeContext';
 import {
   LOCALE_LABELS,
-  SUPPORTED_LOCALES,
+  RELEASE_LOCALES,
   SupportedLocale,
   persistLocale,
   setLocale,
@@ -50,6 +50,17 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   const route = useRoute<RouteProp<RootStackParamList, 'aesSplash'>>();
   const locale = useLocale();
   const layoutDirection = useLayoutDirection();
+  const { isDark, colors } = useTheme();
+  const welcomeColors = {
+    canvas: colors.background,
+    surface: colors.card,
+    border: colors.border,
+    primaryText: colors.foreground,
+    secondaryText: colors.mutedForeground,
+    accent: colors.primary,
+    buttonText: colors.primaryForeground,
+  };
+  const styles = createStyles(welcomeColors);
   const { width, height } = useWindowDimensions();
   const heroSize = Math.max(164, Math.min(340, width * 0.88, height * 0.38));
   const [isProceeding, setIsProceeding] = useState(false);
@@ -67,9 +78,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.canvas} testID="aes-splash-screen">
-      <StatusBar barStyle="light-content" backgroundColor={welcomeColors.canvas} />
       <View style={styles.page}>
-        <View style={styles.header}>
+        <View style={[styles.header, { flexDirection: layoutDirection === 'rtl' ? 'row-reverse' : 'row' }]}>
           <View style={[styles.brand, { flexDirection: layoutDirection === 'rtl' ? 'row-reverse' : 'row' }]}>
             <SanadLogo
               size="small"
@@ -101,7 +111,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
               decorative
               testID="welcome-language-globe"
             />
-            {SUPPORTED_LOCALES.map((supportedLocale: SupportedLocale) => {
+            {RELEASE_LOCALES.map((supportedLocale: SupportedLocale) => {
               const selected = locale === supportedLocale;
               return (
                 <TouchableOpacity
@@ -137,15 +147,25 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           showsVerticalScrollIndicator={false}
           bounces={false}
         >
-          <Image
-            source={require('../../../assets/images/welcome/sanad-welcome-illustration.png')}
-            style={{ width: heroSize, height: heroSize }}
-            resizeMode="contain"
+          <View
+            style={[styles.heroBox, { width: heroSize, height: heroSize }]}
             accessible
             accessibilityRole="image"
             accessibilityLabel={t('splash.heroAccessibility', locale)}
             testID="sanad-welcome-hero"
-          />
+          >
+            <Image
+              source={
+                isDark
+                  ? require('../../../assets/images/welcome/sanad-welcome-hero-dark.png')
+                  : require('../../../assets/images/welcome/sanad-welcome-hero-light.png')
+              }
+              style={styles.welcomeLayerFill}
+              resizeMode="contain"
+              accessible={false}
+              testID="sanad-welcome-hero-image"
+            />
+          </View>
           <AppText
             variant="section"
             style={styles.tagline}
@@ -224,17 +244,17 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   );
 };
 
-const welcomeColors = {
-  canvas: darkTheme.colors.background,
-  surface: darkTheme.colors.card,
-  border: darkTheme.colors.border,
-  primaryText: darkTheme.colors.foreground,
-  secondaryText: darkTheme.colors.mutedForeground,
-  accent: darkTheme.colors.primary,
-  buttonText: darkTheme.colors.primaryForeground,
+type WelcomeColors = {
+  canvas: string;
+  surface: string;
+  border: string;
+  primaryText: string;
+  secondaryText: string;
+  accent: string;
+  buttonText: string;
 };
 
-const styles = StyleSheet.create({
+const createStyles = (welcomeColors: WelcomeColors) => StyleSheet.create({
   canvas: {
     flex: 1,
     backgroundColor: welcomeColors.canvas,
@@ -306,6 +326,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 20,
     gap: 14,
+  },
+  heroBox: {
+    overflow: 'hidden',
+  },
+  welcomeLayerFill: {
+    width: '100%',
+    height: '100%',
   },
   tagline: {
     color: welcomeColors.primaryText,

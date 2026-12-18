@@ -75,7 +75,7 @@ function matchesFilter(decl: AesDeclaration, filter: FilterKey): boolean {
 const INCIDENT_TYPE_SEARCH_KEYS: Record<AesDeclaration['incident_type'], TranslationKey> = {
   percutaneous_exposure: 'form.incidentType.percutaneous',
   mucocutaneous_exposure: 'form.incidentType.mucocutaneous',
-  sexual_assault: 'form.incidentType.sexual_assault',
+  sexual_assault: 'form.incidentType.other',
   other: 'form.incidentType.other',
 };
 
@@ -136,7 +136,7 @@ export const DeclarationListScreen: React.FC = () => {
       const result = await db.getDeclarations({ requestingUserId: userId });
       setDeclarations(result);
     } catch (e: any) {
-      setError(e?.message ?? t('error.loadFailed'));
+      setError(e?.message ?? t('error.loadFailed', locale));
     } finally {
       setLoading(false);
     }
@@ -175,10 +175,10 @@ export const DeclarationListScreen: React.FC = () => {
   if (!isPermitted) {
     return (
       <AesScreenContainer testID="declaration-list-screen">
-        <AesScreenHeader title={t('list.restrictedTitle')} />
+        <AesScreenHeader title={t('list.restrictedTitle', locale)} />
         <View style={styles.centeredState}>
           <AppText style={[styles.restrictedText, { color: colors.mutedForeground }]}>
-            {t('list.restrictedMessage')}
+            {t('list.restrictedMessage', locale)}
           </AppText>
         </View>
       </AesScreenContainer>
@@ -187,29 +187,22 @@ export const DeclarationListScreen: React.FC = () => {
 
   // ─── Title and role-specific actions ─────────────────────────────────────
 
-  const listTitle =
-    role === 'admin_reviewer' ? t('list.title.admin') : t('list.title');
-
-  const headerRightElement =
-    role === 'admin_reviewer' ? (
-      <TouchableOpacity
-        onPress={() => navigation.navigate('adminReviewQueue')}
-        style={styles.queueButton}
-        accessibilityRole="button"
-        accessibilityLabel={t('list.adminQueueShortcut')}
-        testID="admin-queue-shortcut"
-      >
-        <AppText style={[styles.queueButtonText, { color: colors.primary }]}>
-          {t('list.adminQueueShortcut')}
-        </AppText>
-      </TouchableOpacity>
-    ) : undefined;
+  const listTitle = t('list.title', locale);
+  const headerRightElement = undefined;
 
   // ─── Render ───────────────────────────────────────────────────────────────
 
   return (
     <AesScreenContainer testID="declaration-list-screen">
-      <AesScreenHeader title={listTitle} rightElement={headerRightElement} />
+      <AesScreenHeader
+        title={listTitle}
+        rightElement={headerRightElement}
+        onBack={() => (
+          navigation.canGoBack()
+            ? navigation.goBack()
+            : navigation.navigate('aesGuardianWorkspace')
+        )}
+      />
 
       {/* Filter chip bar */}
       <ScrollView
@@ -233,7 +226,7 @@ export const DeclarationListScreen: React.FC = () => {
                 isActive ? styles.chipActive : styles.chipInactive,
               ]}
               accessibilityRole="button"
-              accessibilityLabel={t(chip.labelKey as any)}
+              accessibilityLabel={t(chip.labelKey as any, locale)}
               accessibilityState={{ selected: isActive }}
               testID={`filter-chip-${chip.key}`}
             >
@@ -243,7 +236,7 @@ export const DeclarationListScreen: React.FC = () => {
                   { color: isActive ? colors.primaryForeground : colors.foreground },
                 ]}
               >
-                {t(chip.labelKey as any)}
+                {t(chip.labelKey as any, locale)}
               </AppText>
             </TouchableOpacity>
           );
@@ -253,9 +246,9 @@ export const DeclarationListScreen: React.FC = () => {
       <AesSearchBar
         value={searchQuery}
         onChangeText={setSearchQuery}
-        accessibilityLabel={t('list.searchLabel')}
-        placeholder={t('list.searchPlaceholder')}
-        clearLabel={t('list.searchClear')}
+        accessibilityLabel={t('list.searchLabel', locale)}
+        placeholder={t('list.searchPlaceholder', locale)}
+        clearLabel={t('list.searchClear', locale)}
         testID="declaration-search"
         style={styles.searchBar}
         onClear={clearSearch}
@@ -274,6 +267,8 @@ export const DeclarationListScreen: React.FC = () => {
         <FlatList
           data={filteredDeclarations}
           keyExtractor={(item) => String(item.id)}
+          keyboardDismissMode="on-drag"
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={
             filteredDeclarations.length === 0
               ? styles.emptyContent
@@ -283,7 +278,7 @@ export const DeclarationListScreen: React.FC = () => {
           ListEmptyComponent={
             <View style={styles.centeredState}>
               <AppText style={[styles.emptyText, { color: colors.mutedForeground }]}>
-                {searchQuery.trim() ? t('list.searchEmpty') : t('list.empty')}
+                {searchQuery.trim() ? t('list.searchEmpty', locale) : t('list.empty', locale)}
               </AppText>
             </View>
           }
@@ -293,7 +288,7 @@ export const DeclarationListScreen: React.FC = () => {
                 style={styles.newButton}
                 onPress={() => navigation.navigate('newDeclaration')}
                 accessibilityRole="button"
-                accessibilityLabel={t('list.newButton')}
+                accessibilityLabel={t('list.newButton', locale)}
                 testID="new-declaration-button"
               >
                 <View
@@ -303,7 +298,7 @@ export const DeclarationListScreen: React.FC = () => {
                   ]}
                 >
                   <AppIcon name="add" size={20} color={colors.primaryForeground} />
-                  <AppText style={styles.newButtonText}>{t('list.newButton')}</AppText>
+                  <AppText style={styles.newButtonText}>{t('list.newButton', locale)}</AppText>
                 </View>
               </TouchableOpacity>
             ) : null
@@ -315,7 +310,7 @@ export const DeclarationListScreen: React.FC = () => {
                 navigation.navigate('declarationDetails', { declarationId: item.id })
               }
               accessibilityRole="button"
-              accessibilityLabel={`${t('list.refNumber')} ${item.reference_number}`}
+              accessibilityLabel={`${t('list.refNumber', locale)} ${item.reference_number}`}
               testID={`declaration-card-${item.id}`}
             >
               <View
@@ -335,7 +330,7 @@ export const DeclarationListScreen: React.FC = () => {
                   ]}
                   testID={`declaration-reference-${item.id}`}
                 >
-                  {item.reference_number || t('list.refUnavailable')}
+                  {item.reference_number || t('list.refUnavailable', locale)}
                 </AppText>
                 <AesStatusBadge
                   status={item.status}
@@ -350,12 +345,12 @@ export const DeclarationListScreen: React.FC = () => {
                     {
                       color: colors.mutedForeground,
                       textAlign: locale === 'ar' ? 'right' : 'left',
-                      writingDirection: 'ltr',
+                      writingDirection: locale === 'ar' ? 'rtl' : 'ltr',
                     },
                   ]}
                   testID={`declaration-date-${item.id}`}
                 >
-                  {`${t('list.incidentDate')}: ${item.incident_date}`}
+                  {`${t('list.incidentDate', locale)}: ${item.incident_date}`}
                 </AppText>
               ) : null}
               {item.incident_type ? (
@@ -365,12 +360,12 @@ export const DeclarationListScreen: React.FC = () => {
                     {
                       color: colors.mutedForeground,
                       textAlign: locale === 'ar' ? 'right' : 'left',
-                      writingDirection: 'ltr',
+                      writingDirection: locale === 'ar' ? 'rtl' : 'ltr',
                     },
                   ]}
                   testID={`declaration-type-${item.id}`}
                 >
-                  {`${t('list.incidentType')}: ${(t as any)(`form.incidentType.${item.incident_type.replace('_exposure', '')}`) ?? item.incident_type}`}
+                  {`${t('list.incidentType', locale)}: ${(t as any)(`form.incidentType.${item.incident_type.replace('_exposure', '')}`, locale) ?? item.incident_type}`}
                 </AppText>
               ) : null}
               {item.circumstances ? (

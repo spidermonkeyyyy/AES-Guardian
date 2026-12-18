@@ -87,6 +87,31 @@ module.exports = [
     },
   },
   {
+    files: ['App.tsx', 'src/**/*.{ts,tsx}'],
+    ignores: [
+      'src/core/database/**',
+      '**/__tests__/**',
+      '**/*.{test,spec}.{ts,tsx}',
+    ],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [
+          {
+            group: [
+              '**/core/database/AesGuardianDatabase',
+              '**/core/database/DatabaseService',
+              '**/core/database/NativeSQLiteAdapter',
+              '**/core/database',
+              '**/core/testing',
+            ],
+            allowTypeImports: true,
+            message: 'Production code must use the public core domain API, not database infrastructure or test helpers.',
+          },
+        ],
+      }],
+    },
+  },
+  {
     files: ['src/features/aes-guardian/utils/onboardingStorage.ts'],
     rules: {
       '@typescript-eslint/no-require-imports': 'off',

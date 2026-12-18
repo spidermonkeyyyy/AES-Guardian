@@ -4,44 +4,38 @@ export type RootStackParamList = {
   aesLanguageSelect: undefined;
   aesDisclaimer: undefined;
   aesDemoPicker: undefined;
-  academy: undefined;
-  academyModule: { moduleId: string };
-  academyLesson: { moduleId: string; lessonId: string };
+  academy: { preview?: boolean } | undefined;
+  academyModule: { moduleId: string; preview?: boolean };
+  academyLesson: { moduleId: string; lessonId: string; preview?: boolean; revision?: boolean; objectiveId?: string };
   academyGlossary: { termId?: string } | undefined;
+  academyFavorites: undefined;
   academyProgress: undefined;
-  academyMissions: undefined;
   academySearch: undefined;
+  academyReferences: { preview?: boolean } | undefined;
+  academyRevision: { preview?: boolean } | undefined;
+  academyPractice: { preview?: boolean } | undefined;
   aesGuardianWorkspace: undefined;
   declarations: undefined;
   newDeclaration: { declarationId?: number } | undefined;
   declarationDetails: { declarationId: number };
-  submissionConfirmation: { referenceNumber?: string; incidentId?: number };
-  adminReviewQueue: undefined;
-  adminReviewAction: { declarationId: number };
-  correctionResponse: { declarationId: number; reviewId: number };
+  submissionConfirmation: { referenceNumber?: string; incidentId?: number; declarationId?: number };
   // Phase 2C.4: Occupational-health coordination
   ohCoordinationQueue: undefined;
   ohCoordinationDetail: { coordinationId: number };
-  createCoordination: { declarationId: number };
   recordFollowUpEvent: { coordinationId: number };
-  declarationCoordinationStatus: { declarationId: number };
-  // Phase 2C.5: Surveillance Dashboard
-  surveillanceDashboard: undefined;
-  // Phase 2C.6: Prevention & Corrective-Action Management
-  preventionOverview: undefined;
-  preventionRegister: undefined;
-  preventionCreate: undefined;
-  preventionActionDetail: { actionId: number };
-  // Phase 2D.1: Help Centre, Glossary, Profile & Settings
-  helpGlossary: { initialSection?: 'help' | 'glossary' } | undefined;
+  // Phase 2D.1: Profile & Settings
   aesGuardianProfile: undefined;
   // Phase 2D.2G: Notification Centre
   notificationCentre: undefined;
   urgentFirstAid: undefined;
   incidentCapture: {
     firstAidSteps?: import('../core/database/types').NurseFirstAidStepRecord[];
+    incidentId?: number;
   } | undefined;
   personalCare: undefined;
+  consultationPreparation: { incidentId?: number } | undefined;
+  nurseIncidentDetail: { incidentId: number };
+  nurseIncidentList: undefined;
   clinicianCareQueue: undefined;
   clinicianCareDetail: { coordinationId: number };
   clinicianCarePlanDetail: { carePlanId?: number; incidentId?: number };

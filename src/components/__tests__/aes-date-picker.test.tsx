@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import { ThemeProvider, useTheme } from '../../theme/ThemeContext';
 import { getThemeColors } from '../../theme/tokens/colors';
 import { setLocale, t } from '../../localization';
@@ -73,6 +73,21 @@ describe('AesDatePicker', () => {
     expect(component.onChange).not.toHaveBeenCalled();
     expect(component.queryByTestId('date-picker-calendar')).toBeNull();
     expect(component.getByDisplayValue('2024-02-28')).toBeTruthy();
+  });
+
+  test('dismisses manual-entry keyboard before opening the calendar without changing the value', () => {
+    const dismissKeyboard = jest.spyOn(Keyboard, 'dismiss');
+    const component = renderPicker('2024-02-28');
+
+    fireEvent(component.getByTestId('date-picker-input'), 'focus');
+    fireEvent.press(component.getByTestId('date-picker-open'));
+
+    expect(dismissKeyboard).toHaveBeenCalledTimes(1);
+    expect(component.getByDisplayValue('2024-02-28')).toBeTruthy();
+    fireEvent.press(component.getByTestId('date-picker-cancel'));
+    expect(component.getByDisplayValue('2024-02-28')).toBeTruthy();
+
+    dismissKeyboard.mockRestore();
   });
 
   test('uses date-friendly manual keyboard behavior and exposes invalid state', () => {

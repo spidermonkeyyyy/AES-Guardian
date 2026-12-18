@@ -42,7 +42,7 @@ describe('Migration 11 - owner-scoped nurse incident capture', () => {
     await db.initialize();
 
     expect((await db.getAppliedVersions()).map(row => row.version)).toEqual(
-      Array.from({ length: 12 }, (_, index) => index + 1),
+      Array.from({ length: 17 }, (_, index) => index + 1),
     );
     expect(await db.query(`SELECT * FROM aes_declarations`)).toEqual(preUpgradeRows);
     expect((await db.get(`SELECT id FROM aes_declarations WHERE id = ?`, [declaration.insertId])).id)

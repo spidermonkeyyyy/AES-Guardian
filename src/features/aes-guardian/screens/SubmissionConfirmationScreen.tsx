@@ -1,15 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { BackHandler, StyleSheet, View } from 'react-native';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { AnimatedAppIcon } from '../../../components/AnimatedAppIcon';
 import AppText from '../../../components/AppText';
 import { AesButton, AesCard, AesScreenContainer } from '../components';
-import { canAccessNurseWorkspace, getDatabase, useDemoRoleStore } from '../../../core';
+import {
+  canAccessNurseWorkspace,
+  canDeclare,
+  getDatabase,
+  useDemoRoleStore,
+} from '../../../core';
 import { t, useLocale } from '../../../localization';
 import { RootStackParamList } from '../../../navigation/routes';
-import { useTheme } from '../../../theme/ThemeContext';
 import { useAesThemePalette } from '../../../theme/useAesThemePalette';
+import { SanadFeedbackIndicator } from '../../../components/SanadFeedbackIndicator';
 
 type ConfirmationRoute = RouteProp<RootStackParamList, 'submissionConfirmation'>;
 type ConfirmationNavigation = NativeStackNavigationProp<RootStackParamList>;
@@ -19,24 +23,55 @@ export const SubmissionConfirmationScreen: React.FC = () => {
   const navigation = useNavigation<ConfirmationNavigation>();
   const locale = useLocale();
   const palette = useAesThemePalette();
-  const { colors } = useTheme();
   const { activeContext } = useDemoRoleStore();
+  const incidentId = route.params?.incidentId;
+  const declarationId = route.params?.declarationId;
+  const referenceNumber = route.params?.referenceNumber;
+  const isDeclarationTrack = declarationId != null || (!incidentId && (referenceNumber != null));
   const [state, setState] = useState<'loading' | 'ready' | 'unavailable'>(
-    route.params?.incidentId ? 'loading' : 'ready',
+    incidentId != null || declarationId != null ? 'loading' : 'ready',
   );
 
+  const returnHome = () => {
+    navigation.reset({ index: 0, routes: [{ name: 'aesGuardianWorkspace' }] });
+  };
+
   useEffect(() => {
-    const incidentId = route.params?.incidentId;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      returnHome();
+      return true;
+    });
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
     const userId = activeContext.userId;
     let active = true;
-    if (!incidentId) {
+    if (!incidentId && !declarationId) {
       setState('ready');
+      return () => { active = false; };
+    }
+    if (declarationId != null) {
+      if (!canDeclare(activeContext) || userId == null) {
+        setState('unavailable');
+        return () => { active = false; };
+      }
+      void getDatabase().getDeclarationById(declarationId, userId).then(record => {
+        const current = useDemoRoleStore.getState().activeContext;
+        if (!active) return;
+        setState(record?.status === 'submitted' && canDeclare(current) && current.userId === userId
+          ? 'ready'
+          : 'unavailable');
+      }).catch(() => {
+        if (active) setState('unavailable');
+      });
       return () => { active = false; };
     }
     if (!canAccessNurseWorkspace(activeContext) || userId == null) {
       setState('unavailable');
       return () => { active = false; };
     }
+    if (incidentId == null) return () => { active = false; };
     void getDatabase().getNurseIncidentById(incidentId, userId).then(record => {
       const current = useDemoRoleStore.getState().activeContext;
       if (!active) return;
@@ -47,55 +82,112 @@ export const SubmissionConfirmationScreen: React.FC = () => {
       if (active) setState('unavailable');
     });
     return () => { active = false; };
-  }, [activeContext.role, activeContext.userId, route.params?.incidentId]);
+  }, [activeContext.role, activeContext.userId, declarationId, incidentId]);
 
   return (
     <AesScreenContainer testID="aes-submission-confirmation-screen">
       <View style={styles.content}>
         <AesCard style={[styles.card, { backgroundColor: palette.surface }]}>
           {state === 'loading' ? (
-            <AppText accessibilityRole="alert" style={{ color: palette.textSecondary }}>
-              {t('app.loading', locale)}
-            </AppText>
+            <SanadFeedbackIndicator
+              variant="loading"
+              accessibilityLabel={t('app.loading', locale)}
+              size={48}
+              testID="submission-confirmation-loading"
+            />
           ) : state === 'unavailable' ? (
             <>
               <AppText accessibilityRole="alert" style={[styles.title, { color: palette.textPrimary }]}>
-                {t('incident.unavailableTitle', locale)}
+                {isDeclarationTrack ? t('confirm.unavailableTitle', locale) : t('incident.unavailableTitle', locale)}
               </AppText>
               <AppText style={[styles.body, { color: palette.textSecondary }]}>
-                {t('incident.unavailable', locale)}
+                {isDeclarationTrack ? t('confirm.unavailable', locale) : t('incident.unavailable', locale)}
               </AppText>
             </>
           ) : (
             <>
               <View style={[styles.icon, { backgroundColor: palette.primaryAction }]}>
-                <AnimatedAppIcon
-                  name="check"
-                  size={34}
-                  color={colors.successForeground}
-                  animationName="check-draw"
-                  trigger={1}
-                  accessibilityLabel={t('incident.savedLocally', locale)}
+                <SanadFeedbackIndicator
+                  variant="success"
+                  accessibilityLabel={isDeclarationTrack ? t('confirm.title', locale) : t('incident.savedLocally', locale)}
+                  size={68}
+                  testID="submission-confirmation-feedback"
                 />
               </View>
               <AppText style={[styles.title, { color: palette.textPrimary }]}>
-                {t('incident.savedLocally', locale)}
+                {isDeclarationTrack ? t('confirm.title', locale) : t('incident.savedLocally', locale)}
               </AppText>
               <AppText style={[styles.body, { color: palette.textSecondary }]}>
-                {t('incident.confirmation', locale)}
+                {isDeclarationTrack ? t('confirm.subtitle', locale) : t('incident.confirmation', locale)}
               </AppText>
+              {referenceNumber ? (
+                <AppText
+                  testID="confirmation-reference-value"
+                  style={[styles.reference, { color: palette.textPrimary }]}
+                >
+                  {`${t('confirm.refNumber', locale)} ${referenceNumber}`}
+                </AppText>
+              ) : null}
+              {incidentId != null ? (
+                <AppText testID="confirmation-reference-value" style={[styles.reference, { color: palette.textPrimary }]}>
+                  {`#${incidentId}`}
+                </AppText>
+              ) : null}
               <AppText style={[styles.body, { color: palette.textSecondary }]}>
-                {t('incident.disclaimer', locale)}
+                {isDeclarationTrack ? t('confirm.disclaimer', locale) : t('incident.disclaimer', locale)}
               </AppText>
             </>
           )}
         </AesCard>
-        <AesButton
-          title={t('incident.care', locale)}
-          onPress={() => navigation.navigate('personalCare')}
-          variant="primary"
-          testID="incident-confirmation-care"
-        />
+        {state === 'ready' ? (
+          <>
+            {isDeclarationTrack ? (
+              <>
+                <AesButton
+                  title={t('confirm.openDeclaration', locale)}
+                  onPress={() => {
+                    if (declarationId != null) {
+                      navigation.navigate('declarationDetails', { declarationId });
+                    } else {
+                      navigation.navigate('declarations');
+                    }
+                  }}
+                  variant="primary"
+                  testID="confirmation-open-case"
+                />
+                <AesButton
+                  title={t('confirm.returnHome', locale)}
+                  onPress={returnHome}
+                  variant="outline"
+                  testID="confirmation-return-home"
+                />
+              </>
+            ) : (
+              <>
+                <AesButton
+                  title={t('incident.care', locale)}
+                  onPress={() => navigation.navigate('personalCare')}
+                  variant="primary"
+                  testID="incident-confirmation-care"
+                />
+                {incidentId != null ? (
+                  <AesButton
+                    title={t('confirm.openIncident', locale)}
+                    onPress={() => navigation.navigate('nurseIncidentDetail', { incidentId })}
+                    variant="outline"
+                    testID="confirmation-open-case"
+                  />
+                ) : null}
+                <AesButton
+                  title={t('confirm.returnHome', locale)}
+                  onPress={returnHome}
+                  variant="outline"
+                  testID="confirmation-return-home"
+                />
+              </>
+            )}
+          </>
+        ) : null}
       </View>
     </AesScreenContainer>
   );
@@ -107,6 +199,7 @@ const styles = StyleSheet.create({
   icon: { width: 68, height: 68, borderRadius: 34, justifyContent: 'center', alignItems: 'center' },
   title: { fontSize: 23, fontWeight: '700', textAlign: 'center' },
   body: { fontSize: 14, lineHeight: 21, textAlign: 'center' },
+  reference: { fontSize: 16, lineHeight: 22, fontWeight: '700', textAlign: 'center' },
 });
 
 export default SubmissionConfirmationScreen;

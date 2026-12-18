@@ -28,12 +28,13 @@ import { NotificationCentreScreen } from '../screens/NotificationCentreScreen';
 import { AesGuardianWorkspaceScreen } from '../screens/AesGuardianWorkspaceScreen';
 import {
   initializeDatabase,
-  resetDatabaseForTesting,
   getDatabase,
   useDemoRoleStore,
   InAppNotification,
-  AesGuardianDatabase,
+  ApplicationDatabase,
 } from '../../../core';
+import { resetDatabaseForTesting } from '../../../core/testing';
+import { getDatabaseForTesting } from '../../../core/database';
 import {
   setLocale,
   t,
@@ -64,7 +65,7 @@ jest.mock('@react-navigation/native', () => {
 });
 
 describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () => {
-  let db: AesGuardianDatabase;
+  let db: ApplicationDatabase;
   let exposedId: number;
   let adminId: number;
   let ohId: number;
@@ -94,28 +95,28 @@ describe('Phase 2D.2G — Notification Centre UI & Interaction Integration', () 
     techAdminId = users.find((u) => u.role === 'tech_admin')!.id;         // 5
 
     // Seed test entities
-    const d1 = await db.run(
+    const d1 = await getDatabaseForTesting().run(
       `INSERT INTO aes_declarations (reference_number, declared_by_user_id, incident_date, incident_type, status)
        VALUES ('AES-2026-TEST-01', ?, '2026-11-01', 'percutaneous_exposure', 'submitted')`,
       [exposedId],
     );
     decl1Id = d1.insertId as number;
 
-    const r1 = await db.run(
+    const r1 = await getDatabaseForTesting().run(
       `INSERT INTO administrative_reviews (declaration_id, reviewer_user_id, outcome, comments)
        VALUES (?, ?, 'acknowledged', 'Revue administrative validée')`,
       [decl1Id, adminId],
     );
     review1Id = r1.insertId as number;
 
-    const c1 = await db.run(
+    const c1 = await getDatabaseForTesting().run(
       `INSERT INTO oh_coordinations (declaration_id, created_by_user_id, coordination_reason, status, acknowledged_by_user_id, acknowledged_at)
        VALUES (?, ?, 'routine_followup', 'acknowledged', ?, '2026-11-02T10:00:00Z')`,
       [decl1Id, adminId, ohId],
     );
     ohCoord1Id = c1.insertId as number;
 
-    const p1 = await db.run(
+    const p1 = await getDatabaseForTesting().run(
       `INSERT INTO prevention_actions (reference_code, title, description, action_type, contributing_factor, rationale, status, created_by_user_id)
        VALUES ('CAPA-TEST-01', 'Sharp safety redesign', 'Need better containers', 'corrective', 'waste_disposal_container', 'Protocol review', 'proposed', ?)`,
       [qualityId],

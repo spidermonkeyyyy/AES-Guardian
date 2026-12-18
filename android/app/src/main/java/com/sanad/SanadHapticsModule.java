@@ -27,9 +27,12 @@ public class SanadHapticsModule extends ReactContextBaseJavaModule {
     final int feedbackConstant;
     switch (feedbackType) {
       case "selection":
+      case "toggle":
+      case "favorite":
         feedbackConstant = HapticFeedbackConstants.CONTEXT_CLICK;
         break;
       case "confirmation":
+      case "importantAction":
         feedbackConstant = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
             ? HapticFeedbackConstants.CONFIRM
             : HapticFeedbackConstants.CONTEXT_CLICK;

@@ -42,7 +42,7 @@ describe('Migration 9 - Durable CAPA operation identity', () => {
 
     await db.initialize();
 
-    expect((await db.getAppliedVersions()).at(-1)?.version).toBe(12);
+    expect((await db.getAppliedVersions()).at(-1)?.version).toBe(17);
     const table = await db.query<{ name: string }>(
       `SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'capa_creation_operations'`,
     );
@@ -102,13 +102,14 @@ describe('Migration 9 - Durable CAPA operation identity', () => {
     ).rejects.toThrow();
   });
 
-  test('fresh database initialization records schema versions through 12', async () => {
+  test('fresh database initialization records schema versions through 13', async () => {
     await db.initialize();
     const versions = await db.getAppliedVersions();
     expect(versions.map(version => version.version)).toContain(9);
     expect(versions.map(version => version.version)).toContain(10);
     expect(versions.map(version => version.version)).toContain(11);
     expect(versions.map(version => version.version)).toContain(12);
+    expect(versions.map(version => version.version)).toContain(13);
   });
 
   test('Migration 10 preserves v9 pending and committed operations with null acknowledgement', async () => {

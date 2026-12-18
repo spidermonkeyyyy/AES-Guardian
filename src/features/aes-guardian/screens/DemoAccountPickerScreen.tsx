@@ -2,15 +2,10 @@
  * AES Guardian — Screen 2.1: Demo Account Selection Screen
  *
  * First-launch synthetic demonstration persona picker
- * per UI Blueprint Screen 2.1 and Reference Mapping: Phantom iOS Accounts 1.png.
+ * Per UI Blueprint Screen 2.1 and Reference Mapping: Phantom iOS Accounts 1.png.
  *
  * Critical Security & Identity Boundaries:
- * - Exactly the 5 canonical demonstration roles:
- *   1. NURSE-001: exposed_professional
- *   2. ADMIN-001: admin_reviewer
- *   3. OCC-001:   oh_professional
- *   4. QUAL-001:  quality_staff
- *   5. ADMIN-TECH: tech_admin
+ * - This application exposes only the NURSE-001: exposed_professional demo role.
  * - Codes (e.g. NURSE-001) are UI demonstration labels for evaluators.
  * - Selection sets active role in the authoritative `useDemoRoleStore`.
  * - Zero real passwords, PINs, or secondary authentication stores.
@@ -26,14 +21,21 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AppIcon } from '../../../components/AppIcon';
 import { aesTypography, aesSpacing, aesRadii } from '../../../theme/tokens';
-import { useLocale, t, isRTL, TranslationKey } from '../../../localization';
+import {
+  getLayoutRowDirection,
+  getLayoutTextAlign,
+  t,
+  TranslationKey,
+  useLayoutDirection,
+  useLocale,
+} from '../../../localization';
 import {
   useDemoRoleStore,
   useAcademyAccessStore,
   AesGuardianRole,
 } from '../../../core';
 import { setFirstLaunchCompleted } from '../utils/onboardingStorage';
-import { AesScreenContainer, AesButton, AesOptionCard } from '../components';
+import { AesScreenContainer, AesButton, AesOptionCard, AesScreenHeader } from '../components';
 import { RootStackParamList } from '../../../navigation/routes';
 
 import AppText from '../../../components/AppText';
@@ -52,30 +54,6 @@ export const DEMO_ACCOUNTS: DemoAccountItem[] = [
     titleKey: 'onboarding.picker.role1.title',
     descKey: 'onboarding.picker.role1.desc',
   },
-  {
-    role: 'admin_reviewer',
-    codeKey: 'onboarding.picker.role2.code',
-    titleKey: 'onboarding.picker.role2.title',
-    descKey: 'onboarding.picker.role2.desc',
-  },
-  {
-    role: 'oh_professional',
-    codeKey: 'onboarding.picker.role3.code',
-    titleKey: 'onboarding.picker.role3.title',
-    descKey: 'onboarding.picker.role3.desc',
-  },
-  {
-    role: 'quality_staff',
-    codeKey: 'onboarding.picker.role4.code',
-    titleKey: 'onboarding.picker.role4.title',
-    descKey: 'onboarding.picker.role4.desc',
-  },
-  {
-    role: 'tech_admin',
-    codeKey: 'onboarding.picker.role5.code',
-    titleKey: 'onboarding.picker.role5.title',
-    descKey: 'onboarding.picker.role5.desc',
-  },
 ];
 
 export const DemoAccountPickerScreen: React.FC = () => {
@@ -83,11 +61,11 @@ export const DemoAccountPickerScreen: React.FC = () => {
   const styles = createStyles(aesThemeColors);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const locale = useLocale();
-  const rtl = isRTL(locale);
+  const direction = useLayoutDirection();
 
-  const { activeRole, setRole } = useDemoRoleStore();
+  const { setRole } = useDemoRoleStore();
   const exitGuest = useAcademyAccessStore((state) => state.exitGuest);
-  const [selectedRole, setSelectedRole] = useState<AesGuardianRole>(activeRole);
+  const [selectedRole, setSelectedRole] = useState<AesGuardianRole>('exposed_professional');
   const [isEntering, setIsEntering] = useState(false);
 
   const handleEnterWorkspace = async () => {
@@ -115,22 +93,22 @@ export const DemoAccountPickerScreen: React.FC = () => {
   return (
     <AesScreenContainer testID="aes-demo-account-picker-screen">
       <View style={styles.content}>
-        {/* Header */}
-        <View style={styles.header}>
-          <AppText
-            style={[
-              styles.title,
-              { textAlign: rtl ? 'right' : 'left' },
-            ]}
-          >
-            {t('onboarding.picker.title', locale)}
-          </AppText>
-        </View>
+        <AesScreenHeader
+          title={t('onboarding.picker.title', locale)}
+          onBack={() => navigation.goBack()}
+          testID="aes-demo-account-picker-header"
+          style={styles.header}
+        />
 
         {/* Informative Synthetic Identity Banner */}
-        <View style={styles.infoBanner}>
+        <View style={[styles.infoBanner, { flexDirection: getLayoutRowDirection(direction) }]}>
           <AppIcon name="info" size={16} color={aesThemeColors.banners.info.text} style={styles.bannerIcon} />
-          <AppText style={styles.bannerText}>
+          <AppText
+            style={[
+              styles.bannerText,
+              { textAlign: getLayoutTextAlign(direction), writingDirection: direction },
+            ]}
+          >
             {t('onboarding.picker.syntheticNotice', locale)}
           </AppText>
         </View>
@@ -196,7 +174,8 @@ const createStyles = (aesThemeColors: AesThemePalette) => StyleSheet.create({
   },
   infoBanner: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    gap: aesSpacing.sm,
     backgroundColor: aesThemeColors.banners.info.bg,
     padding: aesSpacing.md,
     borderRadius: aesRadii.card,
@@ -205,7 +184,7 @@ const createStyles = (aesThemeColors: AesThemePalette) => StyleSheet.create({
     marginBottom: aesSpacing.sm,
   },
   bannerIcon: {
-    marginEnd: aesSpacing.sm,
+    marginTop: 2,
   },
   bannerText: {
     ...aesTypography.bodySmall,

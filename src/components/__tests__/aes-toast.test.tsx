@@ -29,6 +29,11 @@ function ToastProbe() {
         onPress={() => aesToast.show({ variant: 'success', title: 'Succès', description: 'Opération terminée' })}
       />
       <AppButton
+        title="Afficher succès court"
+        testID="toast-success-short"
+        onPress={() => aesToast.show({ variant: 'success', title: 'Succès court', durationMs: 100 })}
+      />
+      <AppButton
         title="Afficher erreur"
         testID="toast-error"
         onPress={() => aesToast.show({ variant: 'error', title: 'Erreur', description: 'Échec', durationMs: 5000 })}
@@ -173,10 +178,10 @@ describe('AesToastProvider', () => {
 
   test('respects automatic timeout', async () => {
     const { getByTestId, queryByText } = renderWithToast();
-    fireEvent.press(getByTestId('toast-success'));
+    fireEvent.press(getByTestId('toast-success-short'));
     await waitFor(() => {
-      expect(queryByText('Succès')).toBeNull();
-    }, { timeout: 4000 });
+      expect(queryByText('Succès court')).toBeNull();
+    }, { timeout: 1500 });
   });
 });
 

@@ -1,6 +1,5 @@
 import React, { useRef } from 'react';
 import {
-  Pressable,
   StyleProp,
   StyleSheet,
   TextInput,
@@ -9,6 +8,7 @@ import {
 } from 'react-native';
 import { AppIcon } from '../AppIcon';
 import { AppTextInput } from '../AppTextInput';
+import { SanadPressable } from '../SanadPressable';
 import { getLayoutRowDirection, getLayoutTextAlign, useLayoutDirection } from '../../localization';
 import { useTheme } from '../../theme/ThemeContext';
 import { aesRadii, aesSpacing } from '../../theme/tokens';
@@ -72,15 +72,18 @@ export const AesSearchBar: React.FC<AesSearchBarProps> = ({
         testID={`${testID}-input`}
       />
       {value.length > 0 ? (
-        <Pressable
+        <SanadPressable
           onPress={onClear ?? (() => onChangeText(''))}
           accessibilityRole="button"
           accessibilityLabel={clearLabel}
           style={styles.clearButton}
+          rippleBorderless
+          rippleRadius={24}
+          pressedOpacity={0.78}
           testID={`${testID}-clear`}
         >
           <AppIcon name="cancel" size={18} color={colors.mutedForeground} decorative />
-        </Pressable>
+        </SanadPressable>
       ) : null}
     </View>
   );

@@ -6,8 +6,12 @@ import type {
   ScenarioBranchActivity,
 } from '../activities';
 import type { AcademyLocale, LocalizedText } from '../types';
+import { t } from '../../../localization';
+import { resolveLocalAcademyVisualAsset } from '../visual-assets';
+import { isValidHotspotGeometry } from './image-hotspot-utils';
 
-const ACTIVITY_LOCALES: AcademyLocale[] = ['fr', 'en', 'ar'];
+const RELEASE_ACTIVITY_LOCALES: AcademyLocale[] = ['fr', 'ar'];
+const ALL_ACTIVITY_LOCALES: AcademyLocale[] = ['fr', 'en', 'ar'];
 
 function isUnknownRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
@@ -19,6 +23,55 @@ export function activityText(
 ): string | undefined {
   const text = value?.[locale]?.trim();
   return text || undefined;
+}
+
+export function getCorrectAnswerLines(
+  activity: AcademyActivity,
+  locale: AcademyLocale,
+): string[] {
+  switch (activity.type) {
+    case 'mcq': {
+      const answer = activity.options.find(({ id }) => id === activity.correctOptionId);
+      const text = activityText(answer?.text, locale);
+      return text ? [text] : [];
+    }
+    case 'true_false': {
+      const text = activityText(activity.correctAnswer ? activity.trueLabel : activity.falseLabel, locale);
+      return text ? [text] : [];
+    }
+    case 'multi_select':
+      return activity.options.flatMap(({ id, text }) => {
+        const answer = activityText(text, locale);
+        return activity.correctOptionIds.includes(id) && answer ? [answer] : [];
+      });
+    case 'ordering':
+      return activity.correctOrder.flatMap((id, index) => {
+        const item = activity.items.find(({ id: itemId }) => itemId === id);
+        const text = activityText(item?.text, locale);
+        return text ? [`${index + 1}. ${text}`] : [];
+      });
+    case 'matching':
+      return activity.correctPairs.flatMap(({ leftId, rightId }) => {
+        const left = activity.leftItems.find(({ id }) => id === leftId);
+        const right = activity.rightItems.find(({ id }) => id === rightId);
+        const leftText = activityText(left?.text, locale);
+        const rightText = activityText(right?.text, locale);
+        return leftText && rightText
+          ? [`${t('academy.activity.matchWith', locale)} ${leftText}: ${rightText}`]
+          : [];
+      });
+    case 'constructed_recall':
+      return [];
+    case 'scenario_branch':
+      return [];
+    case 'image_hotspot': {
+      return activity.targets.flatMap((target) =>
+        target.correct
+          ? [activityText(target.label, locale) ?? '']
+          : [],
+      ).filter(Boolean);
+    }
+  }
 }
 
 function hasValidOptionFeedback(
@@ -42,17 +95,19 @@ function hasValidOptionFeedback(
 
 function hasLocales(value: LocalizedText | undefined): value is LocalizedText {
   return isUnknownRecord(value) &&
-    ACTIVITY_LOCALES.every((locale) => {
+    RELEASE_ACTIVITY_LOCALES.every((locale) => {
       const text = value[locale];
       return typeof text === 'string' && text.trim().length > 0;
-    });
+    }) &&
+    ALL_ACTIVITY_LOCALES.every((locale) =>
+      value[locale] === undefined || typeof value[locale] === 'string');
 }
 
 function isLocalizedTextRecord(value: unknown): value is LocalizedText {
-  return isUnknownRecord(value) && ACTIVITY_LOCALES.every((locale) => {
-    const text = value[locale];
-    return typeof text === 'string';
-  });
+  return isUnknownRecord(value) &&
+    RELEASE_ACTIVITY_LOCALES.every((locale) => typeof value[locale] === 'string') &&
+    ALL_ACTIVITY_LOCALES.every((locale) =>
+      value[locale] === undefined || typeof value[locale] === 'string');
 }
 
 function hasUniqueIds(ids: unknown[]): boolean {
@@ -61,17 +116,18 @@ function hasUniqueIds(ids: unknown[]): boolean {
     new Set(ids).size === ids.length;
 }
 
-function isValidOrdering(activity: OrderingActivity): boolean {
+function isValidOrdering(activity: OrderingActivity, locale: AcademyLocale): boolean {
   if (!Array.isArray(activity.items) || !Array.isArray(activity.correctOrder)) return false;
   const itemIds = activity.items.map((item) => item?.id);
   return hasUniqueIds(itemIds) &&
-    activity.items.every((item) => item && typeof item === 'object' && hasLocales(item.text)) &&
+    activity.items.every((item) =>
+      item && typeof item === 'object' && hasLocales(item.text) && Boolean(activityText(item.text, locale))) &&
     activity.correctOrder.length === itemIds.length &&
     new Set(activity.correctOrder).size === itemIds.length &&
     activity.correctOrder.every((id) => itemIds.includes(id));
 }
 
-function isValidMatching(activity: MatchingActivity): boolean {
+function isValidMatching(activity: MatchingActivity, locale: AcademyLocale): boolean {
   if (!Array.isArray(activity.leftItems) ||
       !Array.isArray(activity.rightItems) ||
       !Array.isArray(activity.correctPairs)) return false;
@@ -80,8 +136,10 @@ function isValidMatching(activity: MatchingActivity): boolean {
   const pairLeftIds = activity.correctPairs.map((pair) => pair?.leftId);
   return hasUniqueIds(leftIds) &&
     hasUniqueIds(rightIds) &&
-    activity.leftItems.every((item) => item && typeof item === 'object' && hasLocales(item.text)) &&
-    activity.rightItems.every((item) => item && typeof item === 'object' && hasLocales(item.text)) &&
+    activity.leftItems.every((item) =>
+      item && typeof item === 'object' && hasLocales(item.text) && Boolean(activityText(item.text, locale))) &&
+    activity.rightItems.every((item) =>
+      item && typeof item === 'object' && hasLocales(item.text) && Boolean(activityText(item.text, locale))) &&
     activity.correctPairs.length === leftIds.length &&
     hasUniqueIds(pairLeftIds) &&
     pairLeftIds.length === leftIds.length &&
@@ -89,13 +147,14 @@ function isValidMatching(activity: MatchingActivity): boolean {
     activity.correctPairs.every((pair) => pair && typeof pair === 'object' && rightIds.includes(pair.rightId));
 }
 
-function isValidMultiSelect(activity: MultiSelectActivity): boolean {
+function isValidMultiSelect(activity: MultiSelectActivity, locale: AcademyLocale): boolean {
   if (!Array.isArray(activity.options) || !Array.isArray(activity.correctOptionIds)) return false;
   const optionIds = activity.options.map((option) => option?.id);
   const minimum = activity.minimumSelections ?? 1;
   const maximum = activity.maximumSelections ?? optionIds.length;
   return hasUniqueIds(optionIds) &&
-    activity.options.every((option) => option && typeof option === 'object' && hasLocales(option.text)) &&
+    activity.options.every((option) =>
+      option && typeof option === 'object' && hasLocales(option.text) && Boolean(activityText(option.text, locale))) &&
     hasValidOptionFeedback(activity.optionFeedback, optionIds) &&
     hasUniqueIds(activity.correctOptionIds) &&
     activity.correctOptionIds.every((id) => optionIds.includes(id)) &&
@@ -189,6 +248,7 @@ function isValidFeedbackSpec(value: unknown): boolean {
     'outcome',
     'rationale',
     'distractorExplanation',
+    'correctiveTakeaway',
     'clinicalBoundary',
     'retryGuidance',
   ].every((field) => {
@@ -196,6 +256,34 @@ function isValidFeedbackSpec(value: unknown): boolean {
     return localized === undefined ||
       (isLocalizedTextRecord(localized) && hasLocales(localized));
   });
+}
+
+function isValidImageHotspot(
+  activity: import('../activities').ImageHotspotActivity,
+): boolean {
+  if (typeof activity.assetReference !== 'string' ||
+      !activity.assetReference.startsWith('bundled://') ||
+      resolveLocalAcademyVisualAsset(activity.assetReference)?.kind !== 'image-hotspot' ||
+      !isLocalizedTextRecord(activity.altText) ||
+      !hasLocales(activity.altText) ||
+      !Array.isArray(activity.targets) ||
+      activity.targets.length === 0 ||
+      !Array.isArray(activity.correctTargetIds) ||
+      activity.correctTargetIds.length === 0) return false;
+  const targetIds = activity.targets.map((target) => target.id);
+  if (!hasUniqueIds(targetIds)) return false;
+  if (new Set(activity.correctTargetIds).size !== activity.correctTargetIds.length) return false;
+  if (!activity.correctTargetIds.every((id) => targetIds.includes(id))) return false;
+  if (!activity.targets.every((target) =>
+    typeof target.id === 'string' &&
+    hasLocales(target.label) &&
+    isValidHotspotGeometry(target.geometry) &&
+    typeof target.correct === 'boolean')) return false;
+  if (activity.targets.some((target) => target.correct &&
+      !activity.correctTargetIds.includes(target.id))) return false;
+  if (activity.targets.some((target) => !target.correct &&
+      activity.correctTargetIds.includes(target.id))) return false;
+  return true;
 }
 
 export function isRenderableActivity(
@@ -220,10 +308,12 @@ export function isRenderableActivity(
     feedbackSpec.outcome,
     feedbackSpec.rationale,
     feedbackSpec.distractorExplanation,
+    feedbackSpec.correctiveTakeaway,
     feedbackSpec.clinicalBoundary,
     feedbackSpec.retryGuidance,
   ].some((value) => value !== undefined && !hasLocales(value))) return false;
-  if (activity.retryPolicy !== undefined &&
+  if (activity.type !== 'constructed_recall' &&
+      activity.retryPolicy !== undefined &&
       (typeof activity.retryPolicy !== 'object' ||
         activity.retryPolicy === null ||
         typeof activity.retryPolicy.allowRetry !== 'boolean')) return false;
@@ -233,7 +323,8 @@ export function isRenderableActivity(
       if (!Array.isArray(activity.options)) return false;
       const optionIds = activity.options.map((option) => option?.id);
       return hasUniqueIds(optionIds) &&
-        activity.options.every((option) => option && typeof option === 'object' && hasLocales(option.text)) &&
+        activity.options.every((option) =>
+          option && typeof option === 'object' && hasLocales(option.text) && Boolean(activityText(option.text, locale))) &&
         optionIds.includes(activity.correctOptionId) &&
         hasValidOptionFeedback(activity.optionFeedback, optionIds);
     }
@@ -244,19 +335,31 @@ export function isRenderableActivity(
         Boolean(activityText(activity.trueLabel, locale)) &&
         Boolean(activityText(activity.falseLabel, locale));
     case 'multi_select':
-      return isValidMultiSelect(activity);
+      return isValidMultiSelect(activity, locale);
     case 'ordering':
-      return isValidOrdering(activity);
+      return isValidOrdering(activity, locale);
     case 'matching':
       return activity.pairingPolicy !== undefined &&
-        isValidMatching(activity) &&
+        isValidMatching(activity, locale) &&
         (activity.pairingPolicy === 'right_reuse_allowed' ||
           (activity.pairingPolicy === 'one_to_one' &&
             new Set(activity.correctPairs.map(({ rightId }) => rightId)).size === activity.correctPairs.length));
+    case 'constructed_recall': {
+      return hasLocales(activity.modelAnswer) &&
+        Boolean(activityText(activity.modelAnswer, locale)) &&
+        (!activity.comparisonGuidance ||
+          (hasLocales(activity.comparisonGuidance) &&
+            Boolean(activityText(activity.comparisonGuidance, locale)))) &&
+        (!activity.reflectionPrompt ||
+          (hasLocales(activity.reflectionPrompt) &&
+            Boolean(activityText(activity.reflectionPrompt, locale))));
+    }
     case 'scenario_branch':
       return hasLocales(activity.scenarioLabel) &&
         Boolean(activityText(activity.scenarioLabel, locale)) &&
         isValidScenario(activity, locale);
+    case 'image_hotspot':
+      return isValidImageHotspot(activity);
     default:
       return false;
   }

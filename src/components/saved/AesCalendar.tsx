@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
   weekRow: { justifyContent: 'space-between' },
   weekdayCell: {
     flex: 1,
-    minHeight: 40,
+    minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },

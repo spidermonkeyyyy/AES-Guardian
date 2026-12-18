@@ -1,5 +1,5 @@
 import { AppUser, AuthStatus } from '../../../types/auth';
-import { AesGuardianRole } from '../../../core/database/types';
+import type { AesGuardianRole } from '../../../core';
 import { useAuthStore } from '../hooks/use-auth-store';
 import { MockAuthRepository } from '../../../services/repositories/auth-repository.mock';
 

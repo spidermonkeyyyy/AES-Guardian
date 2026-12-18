@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
-import { AccessibilityInfo, Pressable, StyleSheet } from 'react-native';
+import { AccessibilityInfo, StyleSheet } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { setLocale } from '../../localization';
 import { ThemeProvider } from '../../theme/ThemeContext';
@@ -159,25 +159,25 @@ describe('AesConfirmDialog', () => {
   test('does not cancel or confirm while externally marked loading', () => {
     const onConfirm = jest.fn();
     const onCancel = jest.fn();
-    const { getByTestId, UNSAFE_getByType } = renderDialog({ loading: true, onConfirm, onCancel });
+    const { getByTestId } = renderDialog({ loading: true, onConfirm, onCancel });
     fireEvent.press(getByTestId('test-confirm-dialog-confirm'));
     fireEvent.press(getByTestId('test-confirm-dialog-cancel'));
     fireEvent(getByTestId('test-confirm-dialog'), 'requestClose');
-    fireEvent.press(UNSAFE_getByType(Pressable));
+    fireEvent.press(getByTestId('test-confirm-dialog-backdrop', { includeHiddenElements: true }));
     expect(onConfirm).not.toHaveBeenCalled();
     expect(onCancel).not.toHaveBeenCalled();
   });
 
   test('supports destructive action styling and optional backdrop dismissal', () => {
     const onCancel = jest.fn();
-    const { getByTestId, UNSAFE_getByType } = renderDialog({
+    const { getByTestId } = renderDialog({
       destructive: true,
       dismissOnBackdrop: false,
       onCancel,
     });
     const confirmStyle = getByTestId('test-confirm-dialog-confirm').props.style;
     expect(JSON.stringify(confirmStyle)).toContain('#c62828');
-    fireEvent.press(UNSAFE_getByType(Pressable));
+    fireEvent.press(getByTestId('test-confirm-dialog-backdrop', { includeHiddenElements: true }));
     expect(onCancel).not.toHaveBeenCalled();
   });
 

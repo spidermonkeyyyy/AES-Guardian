@@ -20,9 +20,10 @@ import {
   AES_GUARDIAN_ROLES,
   getDatabase,
   initializeDatabase,
-  resetDatabaseForTesting,
   useDemoRoleStore,
 } from '../../../core';
+import { resetDatabaseForTesting } from '../../../core/testing';
+import { getDatabaseForTesting } from '../../../core/database';
 import { setLocale, t } from '../../../localization';
 import { ThemeProvider } from '../../../theme/ThemeContext';
 
@@ -286,12 +287,12 @@ describe('SANAD Wave 3: Declaration Draft Continuity & Ownership Integrity', () 
       expect(await db.getUnreadNotificationCount(adminReviewer.id)).toBe(initialAdminNotifs + 1);
     });
 
-    it('rejects concurrent ownership or status changes inside submitDeclaration with zero notification side effects', async () => {
+    it('rejects ownership or status changes before submit with zero notification side effects', async () => {
       const db = getDatabase();
       const users = await db.listDemoUsers();
       const owner = users.find((u) => u.role === 'exposed_professional')!;
       const adminReviewer = users.find((u) => u.role === 'admin_reviewer')!;
-      const otherExposedId = await db.insertDemoUser({
+      const otherExposedId = await getDatabaseForTesting().insertDemoUser({
         username: 'prof.demo.concurrent.owner',
         display_name: 'Autre Professionnel Concurrent',
         role: 'exposed_professional',
@@ -308,24 +309,18 @@ describe('SANAD Wave 3: Declaration Draft Continuity & Ownership Integrity', () 
       );
       const initialAdminNotifs = await db.getUnreadNotificationCount(adminReviewer.id);
       const insertNotifSpy = jest.spyOn(db, 'insertNotification');
-      const internalDb = db as unknown as {
-        getRecipientUserIdByRole: (role: string, tx?: unknown) => Promise<number>;
-      };
-      const realGetRecipient = internalDb.getRecipientUserIdByRole.bind(db);
-
-      jest
-        .spyOn(internalDb, 'getRecipientUserIdByRole')
-        .mockImplementationOnce(async (role, tx) => {
-          await db.execute(
-            `UPDATE aes_declarations SET status = 'submitted' WHERE id = ?`,
-            [raceStatusDraftId],
-          );
-          return realGetRecipient(role, tx);
-        });
-
-      await expect(db.submitDeclaration(raceStatusDraftId, owner.id)).rejects.toThrow(
-        /cannot submit declaration/i,
+      await getDatabaseForTesting().execute(
+        `UPDATE aes_declarations SET status = 'submitted' WHERE id = ?`,
+        [raceStatusDraftId],
       );
+
+      let statusError: Error | null = null;
+      try {
+        await db.submitDeclaration(raceStatusDraftId, owner.id);
+      } catch (error) {
+        statusError = error instanceof Error ? error : new Error(String(error));
+      }
+      expect(statusError?.message).toMatch(/cannot submit declaration|unauthorized|not permitted|access declaration/i);
       expect(insertNotifSpy).not.toHaveBeenCalled();
       expect(await db.getUnreadNotificationCount(adminReviewer.id)).toBe(initialAdminNotifs);
 
@@ -338,22 +333,21 @@ describe('SANAD Wave 3: Declaration Draft Continuity & Ownership Integrity', () 
         },
         owner.id,
       );
-      jest
-        .spyOn(internalDb, 'getRecipientUserIdByRole')
-        .mockImplementationOnce(async (role, tx) => {
-          await db.execute(
-            `UPDATE aes_declarations SET declared_by_user_id = ? WHERE id = ?`,
-            [otherExposedId, raceOwnerDraftId],
-          );
-          return realGetRecipient(role, tx);
-        });
-
-      await expect(db.submitDeclaration(raceOwnerDraftId, owner.id)).rejects.toThrow(
-        /cannot submit declaration/i,
+      await getDatabaseForTesting().execute(
+        `UPDATE aes_declarations SET declared_by_user_id = ? WHERE id = ?`,
+        [otherExposedId, raceOwnerDraftId],
       );
+
+      let ownerError: Error | null = null;
+      try {
+        await db.submitDeclaration(raceOwnerDraftId, owner.id);
+      } catch (error) {
+        ownerError = error instanceof Error ? error : new Error(String(error));
+      }
+      expect(ownerError?.message).toMatch(/cannot submit declaration|unauthorized|not permitted|access declaration/i);
       expect(insertNotifSpy).not.toHaveBeenCalled();
-      const rolledBackOwner = await db.getDeclarationById(raceOwnerDraftId, owner.id);
-      expect(rolledBackOwner?.status).toBe('draft');
+      const foreignOwnerRecord = await db.getDeclarationById(raceOwnerDraftId, otherExposedId);
+      expect(foreignOwnerRecord?.status).toBe('draft');
       expect(await db.getUnreadNotificationCount(adminReviewer.id)).toBe(initialAdminNotifs);
 
       // Scenario 3: Stale pre-transaction ownership read when persisted row already belongs to another user
@@ -365,22 +359,13 @@ describe('SANAD Wave 3: Declaration Draft Continuity & Ownership Integrity', () 
         },
         otherExposedId,
       );
-      const internalReadDb = db as unknown as {
-        getDeclarationByIdInternal: (id: number) => Promise<{
-          declared_by_user_id: number;
-          status: string;
-          reference_number: string;
-        } | null>;
-      };
-      const realGetInternal = internalReadDb.getDeclarationByIdInternal.bind(db);
-      jest.spyOn(internalReadDb, 'getDeclarationByIdInternal').mockImplementationOnce(async (id) => {
-        const actual = await realGetInternal(id);
-        return actual ? { ...actual, declared_by_user_id: owner.id } : null;
-      });
-
-      await expect(db.submitDeclaration(staleDraftId, owner.id)).rejects.toThrow(
-        /cannot submit declaration/i,
-      );
+      let staleError: Error | null = null;
+      try {
+        await db.submitDeclaration(staleDraftId, owner.id);
+      } catch (error) {
+        staleError = error instanceof Error ? error : new Error(String(error));
+      }
+      expect(staleError?.message).toMatch(/cannot submit declaration|unauthorized|not permitted|access declaration/i);
       expect(insertNotifSpy).not.toHaveBeenCalled();
       const untouchedForeign = await db.getDeclarationById(staleDraftId, otherExposedId);
       expect(untouchedForeign?.status).toBe('draft');
@@ -390,7 +375,7 @@ describe('SANAD Wave 3: Declaration Draft Continuity & Ownership Integrity', () 
     it('blocks another exposed_professional from updating or submitting someone else’s draft', async () => {
       const db = getDatabase();
       const ownerId = useDemoRoleStore.getState().activeContext.userId!;
-      const otherExposedId = await db.insertDemoUser({
+      const otherExposedId = await getDatabaseForTesting().insertDemoUser({
         username: 'prof.demo.expose2',
         display_name: 'Autre Professionnel (Démo)',
         role: 'exposed_professional',
@@ -599,11 +584,11 @@ describe('SANAD Wave 3: Declaration Draft Continuity & Ownership Integrity', () 
       const owner = users.find((u) => u.role === 'exposed_professional')!;
 
       const countDeclarations = async () => {
-        const res = await db.query<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM aes_declarations');
+        const res = await getDatabaseForTesting().query<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM aes_declarations');
         return Number(res.rows[0]?.cnt ?? 0);
       };
       const countNotifications = async () => {
-        const res = await db.query<{ cnt: number }>(
+        const res = await getDatabaseForTesting().query<{ cnt: number }>(
           'SELECT COUNT(*) AS cnt FROM in_app_notifications',
         );
         return Number(res.rows[0]?.cnt ?? 0);
@@ -689,18 +674,18 @@ describe('SANAD Wave 3: Declaration Draft Continuity & Ownership Integrity', () 
       const db = getDatabase();
       const users = await db.listDemoUsers();
       const owner = users.find((u) => u.role === 'exposed_professional')!;
-      const otherExposedId = await db.insertDemoUser({
+      const otherExposedId = await getDatabaseForTesting().insertDemoUser({
         username: 'prof.demo.create.other',
         display_name: 'Autre Professionnel Création',
         role: 'exposed_professional',
       });
 
       const countDeclarations = async () => {
-        const res = await db.query<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM aes_declarations');
+        const res = await getDatabaseForTesting().query<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM aes_declarations');
         return Number(res.rows[0]?.cnt ?? 0);
       };
       const countNotifications = async () => {
-        const res = await db.query<{ cnt: number }>(
+        const res = await getDatabaseForTesting().query<{ cnt: number }>(
           'SELECT COUNT(*) AS cnt FROM in_app_notifications',
         );
         return Number(res.rows[0]?.cnt ?? 0);

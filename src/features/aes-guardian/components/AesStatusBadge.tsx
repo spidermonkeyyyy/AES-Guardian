@@ -13,7 +13,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { aesTypography } from '../../../theme/tokens';
-import { t, type TranslationKey } from '../../../localization';
+import { resolveTranslation, type TranslationKey } from '../../../localization';
 import { useTheme } from '../../../theme/ThemeContext';
 import { getThemeColors } from '../../../theme/tokens/colors';
 
@@ -37,22 +37,19 @@ export const AesStatusBadge: React.FC<AesStatusBadgeProps> = ({
   const statusColors = getStatusColors(status, domain, colors, isDark);
 
   let label: string;
+  let resolvedKey: TranslationKey;
   if (domain === 'declaration') {
-    label = t(`status.${status}` as TranslationKey);
+    resolvedKey = `status.${status}` as TranslationKey;
   } else if (domain === 'ohCoordination') {
-    label = t(`oh.status.${status}` as TranslationKey);
+    resolvedKey = `oh.status.${status}` as TranslationKey;
   } else {
-    label = t(`prevention.detail.status.${status}` as TranslationKey);
+    resolvedKey = `prevention.detail.status.${status}` as TranslationKey;
   }
-
-  if (
-    !label ||
-    label === `status.${status}` ||
-    label === `oh.status.${status}` ||
-    label === `prevention.detail.status.${status}` ||
-    label === `capa.status.${status}`
-  ) {
+  const resolved = resolveTranslation(resolvedKey);
+  if (resolved.fallback === 'unavailable') {
     label = status;
+  } else {
+    label = resolved.text;
   }
 
   return (

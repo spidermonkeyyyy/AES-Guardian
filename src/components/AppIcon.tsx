@@ -61,6 +61,7 @@ import LockIcon from '@hugeicons/core-free-icons/LockIcon';
 import SecurityWarningIcon from '@hugeicons/core-free-icons/SecurityWarningIcon';
 import Video01Icon from '@hugeicons/core-free-icons/Video01Icon';
 import Delete01Icon from '@hugeicons/core-free-icons/Delete01Icon';
+import Download01Icon from '@hugeicons/core-free-icons/Download01Icon';
 import Cancel01Icon from '@hugeicons/core-free-icons/Cancel01Icon';
 import File01Icon from '@hugeicons/core-free-icons/File01Icon';
 import FileAddIcon from '@hugeicons/core-free-icons/FileAddIcon';
@@ -158,6 +159,7 @@ export const appIconRegistry = {
   'security-warning': SecurityWarningIcon,
   video: Video01Icon,
   delete: Delete01Icon,
+  download: Download01Icon,
   cancel: Cancel01Icon,
   play: PlayIcon,
   sparkles: SparklesIcon,

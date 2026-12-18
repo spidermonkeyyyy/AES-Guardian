@@ -32,7 +32,7 @@ import {
   getLayoutRowDirection,
   getLayoutTextAlign,
 } from '../../../localization';
-import { AesScreenContainer, AesButton } from '../components';
+import { AesScreenContainer, AesButton, AesScreenHeader } from '../components';
 import { RootStackParamList } from '../../../navigation/routes';
 import { useAesThemePalette, type AesThemePalette } from '../../../theme/useAesThemePalette';
 import { setFirstLaunchCompleted } from '../utils/onboardingStorage';
@@ -61,8 +61,7 @@ export const PrototypeDisclaimerScreen: React.FC = () => {
     clearRoleSelection();
     try {
       await setFirstLaunchCompleted(true);
-    } catch (error) {
-      console.warn('[SANAD] Could not persist onboarding completion; continuing in nurse mode.', error);
+    } catch {
     }
     navigation.replace('aesDemoPicker');
   };
@@ -70,12 +69,24 @@ export const PrototypeDisclaimerScreen: React.FC = () => {
   return (
     <AesScreenContainer testID="aes-prototype-disclaimer-screen">
       <View style={styles.content}>
+        <AesScreenHeader
+          title=""
+          onBack={() => navigation.goBack()}
+          testID="aes-prototype-disclaimer-header"
+        />
         {/* Header Notice Card */}
         <View style={styles.header}>
-          <View style={styles.badgeRow}>
-            <View style={styles.amberBadge}>
+          <View style={[styles.badgeRow, { flexDirection: rowDirection }]}>
+            <View style={[styles.amberBadge, { flexDirection: rowDirection }]}>
               <AppIcon name="alert-triangle" size={14} color={aesThemeColors.banners.warning.text} />
-              <AppText style={styles.amberBadgeText}>
+              <AppText
+                style={[
+                  styles.amberBadgeText,
+                  layoutDirection === 'rtl'
+                    ? { letterSpacing: 0, writingDirection: 'rtl' }
+                    : { writingDirection: 'ltr' },
+                ]}
+              >
                 {t('onboarding.disclaimer.badge', locale)}
               </AppText>
             </View>
@@ -116,7 +127,10 @@ export const PrototypeDisclaimerScreen: React.FC = () => {
               </AppText>
             </View>
 
-            <View style={[styles.clauseItem, styles.emergencyClause]}>
+            <View
+              style={[styles.clauseItem, styles.emergencyClause]}
+              testID="disclaimer-emergency-clause"
+            >
               <AppText style={[styles.emergencyText, { textAlign }]}>
                 {t('onboarding.disclaimer.p4', locale)}
               </AppText>
@@ -219,12 +233,13 @@ const createStyles = (aesThemeColors: AesThemePalette) => StyleSheet.create({
     color: aesThemeColors.textPrimary,
   },
   card: {
-    flex: 1,
+    flex: 0,
     backgroundColor: aesThemeColors.surface,
     borderRadius: aesRadii.card,
     borderWidth: 1,
     borderColor: aesThemeColors.borderSubdued,
-    marginVertical: aesSpacing.sm,
+    marginVertical: aesSpacing.xs,
+    maxHeight: 420,
     ...aesShadows.card,
     overflow: 'hidden',
   },
@@ -246,7 +261,9 @@ const createStyles = (aesThemeColors: AesThemePalette) => StyleSheet.create({
   emergencyClause: {
     backgroundColor: aesThemeColors.banners.error.bg,
     padding: aesSpacing.md,
-    borderRadius: aesRadii.input,
+    borderRadius: aesRadii.card,
+    borderWidth: 1,
+    borderColor: aesThemeColors.banners.error.text,
     borderStartWidth: 3,
     borderStartColor: aesThemeColors.banners.error.text,
   },

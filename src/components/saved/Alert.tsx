@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
   actionRow: { alignItems: 'center', gap: aesSpacing.sm, justifyContent: 'flex-end' },
   actionRowBlock: { paddingTop: aesSpacing.xs },
   actionRowInline: { marginStart: aesSpacing.md },
-  closeButton: { alignItems: 'center', borderRadius: aesRadii.badge, justifyContent: 'center', marginStart: aesSpacing.md, minHeight: 28, minWidth: 28, padding: 4 },
+  closeButton: { alignItems: 'center', borderRadius: aesRadii.badge, justifyContent: 'center', marginStart: aesSpacing.md, width: 48, height: 48, padding: 4 },
   closeButtonPressed: { opacity: 0.65 },
   blockCloseButton: { marginEnd: -4, marginTop: -4 },
 });

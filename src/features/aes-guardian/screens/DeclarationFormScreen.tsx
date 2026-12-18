@@ -21,7 +21,7 @@ import {
   View,
   Text,
   ScrollView,
-  TouchableOpacity,
+  Keyboard,
   StyleSheet,
   ActivityIndicator,
   Alert,
@@ -32,13 +32,14 @@ import {
 import { useNavigation, useRoute, RouteProp, useIsFocused } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AppIcon } from '../../../components/AppIcon';
+import { SanadPressable } from '../../../components/SanadPressable';
 import { AnimatedAppIcon } from '../../../components/AnimatedAppIcon';
 import { useTriggerOnRisingEdge } from '../../../hooks/useTriggerOnRisingEdge';
 import { aesTypography, aesSpacing, aesRadii, aesShadows } from '../../../theme/tokens';
 import {
   getDatabase,
   AesIncidentType,
-  AES_INCIDENT_TYPES,
+  LegacyAesIncidentType,
   logAuditEvent,
   useDemoRoleStore,
   canDeclare,
@@ -56,7 +57,7 @@ import { RootStackParamList } from '../../../navigation/routes';
 import AppText from '../../../components/AppText';
 import AppTextInput from '../../../components/AppTextInput';
 import { AesDatePicker, AesFormControl, ProgressIndicator, useAesToast } from '../../../components';
-import { formatLocalIsoDate, isValidIsoDate } from '../../../components/saved/dateOnly';
+import { formatLocalIsoDate, formatIsoDateForLocale, isValidIsoDate } from '../../../components/saved/dateOnly';
 import { useAesThemePalette, type AesThemePalette } from '../../../theme/useAesThemePalette';
 type ParamList = {
   newDeclaration: { declarationId?: number };
@@ -70,6 +71,10 @@ interface DraftFormFields {
   circumstances: string;
   exposureDescription: string;
   protectiveMeasures: string;
+}
+
+function normalizeLegacyIncidentType(value: LegacyAesIncidentType): AesIncidentType {
+  return value === 'sexual_assault' ? 'other' : value;
 }
 
 const createEmptyFormFields = (defaultIncidentDate = ''): DraftFormFields => ({
@@ -116,6 +121,9 @@ export const DeclarationFormScreen: React.FC = () => {
   // Wizard State (Steps 1 to 5)
   const [step, setStep] = useState<number>(1);
   const [draftId, setDraftId] = useState<number | undefined>(editId);
+  const [returnToReview, setReturnToReview] = useState(false);
+  const [draftUpdatedAt, setDraftUpdatedAt] = useState<string | null>(null);
+  const scrollViewRef = useRef<ScrollView>(null);
 
   // Form Fields
   const [incidentDate, setIncidentDate] = useState<string>(initialDefaultDate);
@@ -132,13 +140,17 @@ export const DeclarationFormScreen: React.FC = () => {
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [transitioning, setTransitioning] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(Boolean(editId));
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadAttempt, setReloadAttempt] = useState<number>(0);
   const [isAutoSaving, setIsAutoSaving] = useState<boolean>(false);
   const [lastSaved, setLastSaved] = useState<boolean>(false);
   const [savedCheckTrigger, setSavedCheckTrigger] = useState(0);
   const [autoSaveError, setAutoSaveError] = useState<boolean>(false);
+  const [operationError, setOperationError] = useState<string | null>(null);
   const savingRef = useRef<boolean>(false);
   const transitionRef = useRef<boolean>(false);
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
+  const [validationSummary, setValidationSummary] = useState<string | null>(null);
   const triggerSavedCheck = useCallback(() => {
     setSavedCheckTrigger((current) => current + 1);
   }, []);
@@ -155,6 +167,8 @@ export const DeclarationFormScreen: React.FC = () => {
 
   const draftIdRef = useRef<number | undefined>(editId);
   const isSubmittingRef = useRef<boolean>(false);
+  const hasSubmittedRef = useRef<boolean>(false);
+  const removalAfterSaveRef = useRef<boolean>(false);
   const sessionTokenRef = useRef<number>(1);
   const loadVersionRef = useRef<number>(0);
   const initializedScopeKeyRef = useRef<string | null>(null);
@@ -194,6 +208,7 @@ export const DeclarationFormScreen: React.FC = () => {
     hasUserEditsRef.current = true;
     setIncidentDate(value);
     setAutoSaveError(false);
+    setOperationError(null);
     setErrors((prev) => (prev.incidentDate ? { ...prev, incidentDate: '' } : prev));
   }, []);
 
@@ -203,6 +218,7 @@ export const DeclarationFormScreen: React.FC = () => {
     hasUserEditsRef.current = true;
     setIncidentType(value);
     setAutoSaveError(false);
+    setOperationError(null);
   }, []);
 
   const updateTextField = useCallback(
@@ -214,6 +230,7 @@ export const DeclarationFormScreen: React.FC = () => {
       formRevisionRef.current += 1;
       hasUserEditsRef.current = true;
       setAutoSaveError(false);
+      setOperationError(null);
       switch (field) {
         case 'departmentCode':
           setDepartmentCode(value);
@@ -242,6 +259,7 @@ export const DeclarationFormScreen: React.FC = () => {
       inFlightSaveRef.current = null;
       draftIdRef.current = nextDraftId;
       hasUserEditsRef.current = false;
+      hasSubmittedRef.current = false;
       formRevisionRef.current = 0;
       savedRevisionRef.current = 0;
       formStateRef.current = createEmptyFormFields(defaultDate);
@@ -258,6 +276,11 @@ export const DeclarationFormScreen: React.FC = () => {
         setProtectiveMeasures('');
         setIsAttested(false);
         setErrors({});
+        setValidationSummary(null);
+        setOperationError(null);
+        setLoadError(null);
+        setReturnToReview(false);
+        setDraftUpdatedAt(null);
         setLastSaved(false);
         setAutoSaveError(false);
         setIsAutoSaving(false);
@@ -298,6 +321,7 @@ export const DeclarationFormScreen: React.FC = () => {
     const capturedSessionToken = sessionTokenRef.current;
     draftIdRef.current = editId;
     setDraftId(editId);
+    setLoadError(null);
     setLoading(true);
 
     (async () => {
@@ -318,7 +342,7 @@ export const DeclarationFormScreen: React.FC = () => {
         }
 
         if (!decl) {
-          Alert.alert(t('error.generic', localeRef.current), t('error.loadFailed', localeRef.current));
+          Alert.alert(t('declaration.loadErrorTitle', localeRef.current), t('declaration.loadErrorDetail', localeRef.current));
           if (isFocusedRef.current) {
             navigationRef.current.goBack();
           }
@@ -326,7 +350,7 @@ export const DeclarationFormScreen: React.FC = () => {
         }
 
         if (decl.status !== 'draft') {
-          Alert.alert(t('error.generic', localeRef.current), t('details.readOnly', localeRef.current));
+          Alert.alert(t('details.title', localeRef.current), t('details.readOnly', localeRef.current));
           if (isFocusedRef.current) {
             navigationRef.current.goBack();
           }
@@ -335,12 +359,14 @@ export const DeclarationFormScreen: React.FC = () => {
 
         draftIdRef.current = decl.id;
         setDraftId(decl.id);
+        setDraftUpdatedAt(decl.updated_at);
+        setLoadError(null);
 
         // Preserve newer user edits made while async hydration was in-flight
         if (!hasUserEditsRef.current && formRevisionRef.current === 0) {
           applyFormSnapshot({
             incidentDate: decl.incident_date || '',
-            incidentType: decl.incident_type || 'percutaneous_exposure',
+            incidentType: normalizeLegacyIncidentType(decl.incident_type || 'percutaneous_exposure'),
             circumstances: decl.circumstances || '',
             exposureDescription: decl.exposure_description || '',
             protectiveMeasures: decl.protective_measures_taken || '',
@@ -357,7 +383,9 @@ export const DeclarationFormScreen: React.FC = () => {
           loadVersionRef.current === requestVersion &&
           sessionTokenRef.current === capturedSessionToken
         ) {
-          Alert.alert(t('error.generic', localeRef.current), t('error.loadFailed', localeRef.current));
+          const message = t('declaration.loadErrorDetail', localeRef.current);
+          setLoadError(message);
+          Alert.alert(t('declaration.loadErrorTitle', localeRef.current), message);
         }
       } finally {
         if (
@@ -374,6 +402,7 @@ export const DeclarationFormScreen: React.FC = () => {
     editId,
     currentUserId,
     isAuthorized,
+    reloadAttempt,
     applyFormSnapshot,
     resetFormState,
   ]);
@@ -551,13 +580,17 @@ export const DeclarationFormScreen: React.FC = () => {
 
             savedRevisionRef.current = Math.max(savedRevisionRef.current, snapshotRevision);
 
-            await logAuditEvent({
-              eventType: 'DECLARATION_DRAFT_UPDATED',
-              userId: saveUserId,
-              entityType: 'aes_declaration',
-              entityId: existingDraftId,
-              description: `Draft declaration updated locally`,
-            });
+            try {
+              await logAuditEvent({
+                eventType: 'DECLARATION_DRAFT_UPDATED',
+                userId: saveUserId,
+                entityType: 'aes_declaration',
+                entityId: existingDraftId,
+                description: `Draft declaration updated locally`,
+              });
+            } catch {
+              // Draft update already persisted in SQLite; best-effort audit telemetry must not report false failure.
+            }
           } else {
             const newId = await db.createDraft(
               {
@@ -580,13 +613,17 @@ export const DeclarationFormScreen: React.FC = () => {
             draftIdRef.current = newId;
             savedRevisionRef.current = Math.max(savedRevisionRef.current, snapshotRevision);
 
-            await logAuditEvent({
-              eventType: 'DECLARATION_DRAFT_CREATED',
-              userId: saveUserId,
-              entityType: 'aes_declaration',
-              entityId: newId,
-              description: `New draft declaration created locally`,
-            });
+            try {
+              await logAuditEvent({
+                eventType: 'DECLARATION_DRAFT_CREATED',
+                userId: saveUserId,
+                entityType: 'aes_declaration',
+                entityId: newId,
+                description: `New draft declaration created locally`,
+              });
+            } catch {
+              // Draft creation already persisted in SQLite; best-effort audit telemetry must not report false failure.
+            }
 
             if (isMountedRef.current && sessionTokenRef.current === capturedSessionToken) {
               setDraftId(newId);
@@ -637,6 +674,43 @@ export const DeclarationFormScreen: React.FC = () => {
     },
     []
   );
+
+  useEffect(() => {
+    const unsubscribe = navigation.addListener?.('beforeRemove', event => {
+      if (removalAfterSaveRef.current) {
+        removalAfterSaveRef.current = false;
+        return;
+      }
+
+      const hasPendingEdits =
+        hasUserEditsRef.current && formRevisionRef.current > savedRevisionRef.current;
+      if (!hasPendingEdits) return;
+
+      event.preventDefault();
+      if (transitionRef.current || savingRef.current || isSubmittingRef.current) return;
+
+      transitionRef.current = true;
+      setTransitioning(true);
+      void persistDraft({ silent: false, onlyIfDirty: true })
+        .then(() => {
+          if (formRevisionRef.current > savedRevisionRef.current) {
+            Alert.alert(t('error.saveFailed', localeRef.current), t('form.saveDraftError', localeRef.current));
+            return;
+          }
+          removalAfterSaveRef.current = true;
+          navigation.dispatch(event.data.action);
+        })
+        .catch(() => {
+          Alert.alert(t('error.saveFailed', localeRef.current), t('form.saveDraftError', localeRef.current));
+        })
+        .finally(() => {
+          transitionRef.current = false;
+          if (isMountedRef.current) setTransitioning(false);
+        });
+    });
+
+    return unsubscribe;
+  }, [navigation, persistDraft]);
 
   // Tab/screen focus continuity:
   // - Leaving focus flushes any dirty valid edits silently to SQLite while keeping local state mounted.
@@ -698,7 +772,7 @@ export const DeclarationFormScreen: React.FC = () => {
           if (!hasUserEditsRef.current && formRevisionRef.current === savedRevisionRef.current) {
             applyFormSnapshot({
               incidentDate: decl.incident_date || '',
-              incidentType: decl.incident_type || 'percutaneous_exposure',
+              incidentType: normalizeLegacyIncidentType(decl.incident_type || 'percutaneous_exposure'),
               circumstances: decl.circumstances || '',
               exposureDescription: decl.exposure_description || '',
               protectiveMeasures: decl.protective_measures_taken || '',
@@ -726,7 +800,14 @@ export const DeclarationFormScreen: React.FC = () => {
 
   // Explicit Save Draft Button
   const handleSaveDraft = async () => {
-    if (savingRef.current || submitting || !validateStep(step)) return;
+    if (savingRef.current || submitting || hasSubmittedRef.current) return;
+    if (!validateStep(step)) {
+      setValidationSummary(t('incident.validationSummary', locale));
+      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+      return;
+    }
+    setValidationSummary(null);
+    setOperationError(null);
     savingRef.current = true;
     setSaving(true);
     try {
@@ -741,7 +822,11 @@ export const DeclarationFormScreen: React.FC = () => {
       }
     } catch {
       // Do not silently report success; preserve in-memory form values; show localized non-clinical error
-      Alert.alert(t('error.saveFailed', locale), t('form.saveDraftError', locale));
+      const saveError = t('form.saveDraftError', locale);
+      if (isMountedRef.current) {
+        setOperationError(saveError);
+      }
+      Alert.alert(t('error.saveFailed', locale), saveError);
     } finally {
       savingRef.current = false;
       if (isMountedRef.current) setSaving(false);
@@ -750,19 +835,30 @@ export const DeclarationFormScreen: React.FC = () => {
 
   // Forward Navigation
   const handleNextStep = useCallback(async () => {
-    if (transitionRef.current || submitting || saving || !validateStep(step)) return;
+    if (transitionRef.current || submitting || saving) return;
+    if (!validateStep(step)) {
+      setValidationSummary(t('incident.validationSummary', locale));
+      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+      return;
+    }
+    setValidationSummary(null);
     transitionRef.current = true;
     setTransitioning(true);
     try {
       await persistDraft({ silent: true });
-      if (step < 5 && isMountedRef.current) {
+      if (returnToReview && isMountedRef.current) {
+        setReturnToReview(false);
+        setStep(5);
+        scrollViewRef.current?.scrollTo({ y: 0, animated: false });
+      } else if (step < 5 && isMountedRef.current) {
         setStep((prev) => prev + 1);
+        scrollViewRef.current?.scrollTo({ y: 0, animated: false });
       }
     } finally {
       transitionRef.current = false;
       if (isMountedRef.current) setTransitioning(false);
     }
-  }, [persistDraft, saving, step, submitting, validateStep]);
+  }, [persistDraft, returnToReview, saving, step, submitting, validateStep]);
 
   // Backward Navigation
   const handlePrevStep = useCallback(async () => {
@@ -771,25 +867,63 @@ export const DeclarationFormScreen: React.FC = () => {
       transitionRef.current = true;
       setTransitioning(true);
       setStep((prev) => prev - 1);
+      scrollViewRef.current?.scrollTo({ y: 0, animated: false });
       transitionRef.current = false;
       setTransitioning(false);
       return;
     }
 
-    if (!validateStep(1)) return;
-    if (
+    const hasPendingEdits =
       hasUserEditsRef.current &&
       formRevisionRef.current > savedRevisionRef.current &&
       isAuthorized &&
-      currentUserId &&
-      isValidIsoDate(formStateRef.current.incidentDate.trim())
-    ) {
-      await persistDraft({ silent: true, onlyIfDirty: true });
+      Boolean(currentUserId);
+
+    const snapshot = formStateRef.current;
+    if (!isValidIsoDate(snapshot.incidentDate.trim()) &&
+      (snapshot.departmentCode.trim() || snapshot.notes.trim() || snapshot.circumstances.trim() ||
+        snapshot.exposureDescription.trim() || snapshot.protectiveMeasures.trim()) &&
+      hasPendingEdits) {
+      setErrors({ incidentDate: t('validation.incidentDateRequired', locale) });
+      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+      Alert.alert(t('form.invalidExitTitle', locale), t('form.invalidExitMessage', locale));
+      return;
+    }
+    const hasNoValidDraftToLose =
+      !isValidIsoDate(snapshot.incidentDate.trim()) &&
+      !snapshot.departmentCode.trim() &&
+      !snapshot.notes.trim() &&
+      !snapshot.circumstances.trim() &&
+      !snapshot.exposureDescription.trim() &&
+      !snapshot.protectiveMeasures.trim();
+    if (hasNoValidDraftToLose) {
+      setReturnToReview(false);
+      if (isMountedRef.current) navigation.goBack();
+      return;
+    }
+
+    if (hasPendingEdits) {
+      transitionRef.current = true;
+      setTransitioning(true);
+      try {
+        await persistDraft({ silent: false, onlyIfDirty: true });
+        if (formRevisionRef.current > savedRevisionRef.current) {
+          Alert.alert(t('error.saveFailed', locale), t('form.saveDraftError', locale));
+          return;
+        }
+      } catch {
+        Alert.alert(t('error.saveFailed', locale), t('form.saveDraftError', locale));
+        return;
+      } finally {
+        transitionRef.current = false;
+        if (isMountedRef.current) setTransitioning(false);
+      }
     }
     if (isMountedRef.current) navigation.goBack();
   }, [
     currentUserId,
     isAuthorized,
+    locale,
     navigation,
     persistDraft,
     saving,
@@ -797,6 +931,15 @@ export const DeclarationFormScreen: React.FC = () => {
     submitting,
     validateStep,
   ]);
+
+  const handleEditSection = useCallback((targetStep: 1 | 2 | 3 | 4) => {
+    if (transitionRef.current || submitting || saving) return;
+    void persistDraft({ silent: true, onlyIfDirty: true });
+    setErrors((previous) => ({ ...previous, attestation: '', incidentDate: '' }));
+    setReturnToReview(true);
+    setStep(targetStep);
+    scrollViewRef.current?.scrollTo({ y: 0, animated: false });
+  }, [persistDraft, saving, submitting]);
 
   useEffect(() => {
     if (!isFocused) return;
@@ -811,20 +954,27 @@ export const DeclarationFormScreen: React.FC = () => {
   const handleSubmit = async () => {
     const submitContext = useDemoRoleStore.getState().activeContext;
     if (!canDeclare(submitContext) || !submitContext.userId) {
-      Alert.alert(t('error.generic', locale), t('form.unauthorized', locale));
+      Alert.alert(t('form.authorizationErrorTitle', locale), t('form.unauthorized', locale));
       return;
     }
-    if (!validateAll()) return;
-    if (submitting || isSubmittingRef.current) return;
+    if (!validateAll()) {
+      setValidationSummary(t('incident.validationSummary', locale));
+      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+      return;
+    }
+    setValidationSummary(null);
+    setOperationError(null);
+    if (submitting || isSubmittingRef.current || hasSubmittedRef.current) return;
 
     const capturedSessionToken = sessionTokenRef.current;
+    let stage: 'draft' | 'submit' = 'draft';
     isSubmittingRef.current = true;
     setSubmitting(true);
     try {
       const targetId = await persistDraft({ silent: false, allowWhileSubmitting: true });
 
       if (!targetId) {
-        throw new Error('Unable to create draft record for submission');
+        throw new Error('Unable to save local draft before submission');
       }
 
       if (sessionTokenRef.current !== capturedSessionToken) {
@@ -839,18 +989,29 @@ export const DeclarationFormScreen: React.FC = () => {
         throw new Error(t('form.unauthorized', locale));
       }
 
+      stage = 'submit';
       const db = getDatabase();
       await db.submitDeclaration(targetId, activeSubmitContext.userId);
+      hasSubmittedRef.current = true;
 
-      const decl = await db.getDeclarationById(targetId, activeSubmitContext.userId);
+      let decl: Awaited<ReturnType<typeof db.getDeclarationById>> = null;
+      try {
+        decl = await db.getDeclarationById(targetId, activeSubmitContext.userId);
+      } catch {
+        decl = null;
+      }
 
-      await logAuditEvent({
-        eventType: 'DECLARATION_SUBMITTED',
-        userId: activeSubmitContext.userId,
-        entityType: 'aes_declaration',
-        entityId: targetId,
-        description: `Declaration ${decl?.reference_number || 'record'} submitted locally`,
-      });
+      try {
+        await logAuditEvent({
+          eventType: 'DECLARATION_SUBMITTED',
+          userId: activeSubmitContext.userId,
+          entityType: 'aes_declaration',
+          entityId: targetId,
+          description: `Declaration ${decl?.reference_number || 'record'} submitted locally`,
+        });
+      } catch {
+        // Submission already persisted in SQLite; best-effort audit telemetry must not report failure.
+      }
 
       const confirmationRef = decl?.reference_number || t('list.refUnavailable', localeRef.current);
 
@@ -858,23 +1019,26 @@ export const DeclarationFormScreen: React.FC = () => {
         resetFormState(undefined, formatLocalIsoDate());
 
         if (isMountedRef.current) {
+          triggerTactileFeedback('importantAction');
           const navWithOptionalReplace = navigationRef.current as unknown as {
             replace?: (
               routeName: 'submissionConfirmation',
-              params: { referenceNumber: string }
+              params: { referenceNumber: string; declarationId: number }
             ) => void;
             navigate: (
               routeName: 'submissionConfirmation',
-              params: { referenceNumber: string }
+              params: { referenceNumber: string; declarationId: number }
             ) => void;
           };
           if (typeof navWithOptionalReplace.replace === 'function') {
             navWithOptionalReplace.replace('submissionConfirmation', {
               referenceNumber: confirmationRef,
+              declarationId: targetId,
             });
           } else {
             navWithOptionalReplace.navigate('submissionConfirmation', {
               referenceNumber: confirmationRef,
+              declarationId: targetId,
             });
           }
         }
@@ -883,14 +1047,20 @@ export const DeclarationFormScreen: React.FC = () => {
       // Submission failure: does not navigate to confirmation; preserves in-memory values; displays safe alert
       const rawMessage = error instanceof Error ? error.message : '';
       const localizedUnauthorized = t('form.unauthorized', localeRef.current);
+      const lowerMessage = rawMessage.toLowerCase();
       const safeMessage =
-        rawMessage === localizedUnauthorized || rawMessage.toLowerCase().includes('unauthorized')
+        rawMessage === localizedUnauthorized || lowerMessage.includes('unauthorized')
           ? localizedUnauthorized
-          : rawMessage.toLowerCase().includes('cannot be edited') ||
-              rawMessage.toLowerCase().includes('cannot submit') ||
-              rawMessage.toLowerCase().includes('not found')
-            ? t('form.saveDraftError', localeRef.current)
-            : t('error.generic', localeRef.current);
+          : stage === 'draft'
+            ? t('form.submitDraftBeforeError', localeRef.current)
+            : lowerMessage.includes('cannot be edited') ||
+                lowerMessage.includes('cannot submit') ||
+                lowerMessage.includes('not found')
+              ? t('form.submitAlreadyRecorded', localeRef.current)
+              : t('form.submitPersistenceError', localeRef.current);
+      if (isMountedRef.current) {
+        setOperationError(safeMessage);
+      }
       Alert.alert(t('error.submitFailed', localeRef.current), safeMessage);
     } finally {
       isSubmittingRef.current = false;
@@ -903,6 +1073,40 @@ export const DeclarationFormScreen: React.FC = () => {
       <AesScreenContainer testID="declaration-form-loading">
         <View style={styles.centerContainer}>
           <ActivityIndicator size="large" color={aesThemeColors.primaryAction} />
+        </View>
+      </AesScreenContainer>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <AesScreenContainer testID="declaration-form-load-error">
+        <View style={styles.centerContainer}>
+          <AppText
+            accessibilityRole="alert"
+            style={[
+              styles.errorText,
+              { textAlign: rtl ? 'right' : 'center', writingDirection: rtl ? 'rtl' : 'ltr' },
+            ]}
+          >
+            {loadError}
+          </AppText>
+          <View style={styles.loadErrorActions}>
+            <AesButton
+              title={t('app.retry', locale)}
+              onPress={() => setReloadAttempt((current) => current + 1)}
+              variant="primary"
+              fullWidth={false}
+              testID="declaration-form-retry-load"
+            />
+            <AesButton
+              title={t('app.back', locale)}
+              onPress={() => navigation.goBack()}
+              variant="outline"
+              fullWidth={false}
+              testID="declaration-form-error-back"
+            />
+          </View>
         </View>
       </AesScreenContainer>
     );
@@ -964,18 +1168,22 @@ export const DeclarationFormScreen: React.FC = () => {
     <AesScreenContainer testID="aes-declaration-form-screen">
       <KeyboardAvoidingView
         style={styles.keyboardContainer}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         {/* Wizard Header */}
         <View style={styles.wizardHeader}>
-          <View style={styles.headerTopRow}>
-            <TouchableOpacity
+          <View style={[styles.headerTopRow, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+            <SanadPressable
               style={styles.backButton}
               onPress={handlePrevStep}
               accessibilityRole="button"
               accessibilityLabel={t('form.step.prev', locale)}
               accessibilityState={{ disabled: submitting || saving || transitioning }}
               disabled={submitting || saving || transitioning}
+              disabledOpacity={0.4}
+              rippleTone="surface"
+              rippleBorderless
+              rippleRadius={24}
               testID="declaration-back-button"
             >
               <AppIcon
@@ -983,11 +1191,20 @@ export const DeclarationFormScreen: React.FC = () => {
                 size={24}
                 color={aesThemeColors.textPrimary}
               />
-            </TouchableOpacity>
+            </SanadPressable>
 
             <View style={styles.headerCenter}>
-              <AppText style={styles.stepIndicatorText}>{stepCounterText}</AppText>
-              <AppText style={styles.headerTitleText}>
+              <AppText
+                style={[
+                  styles.stepIndicatorText,
+                  rtl
+                    ? { letterSpacing: 0, writingDirection: 'rtl' }
+                    : { writingDirection: 'ltr' },
+                ]}
+              >
+                {stepCounterText}
+              </AppText>
+              <AppText style={[styles.headerTitleText, { writingDirection: rtl ? 'rtl' : 'ltr' }]}>
                 {editId ? t('form.title.edit', locale) : t('form.title.new', locale)}
               </AppText>
             </View>
@@ -1027,13 +1244,47 @@ export const DeclarationFormScreen: React.FC = () => {
           />
         </View>
 
+        {draftUpdatedAt ? (
+          <AppText
+            testID="declaration-draft-reentry-context"
+            style={[styles.draftReentryContext, { fontVariant: ['tabular-nums'] }]}
+          >
+            {t('draft.reentry', locale)} {formatIsoDateForLocale(draftUpdatedAt.slice(0, 10), locale) ?? draftUpdatedAt}
+          </AppText>
+        ) : null}
+
         {/* Scrollable Step Content */}
         <ScrollView
+          ref={scrollViewRef}
           style={styles.scrollArea}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          onScrollBeginDrag={() => Keyboard.dismiss()}
           showsVerticalScrollIndicator={false}
         >
+          {validationSummary ? (
+            <AppText
+              testID="declaration-validation-summary"
+              accessibilityRole="alert"
+              style={styles.validationSummary}
+            >
+              {validationSummary}
+            </AppText>
+          ) : null}
+          {operationError ? (
+            <View style={styles.operationErrorBanner} testID="declaration-operation-error">
+              <AppText
+                accessibilityRole="alert"
+                style={[
+                  styles.operationErrorText,
+                  { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' },
+                ]}
+              >
+                {operationError}
+              </AppText>
+            </View>
+          ) : null}
           {/* Step Section Title & Subtitle */}
           <View style={styles.sectionHeader}>
             <AppText
@@ -1061,6 +1312,7 @@ export const DeclarationFormScreen: React.FC = () => {
             <View style={styles.stepContainer} testID="declaration-step-1">
               {/* Incident Date */}
               <AesFormControl
+                reserveErrorSpace
                 label={t('form.incidentDate', locale)}
                 required
                 error={errors.incidentDate}
@@ -1166,19 +1418,6 @@ export const DeclarationFormScreen: React.FC = () => {
                   variant="radio"
                   testID="incident-type-other"
                 />
-
-                {/* Backward-compatible sexual assault option if supported by schema */}
-                {AES_INCIDENT_TYPES.includes('sexual_assault') && (
-                  <AesOptionCard
-                    title={t('form.incidentType.sexual_assault', locale)}
-                    subtitle={t('form.incidentType.sexual_assault.desc', locale)}
-                    badgeCode="SPEC"
-                    selected={incidentType === 'sexual_assault'}
-                    onPress={() => updateIncidentTypeField('sexual_assault')}
-                    variant="radio"
-                    testID="incident-type-sexual_assault"
-                  />
-                )}
               </View>
               {errors.incidentType ? (
                 <AppText style={styles.errorText}>{errors.incidentType}</AppText>
@@ -1286,49 +1525,62 @@ export const DeclarationFormScreen: React.FC = () => {
               {/* Summary Card */}
               <AesCard style={styles.summaryCard}>
                 <AppText style={styles.summaryCardHeader}>{t('form.summary.title', locale)}</AppText>
-
-                <View style={styles.summaryRow}>
-                  <AppText style={styles.summaryLabel}>{t('form.incidentDate', locale)} :</AppText>
-                  <AppText style={styles.summaryValue}>{incidentDate || '—'}</AppText>
+                <View style={[styles.summaryRow, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+                  <View style={styles.summaryRowContent}>
+                    <AppText style={[styles.summaryLabel, { textAlign: rtl ? 'right' : 'left' }]}>{t('form.incidentDate', locale)} :</AppText>
+                    <AppText style={[styles.summaryValue, { textAlign: rtl ? 'right' : 'left' }]}>{incidentDate || '—'}</AppText>
+                  </View>
+                  <AesButton title={t('action.edit', locale)} onPress={() => handleEditSection(1)} variant="outline" fullWidth={false} accessibilityLabel={`${t('action.edit', locale)} — ${t('form.step1.title', locale)}`} testID="declaration-summary-edit-step-1" />
                 </View>
 
-                <View style={styles.summaryRow}>
-                  <AppText style={styles.summaryLabel}>{t('form.incidentType', locale)} :</AppText>
-                  <AppText style={styles.summaryValue}>
-                    {t(`form.incidentType.${incidentType === 'percutaneous_exposure' ? 'percutaneous' : incidentType === 'mucocutaneous_exposure' ? 'mucocutaneous' : incidentType === 'sexual_assault' ? 'sexual_assault' : 'other'}` as any, locale)}
-                  </AppText>
+                <View style={[styles.summaryRow, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+                  <View style={styles.summaryRowContent}>
+                    <AppText style={[styles.summaryLabel, { textAlign: rtl ? 'right' : 'left' }]}>{t('form.incidentType', locale)} :</AppText>
+                    <AppText style={[styles.summaryValue, { textAlign: rtl ? 'right' : 'left' }]}>
+                      {t(`form.incidentType.${incidentType === 'percutaneous_exposure' ? 'percutaneous' : incidentType === 'mucocutaneous_exposure' ? 'mucocutaneous' : 'other'}` as any, locale)}
+                    </AppText>
+                  </View>
+                  <AesButton title={t('action.edit', locale)} onPress={() => handleEditSection(2)} variant="outline" fullWidth={false} accessibilityLabel={`${t('action.edit', locale)} — ${t('form.step2.title', locale)}`} testID="declaration-summary-edit-step-2" />
                 </View>
 
-                <View style={styles.summaryRow}>
-                  <AppText style={styles.summaryLabel}>{t('form.departmentCode', locale)} :</AppText>
-                  <AppText style={styles.summaryValue}>{departmentCode || t('form.departmentCode.notSpecified', locale)}</AppText>
+                <View style={[styles.summaryRow, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+                  <View style={[styles.summaryRowContent, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
+                    <AppText style={[styles.summaryLabel, { textAlign: rtl ? 'right' : 'left' }]}>{t('form.departmentCode', locale)} :</AppText>
+                    <AppText style={[styles.summaryValue, { textAlign: rtl ? 'right' : 'left' }]}>{departmentCode || t('form.departmentCode.notSpecified', locale)}</AppText>
+                  </View>
                 </View>
 
                 {circumstances ? (
-                  <View style={styles.summaryBlock}>
-                    <AppText style={styles.summaryLabel}>{t('form.circumstances', locale)} :</AppText>
-                    <AppText style={styles.summaryBlockText}>{circumstances}</AppText>
+                  <View style={[styles.summaryBlock, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
+                    <AppText style={[styles.summaryLabel, { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }]}>{t('form.circumstances', locale)} :</AppText>
+                    <AppText style={[styles.summaryBlockText, { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }]}>{circumstances}</AppText>
+                    <AesButton title={t('action.edit', locale)} onPress={() => handleEditSection(3)} variant="outline" fullWidth={false} accessibilityLabel={`${t('action.edit', locale)} — ${t('form.step3.title', locale)}`} testID="declaration-summary-edit-step-3" />
                   </View>
-                ) : null}
+                ) : (
+                  <AesButton title={t('action.edit', locale)} onPress={() => handleEditSection(3)} variant="outline" fullWidth={false} accessibilityLabel={`${t('action.edit', locale)} — ${t('form.step3.title', locale)}`} testID="declaration-summary-edit-step-3" />
+                )}
 
                 {exposureDescription ? (
-                  <View style={styles.summaryBlock}>
-                    <AppText style={styles.summaryLabel}>{t('form.exposureDescription', locale)} :</AppText>
-                    <AppText style={styles.summaryBlockText}>{exposureDescription}</AppText>
+                  <View style={[styles.summaryBlock, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
+                    <AppText style={[styles.summaryLabel, { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }]}>{t('form.exposureDescription', locale)} :</AppText>
+                    <AppText style={[styles.summaryBlockText, { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }]}>{exposureDescription}</AppText>
                   </View>
                 ) : null}
 
                 {protectiveMeasures ? (
-                  <View style={styles.summaryBlock}>
-                    <AppText style={styles.summaryLabel}>{t('form.protectiveMeasures', locale)} :</AppText>
-                    <AppText style={styles.summaryBlockText}>{protectiveMeasures}</AppText>
+                  <View style={[styles.summaryBlock, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
+                    <AppText style={[styles.summaryLabel, { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }]}>{t('form.protectiveMeasures', locale)} :</AppText>
+                    <AppText style={[styles.summaryBlockText, { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }]}>{protectiveMeasures}</AppText>
+                    <AesButton title={t('action.edit', locale)} onPress={() => handleEditSection(4)} variant="outline" fullWidth={false} accessibilityLabel={`${t('action.edit', locale)} — ${t('form.step4.title', locale)}`} testID="declaration-summary-edit-step-4" />
                   </View>
-                ) : null}
+                ) : (
+                  <AesButton title={t('action.edit', locale)} onPress={() => handleEditSection(4)} variant="outline" fullWidth={false} accessibilityLabel={`${t('action.edit', locale)} — ${t('form.step4.title', locale)}`} testID="declaration-summary-edit-step-4" />
+                )}
 
                 {notes ? (
-                  <View style={styles.summaryBlock}>
-                    <AppText style={styles.summaryLabel}>{t('form.notes', locale)} :</AppText>
-                    <AppText style={styles.summaryBlockText}>{notes}</AppText>
+                  <View style={[styles.summaryBlock, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
+                    <AppText style={[styles.summaryLabel, { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }]}>{t('form.notes', locale)} :</AppText>
+                    <AppText style={[styles.summaryBlockText, { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }]}>{notes}</AppText>
                   </View>
                 ) : null}
               </AesCard>
@@ -1369,7 +1621,12 @@ export const DeclarationFormScreen: React.FC = () => {
               </View>
 
               {/* Institutional Disclaimer */}
-              <AppText style={styles.disclaimerText}>
+              <AppText
+                style={[
+                  styles.disclaimerText,
+                  rtl ? { fontStyle: 'normal', writingDirection: 'rtl' } : { writingDirection: 'ltr' },
+                ]}
+              >
                 {t('form.disclaimer', locale)}
               </AppText>
             </View>
@@ -1402,7 +1659,7 @@ export const DeclarationFormScreen: React.FC = () => {
 
             {step < 5 ? (
               <AesButton
-                title={t('form.step.next', locale)}
+                title={returnToReview ? t('form.returnToReview', locale) : t('form.step.next', locale)}
                 onPress={handleNextStep}
                 variant="primary"
                 loading={transitioning}
@@ -1429,6 +1686,12 @@ export const DeclarationFormScreen: React.FC = () => {
 };
 
 const createStyles = (aesThemeColors: AesThemePalette) => StyleSheet.create({
+  validationSummary: {
+    ...aesTypography.caption,
+    color: aesThemeColors.banners.error.text,
+    textAlign: 'center',
+    marginBottom: aesSpacing.xs,
+  },
   keyboardContainer: {
     flex: 1,
   },
@@ -1445,11 +1708,18 @@ const createStyles = (aesThemeColors: AesThemePalette) => StyleSheet.create({
     borderBottomColor: aesThemeColors.borderSubdued,
     backgroundColor: aesThemeColors.surface,
   },
+  draftReentryContext: {
+    ...aesTypography.caption,
+    color: aesThemeColors.textSecondary,
+    textAlign: 'center',
+    paddingHorizontal: aesSpacing.screenHorizontal,
+    paddingVertical: aesSpacing.xs,
+  },
   headerTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    minHeight: 44,
+    minHeight: 48,
   },
   backButton: {
     width: 48,
@@ -1634,12 +1904,24 @@ const createStyles = (aesThemeColors: AesThemePalette) => StyleSheet.create({
     color: aesThemeColors.textPrimary,
     marginBottom: aesSpacing.xs,
   },
+  summaryEditGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: aesSpacing.sm,
+    marginBottom: aesSpacing.sm,
+  },
   summaryRow: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 4,
+    gap: aesSpacing.sm,
+    paddingVertical: 6,
     borderBottomWidth: 1,
     borderBottomColor: aesThemeColors.borderSubdued,
+  },
+  summaryRowContent: {
+    flex: 1,
+    gap: 2,
   },
   summaryLabel: {
     ...aesTypography.labelSmall,
@@ -1692,6 +1974,25 @@ const createStyles = (aesThemeColors: AesThemePalette) => StyleSheet.create({
   halfButton: {
     flex: 1,
     flexBasis: 120,
+  },
+  loadErrorActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: aesSpacing.sm,
+    marginTop: aesSpacing.md,
+  },
+  operationErrorBanner: {
+    backgroundColor: aesThemeColors.banners.error.bg,
+    borderColor: aesThemeColors.banners.error.border,
+    borderWidth: 1,
+    borderRadius: aesRadii.card,
+    padding: aesSpacing.md,
+    marginBottom: aesSpacing.md,
+  },
+  operationErrorText: {
+    ...aesTypography.bodySmall,
+    color: aesThemeColors.banners.error.text,
   },
 });
 

@@ -9,6 +9,7 @@
 
 const _stores = new Map();
 
+
 function getOrCreateStore(name) {
   if (!_stores.has(name)) {
     _stores.set(name, { tables: new Map(), sequences: new Map() });
@@ -495,4 +496,4 @@ function open({ name }) {
 
 function clearAllMockStores() { _stores.clear(); }
 
-module.exports = { open, clearAllMockStores };
+module.exports = { open, clearAllMockStores, isSQLCipher: () => false, isLibsql: () => false };

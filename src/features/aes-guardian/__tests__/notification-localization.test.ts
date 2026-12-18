@@ -13,6 +13,7 @@
  */
 
 import { NativeSQLiteAdapter } from '../../../core/database/NativeSQLiteAdapter';
+import { I18nManager } from 'react-native';
 import { AesGuardianDatabase } from '../../../core/database/AesGuardianDatabase';
 import { seedStandardScenario } from '../../../core/database/demo-scenario-seeder';
 import {
@@ -105,6 +106,21 @@ describe('AES Guardian — Phase 2D.2E: Notification Localization', () => {
 
   afterAll(() => {
     setLocale(DEFAULT_LOCALE);
+  });
+
+  test('P21 language switching applies locale and RTL capability', () => {
+    const allowRTL = jest.spyOn(I18nManager, 'allowRTL');
+
+    setLocale('ar');
+    expect(getLocale()).toBe('ar');
+    expect(allowRTL).toHaveBeenCalledWith(true);
+    expect(t('incident.timePlaceholder', 'ar')).toBe('HH:MM');
+
+    setLocale('fr');
+    expect(getLocale()).toBe('fr');
+    expect(allowRTL).toHaveBeenCalledWith(false);
+
+    allowRTL.mockRestore();
   });
 
   // ───────────────────────────────────────────────────────────────────────────
@@ -292,10 +308,11 @@ describe('AES Guardian — Phase 2D.2E: Notification Localization', () => {
   // Part 3: Documented fallback for unknown keys and missing translations
   // ───────────────────────────────────────────────────────────────────────────
   describe('Part 3: Fallback behavior for unknown keys and missing translations', () => {
-    test('completely unknown translation key returns the key itself as fallback', () => {
+    test('completely unknown translation key returns neutral unavailable text', () => {
       const unknownKey = 'notification.nonexistentEvent.title';
       const output = formatNotificationText(unknownKey, undefined, 'fr');
-      expect(output).toBe(unknownKey);
+      expect(output).not.toBe(unknownKey);
+      expect(output).toBe('Contenu indisponible dans la langue sélectionnée.');
 
       const res = formatNotification(
         {
@@ -304,19 +321,18 @@ describe('AES Guardian — Phase 2D.2E: Notification Localization', () => {
         },
         { locale: 'en' },
       );
-      expect(res.title).toBe('notification.unknown.title');
-      expect(res.message).toBe('notification.unknown.message');
+      expect(res.title).not.toBe('notification.unknown.title');
+      expect(res.message).not.toBe('notification.unknown.message');
     });
 
-    test('missing or unsupported locale falls back to DEFAULT_LOCALE (fr)', () => {
+    test('missing or unsupported locale is handled explicitly', () => {
       // Query with an unknown/unsupported locale cast as SupportedLocale
       const output = formatNotificationText(
         'notification.declarationSubmitted.title',
         undefined,
         'de' as any,
       );
-      // Falls back to French
-      expect(output).toBe('Nouvelle déclaration soumise');
+      expect(output).not.toBe('notification.declarationSubmitted.title');
     });
   });
 

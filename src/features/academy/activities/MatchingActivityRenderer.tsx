@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import AppText from '../../../components/AppText';
 import { t, useLayoutDirection, useLocale } from '../../../localization';
@@ -6,19 +6,32 @@ import type { MatchingActivity } from '../activities';
 import { getAcademyTextLayout } from '../usePublishedAcademy';
 import { ActivityChoice } from './ActivityChoice';
 import { ActivityShell } from './ActivityShell';
-import { activityText, isCorrectMatching } from './activity-utils';
+import { activityText, getCorrectAnswerLines, isCorrectMatching } from './activity-utils';
+import type { ActivitySubmissionContext } from '../learner-progress';
 
 interface MatchingActivityRendererProps {
   activity: MatchingActivity;
-  onSubmitted?: () => void;
+  onSubmitted?: (correct: boolean, context?: ActivitySubmissionContext) => void;
+  onAttempt?: () => void;
+  onHintUsed?: () => void;
 }
 
-export const MatchingActivityRenderer: React.FC<MatchingActivityRendererProps> = ({ activity, onSubmitted }) => {
+export const MatchingActivityRenderer: React.FC<MatchingActivityRendererProps> = ({
+  activity,
+  onSubmitted,
+  onAttempt,
+  onHintUsed,
+}) => {
   const locale = useLocale();
   const direction = useLayoutDirection();
   const [pairs, setPairs] = useState<Record<string, string>>({});
 
+  useEffect(() => {
+    setPairs({});
+  }, [activity.id]);
+
   const pair = (leftId: string, rightId: string) => {
+    onAttempt?.();
     setPairs((current) => ({ ...current, [leftId]: rightId }));
   };
   const isRightOptionUnavailable = (leftId: string, rightId: string) =>
@@ -40,7 +53,9 @@ export const MatchingActivityRenderer: React.FC<MatchingActivityRendererProps> =
       evaluate={() => isCorrectMatching(pairs, activity)}
       resetSelection={() => setPairs({})}
       onSubmitted={onSubmitted}
+      onHintUsed={onHintUsed}
       additionalInstruction={pairingInstruction}
+      correctAnswerLines={getCorrectAnswerLines(activity, locale)}
     >
       {(submitted) => (
         <View style={styles.groups}>

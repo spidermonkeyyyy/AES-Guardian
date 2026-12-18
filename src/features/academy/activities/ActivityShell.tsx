@@ -1,31 +1,29 @@
-import React, { ReactNode, useState } from 'react';
+import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import AppText from '../../../components/AppText';
 import { AesButton } from '../../aes-guardian/components';
 import { getLayoutTextAlign, t, useLayoutDirection, useLocale } from '../../../localization';
-import type { AcademyActivity } from '../activities';
+import type { AcademyActivity, ConstructedRecallActivity, ScenarioBranchActivity } from '../activities';
+import type { ActivitySubmissionContext } from '../learner-progress';
 import type { AcademyLocale } from '../types';
 import { useAesThemePalette } from '../../../theme/useAesThemePalette';
 import { activityText } from './activity-utils';
+import { ActivityHintToggle } from './ActivityHintToggle';
+import { FeedbackDetails } from './FeedbackDetails';
+import { SanadFeedbackIndicator } from '../../../components/SanadFeedbackIndicator';
 
 interface ActivityShellProps {
-  activity: AcademyActivity;
+  activity: Exclude<AcademyActivity, ConstructedRecallActivity | ScenarioBranchActivity>;
   locale: AcademyLocale;
   children: (submitted: boolean, correct: boolean | null) => ReactNode;
   canSubmit: boolean;
   evaluate: () => boolean;
   resetSelection: () => void;
-  onSubmitted?: () => void;
+  onSubmitted?: (correct: boolean, context?: ActivitySubmissionContext) => void;
+  onHintUsed?: () => void;
   additionalInstruction?: string;
+  correctAnswerLines?: string[];
 }
-
-const FEEDBACK_FIELDS = [
-  'outcome',
-  'rationale',
-  'distractorExplanation',
-  'clinicalBoundary',
-  'retryGuidance',
-] as const;
 
 export const ActivityShell: React.FC<ActivityShellProps> = ({
   activity,
@@ -35,16 +33,31 @@ export const ActivityShell: React.FC<ActivityShellProps> = ({
   evaluate,
   resetSelection,
   onSubmitted,
+  onHintUsed,
   additionalInstruction,
+  correctAnswerLines,
 }) => {
   const direction = useLayoutDirection();
   const selectedLocale = useLocale();
   const palette = useAesThemePalette();
   const [result, setResult] = useState<boolean | null>(null);
+  const [hintVisible, setHintVisible] = useState(false);
+  const [hintUsedInAttempt, setHintUsedInAttempt] = useState(false);
+  const previousActivityId = useRef(activity.id);
+
+  useEffect(() => {
+    if (previousActivityId.current !== activity.id) {
+      previousActivityId.current = activity.id;
+      setResult(null);
+      setHintVisible(false);
+      setHintUsedInAttempt(false);
+    }
+  }, [activity.id]);
+
   const submitted = result !== null;
-  const retryAllowed = activity.type !== 'scenario_branch' &&
-    activity.retryPolicy?.allowRetry === true;
+  const retryAllowed = activity.retryPolicy?.allowRetry === true;
   const prompt = activityText(activity.prompt, locale);
+  const hintText = activity.hint ? activityText(activity.hint, locale) : undefined;
   const instructions = activity.instructions
     ? activityText(activity.instructions, locale)
     : activity.type === 'multi_select'
@@ -68,16 +81,21 @@ export const ActivityShell: React.FC<ActivityShellProps> = ({
 
   const submit = () => {
     if (submitted || !canSubmit) return;
-    setResult(evaluate());
-    onSubmitted?.();
+    const correct = evaluate();
+    setResult(correct);
+    onSubmitted?.(correct, { hintUsed: hintUsedInAttempt });
+  };
+
+  const toggleHint = () => {
+    const nextVisible = !hintVisible;
+    setHintVisible(nextVisible);
+    if (nextVisible && !submitted) {
+      setHintUsedInAttempt(true);
+      onHintUsed?.();
+    }
   };
 
   const feedback = activityText(activity.feedback, locale);
-  const structuredFeedback = FEEDBACK_FIELDS.flatMap((field) => {
-    if (field === 'distractorExplanation' && result === true) return [];
-    const text = activity.feedbackSpec?.[field]?.[locale]?.trim();
-    return text ? [{ field, text }] : [];
-  });
 
   return (
     <View
@@ -102,6 +120,12 @@ export const ActivityShell: React.FC<ActivityShellProps> = ({
           {additionalInstruction}
         </AppText>
       ) : null}
+      <ActivityHintToggle
+        activityId={activity.id}
+        hintText={hintText}
+        visible={hintVisible}
+        onToggle={toggleHint}
+      />
       {children(submitted, result)}
       {!submitted ? (
         <AesButton
@@ -116,23 +140,56 @@ export const ActivityShell: React.FC<ActivityShellProps> = ({
           accessibilityRole="alert"
           testID={`academy-activity-feedback-${activity.id}`}
         >
+          <SanadFeedbackIndicator
+            variant={result ? 'success' : 'info'}
+            accessibilityLabel={
+              result
+                ? t('academy.activity.correct', selectedLocale)
+                : t('academy.activity.incorrect', selectedLocale)
+            }
+            trigger={1}
+            size={48}
+            testID={`academy-activity-feedback-motion-${activity.id}`}
+          />
           <AppText variant="label" style={textStyle(direction)}>
             {result
               ? t('academy.activity.correct', selectedLocale)
               : t('academy.activity.incorrect', selectedLocale)}
           </AppText>
           {feedback ? <AppText style={[styles.feedbackText, textStyle(direction)]}>{feedback}</AppText> : null}
-          {structuredFeedback.map(({ field, text }) => (
-            <AppText key={field} style={[styles.feedbackText, textStyle(direction)]}>
-              {text}
-            </AppText>
-          ))}
+          <FeedbackDetails
+            feedback={activity.feedbackSpec}
+            locale={locale}
+            includeDistractorExplanation={result === false}
+            testIDPrefix={`academy-activity-feedback-${activity.id}`}
+          />
+          {result === false && correctAnswerLines && correctAnswerLines.length > 0 ? (
+            <View
+              style={[styles.answerReview, { borderColor: palette.borderSubdued }]}
+              testID={`academy-answer-review-${activity.id}`}
+            >
+              <AppText variant="label" style={textStyle(direction)}>
+                {t('academy.activity.expectedAnswer', selectedLocale)}
+              </AppText>
+              {correctAnswerLines.map((line, index) => (
+                <AppText
+                  key={`${activity.id}-answer-${index}`}
+                  style={[styles.feedbackText, textStyle(direction)]}
+                  testID={`academy-answer-review-${activity.id}-line-${index}`}
+                >
+                  {line}
+                </AppText>
+              ))}
+            </View>
+          ) : null}
           {retryAllowed ? (
             <AesButton
               title={t('academy.activity.retry', selectedLocale)}
               onPress={() => {
                 resetSelection();
                 setResult(null);
+                setHintVisible(false);
+                setHintUsedInAttempt(false);
               }}
               variant="outline"
               testID={`academy-activity-retry-${activity.id}`}
@@ -156,4 +213,5 @@ const styles = StyleSheet.create({
   instructions: { lineHeight: 24 },
   feedback: { borderStartWidth: 3, paddingStart: 14, gap: 10 },
   feedbackText: { lineHeight: 24 },
+  answerReview: { borderStartWidth: 1, paddingStart: 14, gap: 6 },
 });

@@ -1,5 +1,10 @@
 export const CLINICAL_PROTOCOL_CONFIG = {
-  validationStatus: 'pending_physician_approval',
+  validationStatus: 'pending_physician_approval' as
+    'draft' | 'pending_physician_approval' | 'approved' | 'published',
+  activeProtocolVersion: null as string | null,
+  activeProtocolReviewerName: null as string | null,
+  activeProtocolReviewerRole: null as string | null,
+  activeProtocolApprovalDate: null as string | null,
   validationReference: 'PV-5 / Audit Section 12',
   antiseptic: {
     instruction: 'physician_approved_antiseptic',

@@ -1,6 +1,6 @@
 import React from 'react';
 import { act, render, fireEvent } from '@testing-library/react-native';
-import { setLocale } from '../../localization';
+import { setLocale, t } from '../../localization';
 import {
   DirectionalStackBackButton,
   DirectionalStackHeaderTitle,
@@ -71,11 +71,13 @@ describe('DirectionalStackBackButton', () => {
   });
 
   it.each([
-    ['fr', 'Tableau de bord de surveillance'],
-    ['en', 'Surveillance Dashboard'],
-    ['ar', 'لوحة بيانات المراقبة'],
-  ] as const)('localizes a dashboard native-stack title in %s', (locale, title) => {
-    expect(getLocalizedStackTitle('surveillanceDashboard', 'stale title', locale)).toBe(title);
+    ['fr', 'Plan de prise en charge'],
+    ['en', 'Care plan'],
+    ['ar', 'خطة الرعاية'],
+  ] as const)('localizes the clinician incident detail native-stack title in %s', (locale, title) => {
+    expect(getLocalizedStackTitle('clinicianCarePlanDetail', 'clinicianCarePlanDetail', locale)).toBe(title);
+    expect(getLocalizedStackTitle('clinicianCarePlanDetail', 'clinicianCarePlanDetail', locale))
+      .toBe(t('care.clinician.detailTitle', locale));
   });
 
   it('uses the fallback for routes without an AES title mapping', () => {
@@ -88,6 +90,28 @@ describe('DirectionalStackBackButton', () => {
     ['ar', 'right'],
   ] as const)('selects one physical back-control side for %s', (locale, side) => {
     expect(getDirectionalStackBackSide(locale)).toBe(side);
+  });
+
+  it('keeps Arabic clinician detail title RTL and Back on the RTL side', () => {
+    setLocale('ar');
+    expect(getLocalizedStackTitle('clinicianCarePlanDetail', 'clinicianCarePlanDetail', 'ar')).toBe('خطة الرعاية');
+    expect(getDirectionalStackBackSide('ar')).toBe('right');
+
+    const screen = render(
+      <>
+        <DirectionalStackHeaderTitle>
+          {getLocalizedStackTitle('clinicianCarePlanDetail', 'clinicianCarePlanDetail', 'ar')}
+        </DirectionalStackHeaderTitle>
+        <DirectionalStackBackButton side="left" />
+        <DirectionalStackBackButton side="right" />
+      </>,
+    );
+    expect(StyleSheet.flatten(screen.getByText('خطة الرعاية').props.style)).toMatchObject({
+      textAlign: 'right',
+      writingDirection: 'rtl',
+    });
+    fireEvent.press(screen.getByTestId('stack-back-right'));
+    expect(mockNavigation.goBack).toHaveBeenCalledTimes(1);
   });
 
   it('updates title alignment and writing direction when the active locale changes', () => {

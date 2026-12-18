@@ -8,7 +8,6 @@
 import React from 'react';
 import {
   View,
-  TouchableOpacity,
   StyleSheet,
   StyleProp,
   ViewStyle,
@@ -18,6 +17,7 @@ import { useLocale, isRTL, t } from '../../../localization';
 import { useTheme } from '../../../theme/ThemeContext';
 import { AppIcon } from '../../../components/AppIcon';
 import { AppText } from '../../../components/AppText';
+import { SanadPressable } from '../../../components/SanadPressable';
 
 export interface AesScreenHeaderProps {
   title: string;
@@ -55,15 +55,18 @@ export const AesScreenHeader: React.FC<AesScreenHeaderProps> = ({
         testID={testID ? `${testID}-top-row` : undefined}
       >
         {onBack ? (
-          <TouchableOpacity
+          <SanadPressable
             style={[styles.backButton, { backgroundColor: colors.muted }]}
             onPress={onBack}
             accessibilityRole="button"
             accessibilityLabel={t('app.back', locale)}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            rippleBorderless
+            rippleRadius={24}
+            pressedOpacity={0.78}
           >
             <AppIcon name="back-chevron" size={22} color={colors.foreground} />
-          </TouchableOpacity>
+          </SanadPressable>
         ) : (
           <View style={styles.spacer} />
         )}
@@ -80,7 +83,12 @@ export const AesScreenHeader: React.FC<AesScreenHeaderProps> = ({
           <AppText
             variant="caption"
             tone="muted"
-            style={[styles.overline, { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }]}
+            style={[
+              styles.overline,
+              rtl
+                ? { letterSpacing: 0, textTransform: 'none', textAlign: 'right', writingDirection: 'rtl' }
+                : { letterSpacing: 0.6, textTransform: 'uppercase', textAlign: 'left', writingDirection: 'ltr' },
+            ]}
           >
             {overline}
           </AppText>
@@ -103,6 +111,7 @@ export const AesScreenHeader: React.FC<AesScreenHeaderProps> = ({
                 textAlign: rtl ? 'right' : 'left',
                 writingDirection: rtl ? 'rtl' : 'ltr',
               },
+              rtl ? styles.titleRtl : undefined,
             ]}
             numberOfLines={wrapText ? undefined : 2}
           >
@@ -159,8 +168,6 @@ const styles = StyleSheet.create({
   },
   overline: {
     fontWeight: '600',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
   },
   titleRow: {
     flexDirection: 'row',
@@ -170,6 +177,13 @@ const styles = StyleSheet.create({
   },
   title: {
     flexShrink: 1,
+  },
+  // Extra vertical room and zero tracking prevent Arabic top hamza (أ) from clipping on Android.
+  titleRtl: {
+    lineHeight: 44,
+    paddingTop: 4,
+    letterSpacing: 0,
+    textTransform: 'none',
   },
   badgeSlot: {
     marginStart: aesSpacing.xs,

@@ -19,7 +19,6 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   FlatList,
-  TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
   RefreshControl,
@@ -28,6 +27,7 @@ import {
 } from 'react-native';
 import { useNavigation, useIsFocused } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { SanadPressable } from '../../../components/SanadPressable';
 import { useTheme } from '../../../theme/ThemeContext';
 import { spacing, typography, shapes } from '../../../theme/tokens';
 import type { ColorToken } from '../../../theme/tokens/colors';
@@ -186,11 +186,13 @@ function NotificationItem({ item, locale, onPress, processing, colors }: Notific
   const dateLabel = formatNotificationDate(item.created_at, locale);
 
   return (
-    <TouchableOpacity
+    <SanadPressable
       style={[styles.notificationItem, isUnread && styles.notificationItemUnread]}
       onPress={() => onPress(item)}
-      activeOpacity={0.7}
+      pressedOpacity={0.84}
       disabled={processing}
+      disabledOpacity={0.65}
+      rippleTone="surface"
       accessibilityRole="button"
       accessibilityLabel={`${t('notificationCentre.a11y.notificationItem', locale as any)}: ${formatted.title}${isUnread ? ` — ${t('notificationCentre.unread', locale as any)}` : ''}`}
       accessibilityHint={t('notificationCentre.tapToOpen', locale as any)}
@@ -237,7 +239,7 @@ function NotificationItem({ item, locale, onPress, processing, colors }: Notific
         {/* Chevron */}
         <AppIcon name="forward-chevron" size={18} color={colors.mutedForeground} />
       </View>
-    </TouchableOpacity>
+    </SanadPressable>
   );
 }
 
@@ -553,14 +555,20 @@ export const NotificationCentreScreen: React.FC = () => {
       <View style={[styles.root, styles.centeredContainer]}>
         <AppIcon name="alert-triangle" size={32} color={colors.destructive} style={{ marginBottom: spacing.sm }} />
         <AppText style={[styles.errorText, { color: colors.destructive }]}>{error}</AppText>
-        <TouchableOpacity
+        <SanadPressable
           style={[styles.retryButton, { backgroundColor: colors.primary }]}
           onPress={() => { setLoading(true); loadData(); }}
+          accessibilityRole="button"
+          accessibilityLabel={t('notificationCentre.retry', locale)}
+          pressedOpacity={0.86}
+          rippleTone="inverse"
+          clipRipple
+          testID="notification-centre-retry"
         >
           <AppText style={[styles.retryButtonText, { color: colors.primaryForeground }]}>
             {t('notificationCentre.retry', locale)}
           </AppText>
-        </TouchableOpacity>
+        </SanadPressable>
         {markAllReadDialog}
       </View>
     );
@@ -580,17 +588,21 @@ export const NotificationCentreScreen: React.FC = () => {
               {t('notificationCentre.unread', locale)}
             </AppText>
           </View>
-          <TouchableOpacity
+          <SanadPressable
             style={styles.markAllButton}
             onPress={handleMarkAllRead}
             disabled={processing}
+            disabledOpacity={0.5}
+            pressedOpacity={0.84}
+            rippleTone="surface"
+            clipRipple
             accessibilityRole="button"
             accessibilityLabel={t('notificationCentre.a11y.markAllRead', locale)}
           >
             <AppText style={[styles.markAllText, { color: colors.primary }]}>
               {t('notificationCentre.markAllRead', locale)}
             </AppText>
-          </TouchableOpacity>
+          </SanadPressable>
         </View>
       )}
 
@@ -793,6 +805,9 @@ function createStyles(colors: ColorToken, isRtl: boolean) {
       marginBottom: spacing.md,
     },
     retryButton: {
+      minHeight: spacing.minTouchTarget,
+      justifyContent: 'center',
+      alignItems: 'center',
       paddingHorizontal: spacing.lg,
       paddingVertical: spacing.sm,
       borderRadius: shapes.sm,

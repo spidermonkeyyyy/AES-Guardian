@@ -11,18 +11,23 @@ import { MultiSelectActivityRenderer } from './MultiSelectActivityRenderer';
 import { OrderingActivityRenderer } from './OrderingActivityRenderer';
 import { MatchingActivityRenderer } from './MatchingActivityRenderer';
 import { ScenarioBranchActivityRenderer } from './ScenarioBranchActivityRenderer';
+import { ConstructedRecallActivityRenderer } from './ConstructedRecallActivityRenderer';
+import { ImageHotspotActivityRenderer } from './ImageHotspotActivityRenderer';
+import type { ActivitySubmissionContext } from '../learner-progress';
 
 interface AcademyActivityRendererProps {
   activity: AcademyActivity;
-  onSubmitted?: () => void;
+  onSubmitted?: (correct: boolean, context?: ActivitySubmissionContext) => void;
   onAttempt?: () => void;
-  onCompleted?: () => void;
+  onHintUsed?: () => void;
+  onCompleted?: (context?: ActivitySubmissionContext) => void;
 }
 
 export const AcademyActivityRenderer: React.FC<AcademyActivityRendererProps> = ({
   activity,
   onSubmitted,
   onAttempt,
+  onHintUsed,
   onCompleted,
 }) => {
   const locale = useLocale();
@@ -38,21 +43,81 @@ export const AcademyActivityRenderer: React.FC<AcademyActivityRendererProps> = (
 
   switch (activity.type) {
     case 'mcq':
-      return <McqActivityRenderer activity={activity} onSubmitted={onSubmitted} />;
+      return (
+        <McqActivityRenderer
+          activity={activity}
+          onSubmitted={onSubmitted}
+          onAttempt={onAttempt}
+          onHintUsed={onHintUsed}
+        />
+      );
     case 'true_false':
-      return <TrueFalseActivityRenderer activity={activity} onSubmitted={onSubmitted} />;
+      return (
+        <TrueFalseActivityRenderer
+          activity={activity}
+          onSubmitted={onSubmitted}
+          onAttempt={onAttempt}
+          onHintUsed={onHintUsed}
+        />
+      );
     case 'multi_select':
-      return <MultiSelectActivityRenderer activity={activity} onSubmitted={onSubmitted} />;
+      return (
+        <MultiSelectActivityRenderer
+          activity={activity}
+          onSubmitted={onSubmitted}
+          onAttempt={onAttempt}
+          onHintUsed={onHintUsed}
+        />
+      );
     case 'ordering':
-      return <OrderingActivityRenderer activity={activity} onSubmitted={onSubmitted} />;
+      return (
+        <OrderingActivityRenderer
+          activity={activity}
+          onSubmitted={onSubmitted}
+          onAttempt={onAttempt}
+          onHintUsed={onHintUsed}
+        />
+      );
     case 'matching':
-      return <MatchingActivityRenderer activity={activity} onSubmitted={onSubmitted} />;
+      return (
+        <MatchingActivityRenderer
+          activity={activity}
+          onSubmitted={onSubmitted}
+          onAttempt={onAttempt}
+          onHintUsed={onHintUsed}
+        />
+      );
+    case 'constructed_recall':
+      return (
+        <ConstructedRecallActivityRenderer
+          activity={activity}
+          onAttempt={onAttempt}
+          onHintUsed={onHintUsed}
+          onCompleted={onCompleted}
+        />
+      );
     case 'scenario_branch':
       return (
         <ScenarioBranchActivityRenderer
           activity={activity}
           onAttempt={onAttempt}
+          onHintUsed={onHintUsed}
           onCompleted={onCompleted}
+        />
+      );
+    case 'image_hotspot':
+      return (
+        <ImageHotspotActivityRenderer
+          activity={activity}
+          onSubmitted={onSubmitted}
+          onAttempt={onAttempt}
+          onHintUsed={onHintUsed}
+        />
+      );
+    default:
+      return (
+        <UnavailableActivity
+          message={t('academy.activity.unavailable', locale)}
         />
       );
   }

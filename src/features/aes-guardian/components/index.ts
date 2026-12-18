@@ -27,3 +27,5 @@ export { DashboardMetricCard } from './DashboardMetricCard';
 export type { DashboardMetricCardProps } from './DashboardMetricCard';
 
 export { AesLifecycleVisual } from './AesLifecycleVisual';
+
+export { CareFollowUpSummary, CarePlanTimeline } from './CarePlanFollowUp';

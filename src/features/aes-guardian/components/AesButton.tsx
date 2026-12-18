@@ -6,7 +6,7 @@
 
 import React from 'react';
 import {
-  TouchableOpacity,
+  Pressable,
   ActivityIndicator,
   StyleSheet,
   StyleProp,
@@ -20,8 +20,9 @@ import { useTheme } from '../../../theme/ThemeContext';
 import { AppText } from '../../../components/AppText';
 import { useLayoutDirection } from '../../../localization';
 import { usePressFeedback } from '../../../hooks/usePressFeedback';
+import { getSanadRippleConfig } from '../../../components/SanadPressable';
 
-const AnimatedTouchableOpacity = Animated.createAnimatedComponent(TouchableOpacity);
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export type AesButtonVariant =
   | 'primary'
@@ -59,10 +60,15 @@ export const AesButton: React.FC<AesButtonProps> = ({
   testID,
   accessibilityLabel,
 }) => {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const layoutDirection = useLayoutDirection();
   const isInteractive = !disabled && !loading;
   const pressFeedback = usePressFeedback(!isInteractive);
+  const rippleConfig = getSanadRippleConfig({
+    isDark,
+    tone: variant === 'secondary' || variant === 'outline' ? 'accent' : 'inverse',
+    disabled: !isInteractive,
+  });
   const palette =
     disabled
       ? { backgroundColor: colors.muted, color: colors.mutedForeground, borderColor: colors.muted }
@@ -77,14 +83,15 @@ export const AesButton: React.FC<AesButtonProps> = ({
                 : { backgroundColor: colors.primary, color: colors.primaryForeground, borderColor: colors.primary };
 
   return (
-    <AnimatedTouchableOpacity
+    <AnimatedPressable
       style={[
         styles.baseContainer,
         fullWidth && styles.fullWidth,
         {
           backgroundColor: palette.backgroundColor,
           borderColor: palette.borderColor,
-          borderWidth: variant === 'outline' ? 1 : 0,
+          borderWidth: disabled || variant === 'outline' ? 1 : 0,
+          opacity: disabled ? 0.72 : 1,
         },
         style,
         pressFeedback.animatedStyle,
@@ -93,7 +100,7 @@ export const AesButton: React.FC<AesButtonProps> = ({
       onPressIn={pressFeedback.onPressIn}
       onPressOut={pressFeedback.onPressOut}
       disabled={!isInteractive}
-      activeOpacity={1}
+      android_ripple={rippleConfig}
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
@@ -130,7 +137,7 @@ export const AesButton: React.FC<AesButtonProps> = ({
           ) : null}
         </View>
       )}
-    </AnimatedTouchableOpacity>
+    </AnimatedPressable>
   );
 };
 
@@ -143,6 +150,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: aesSpacing.xl,
     paddingVertical: aesSpacing.sm,
     flexDirection: 'row',
+    overflow: 'hidden',
   },
   fullWidth: {
     width: '100%',
@@ -153,6 +161,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   baseText: {
+    flexShrink: 1,
     textAlign: 'center',
   },
   iconLeft: {

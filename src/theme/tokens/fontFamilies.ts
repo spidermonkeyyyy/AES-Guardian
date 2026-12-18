@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Platform, TextStyle } from 'react-native';
 import { SupportedLocale } from '../../localization';
 
 export const approvedFontFamilies = {
@@ -78,13 +78,13 @@ export function getTypographyRoleTokens(role: TypographyRole, locale: SupportedL
     isArabic ? arabic(weight) : latin(weight);
   switch (role) {
     case 'hero':
-      return { fontFamily: interfaceFont('bold'), fontSize: 36, lineHeight: 44, fontWeight: '700' };
+      return { fontFamily: interfaceFont('bold'), fontSize: 36, lineHeight: isArabic ? 50 : 44, fontWeight: '700' };
     case 'pageTitle':
-      return { fontFamily: interfaceFont('bold'), fontSize: 28, lineHeight: 36, fontWeight: '700' };
+      return { fontFamily: interfaceFont('bold'), fontSize: 28, lineHeight: isArabic ? 44 : 36, fontWeight: '700' };
     case 'secondaryPageTitle':
-      return { fontFamily: interfaceFont('bold'), fontSize: 24, lineHeight: 32, fontWeight: '700' };
+      return { fontFamily: interfaceFont('bold'), fontSize: 24, lineHeight: isArabic ? 40 : 32, fontWeight: '700' };
     case 'display':
-      return { fontFamily: interfaceFont('bold'), fontSize: 28, lineHeight: 36, fontWeight: '700' };
+      return { fontFamily: interfaceFont('bold'), fontSize: 28, lineHeight: isArabic ? 44 : 36, fontWeight: '700' };
     case 'sectionHeading':
       return { fontFamily: appFontFamilies.readex, fontSize: 20, lineHeight: 28, fontWeight: '600' };
     case 'cardHeading':
@@ -111,4 +111,36 @@ export function getAppFontFamily(role: TypographyRole, locale: SupportedLocale):
 }
 export function getAppFontWeight(role: TypographyRole, locale: SupportedLocale): TypographyRoleTokens['fontWeight'] {
   return getTypographyRoleTokens(role, safeLocale(locale)).fontWeight;
+}
+
+/**
+ * Strips Latin-only typography transforms (tracking, uppercase, oblique italics)
+ * from Arabic runs while leaving explicitly LTR runs such as the Latin "SANAD"
+ * wordmark untouched.
+ */
+export function normalizeTextStyleForLocale(
+  style: TextStyle | undefined,
+  locale: SupportedLocale,
+): TextStyle | undefined {
+  if (safeLocale(locale) !== 'ar' || style?.writingDirection === 'ltr') {
+    return undefined;
+  }
+
+  const normalized: TextStyle = {};
+  let changed = false;
+
+  if (typeof style?.letterSpacing === 'number' && style.letterSpacing !== 0) {
+    normalized.letterSpacing = 0;
+    changed = true;
+  }
+  if (style?.textTransform === 'uppercase') {
+    normalized.textTransform = 'none';
+    changed = true;
+  }
+  if (style?.fontStyle === 'italic') {
+    normalized.fontStyle = 'normal';
+    changed = true;
+  }
+
+  return changed ? normalized : undefined;
 }

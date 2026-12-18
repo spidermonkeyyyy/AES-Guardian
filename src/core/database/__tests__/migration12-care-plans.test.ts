@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import { AesGuardianDatabase, MIGRATIONS } from '../AesGuardianDatabase';
 import { NativeSQLiteAdapter } from '../NativeSQLiteAdapter';
 import type { DatabaseService } from '../DatabaseService';
-import { resolveFollowUpReminderNavigation } from '../../../features/aes-guardian/navigation/notification-navigation-resolver';
 
 describe('Migration 12 - confidential care plans and local follow-up reminders', () => {
   let directory: string;
@@ -49,7 +48,7 @@ describe('Migration 12 - confidential care plans and local follow-up reminders',
     await db.initialize();
 
     expect((await db.getAppliedVersions()).map(row => row.version)).toEqual(
-      Array.from({ length: 12 }, (_, index) => index + 1),
+      Array.from({ length: 17 }, (_, index) => index + 1),
     );
     expect(await db.query(`SELECT * FROM aes_declarations`)).toEqual(declarationsBefore);
     expect((await db.get(`SELECT id FROM aes_declarations WHERE id = ?`, [declaration.insertId])).id)
@@ -111,9 +110,23 @@ describe('Migration 12 - confidential care plans and local follow-up reminders',
       nursing_activity: 'patient_care',
       circumstances: 'Synthetic test case.',
     }, 'recorded');
+    await db.execute(
+      `INSERT INTO protocol_approval_records
+       (protocol_version, reviewer_name, reviewer_role, approval_date)
+       VALUES ('PV-7-pending-test', 'Dr Test', 'Physician', '2026-11-01')`,
+    );
+    await db.verifyStartupProtocolApproval({
+      protocolVersion: 'PV-7-pending-test',
+      reviewerName: 'Dr Test',
+      reviewerRole: 'Physician',
+      approvalDate: '2026-11-01',
+    });
     const carePlanId = await db.createCarePlan(clinician, {
       incident_id: incidentId,
       plan_version: 'PV-7-pending-test',
+      protocol_reviewer_name: 'Dr Test',
+      protocol_reviewer_role: 'Physician',
+      protocol_approval_date: '2026-11-01',
       referent_type: 'occupational_health_physician',
       clinician_private_note: 'Private clinician-only note.',
       j15_indicated: 0,
@@ -124,6 +137,23 @@ describe('Migration 12 - confidential care plans and local follow-up reminders',
         { milestone_code: 'M3', target_date: '2027-02-26', status: 'planned' },
       ],
     });
+    await expect(db.createCarePlan(clinician, {
+      incident_id: incidentId,
+      plan_version: 'PV-7-pending-test',
+      protocol_reviewer_name: 'Dr Test',
+      protocol_reviewer_role: 'Physician',
+      protocol_approval_date: '2026-11-01',
+      referent_type: 'occupational_health_physician',
+      clinician_private_note: 'Private clinician-only note.',
+      j15_indicated: 0,
+      milestones: [
+        { milestone_code: 'J0', target_date: '2026-11-28', status: 'planned' },
+        { milestone_code: 'J15', target_date: null, status: 'not_applicable' },
+        { milestone_code: 'M1_5', target_date: '2026-12-10', status: 'planned' },
+        { milestone_code: 'M3', target_date: '2027-02-26', status: 'planned' },
+      ],
+    })).rejects.toThrow('A care plan already exists for this incident.');
+    expect(await db.listClinicianCarePlans(clinician)).toHaveLength(1);
 
     const nursePlan = await db.getNurseCarePlanByIncident(incidentId, nurse);
     expect(nursePlan?.consultation_occurred).toBe('pending');
@@ -137,39 +167,27 @@ describe('Migration 12 - confidential care plans and local follow-up reminders',
     await expect(db.getClinicianCarePlan(carePlanId, quality)).rejects.toThrow('Unauthorized');
     await expect(db.getClinicianCarePlan(carePlanId, tech)).rejects.toThrow('Unauthorized');
 
-    await db.updateConsultationStatus(carePlanId, nurse, 'yes', '2026-11-28');
-    expect(await db.getNurseCarePlanByIncident(incidentId, nurse)).toMatchObject({
-      consultation_occurred: 'yes',
-      consultation_date: '2026-11-28',
-      consultation_provenance: 'nurse',
-    });
-    await db.updateConsultationStatusByClinician(carePlanId, clinician, 'no', '2026-11-28');
-    expect(await db.getNurseCarePlanByIncident(incidentId, nurse)).toMatchObject({
-      consultation_occurred: 'no',
-      consultation_provenance: 'clinician',
-    });
+    await expect(db.updateConsultationStatus(carePlanId, nurse, 'yes', '2026-11-28'))
+      .rejects.toThrow('cannot be newly persisted');
+    await expect(db.updateConsultationStatusByClinician(carePlanId, clinician, 'no', '2026-11-28'))
+      .rejects.toThrow('cannot be newly persisted');
     const clinicianProjection = await db.getClinicianCarePlan(carePlanId, clinician);
-    expect(clinicianProjection?.clinician_private_note).toBe('Private clinician-only note.');
+    expect(clinicianProjection?.clinician_private_note).toBeNull();
     await expect(db.updateConsultationStatus(carePlanId, otherNurse, 'yes', '2026-11-28'))
-      .rejects.toThrow('not found or is inaccessible');
+      .rejects.toThrow('cannot be newly persisted');
     await expect(db.updateClinicianMilestone(carePlanId, clinician, 'J15', 'planned', '2026-12-13'))
-      .rejects.toThrow('remains conditional');
-    await expect(db.setJ15Indication(carePlanId, clinician, true))
-      .rejects.toThrow('target date is required');
-
-    await db.setJ15Indication(carePlanId, clinician, true, '2026-12-13');
-    expect(await db.getNurseCarePlanByIncident(incidentId, nurse)).toMatchObject({
-      j15_indicated: 1,
-      milestones: expect.arrayContaining([
-        expect.objectContaining({ milestone_code: 'J15', status: 'planned', target_date: '2026-12-13' }),
-      ]),
-    });
-    await db.updateJ0SerologyStatus(carePlanId, nurse, 'completed', 'nurse', '2026-11-28');
+      .rejects.toThrow('cannot be newly persisted');
+    await expect(db.setJ15Indication(carePlanId, clinician, true, '2026-12-13'))
+      .rejects.toThrow('cannot be newly persisted');
+    await expect(db.updateJ0SerologyStatus(carePlanId, nurse, 'completed', '2026-11-28'))
+      .rejects.toThrow('cannot be newly persisted');
+    await expect(db.updateJ0SerologyStatus(carePlanId, clinician, 'completed', '2026-11-28'))
+      .rejects.toThrow('cannot be newly persisted');
     const j0Result = await db.getNurseCarePlanByIncident(incidentId, nurse);
     expect(j0Result).toMatchObject({
-      j0_serology_status: 'completed',
-      j0_provenance: 'nurse',
-      j0_completed_at: '2026-11-28',
+      j0_serology_status: 'pending',
+      j0_provenance: null,
+      j0_completed_at: null,
     });
     expect(j0Result).not.toHaveProperty('laboratory_result');
     expect((await db.query(`PRAGMA foreign_key_check`)).rows).toHaveLength(0);
@@ -199,15 +217,32 @@ describe('Migration 12 - confidential care plans and local follow-up reminders',
     await db.updateNurseIncident(incidentId, nurse, {
       incident_date: '2026-11-20',
       incident_time: '08:00',
+      incident_date_precision: 'exact',
+      incident_time_precision: 'exact',
+      circumstances_certainty: 'known',
       exposure_type: 'other',
       anatomical_location: 'other',
       device_or_mechanism: 'other_sharp',
       nursing_activity: 'patient_care',
       circumstances: 'Synthetic reminder test.',
     }, 'recorded');
+    await db.execute(
+      `INSERT INTO protocol_approval_records
+       (protocol_version, reviewer_name, reviewer_role, approval_date)
+       VALUES ('PV-7-reminder-test', 'Dr Test', 'Physician', '2026-11-01')`,
+    );
+    await db.verifyStartupProtocolApproval({
+      protocolVersion: 'PV-7-reminder-test',
+      reviewerName: 'Dr Test',
+      reviewerRole: 'Physician',
+      approvalDate: '2026-11-01',
+    });
     await db.createCarePlan(clinician, {
       incident_id: incidentId,
       plan_version: 'PV-7-reminder-test',
+      protocol_reviewer_name: 'Dr Test',
+      protocol_reviewer_role: 'Physician',
+      protocol_approval_date: '2026-11-01',
       referent_type: 'designated_medical_referent',
       milestones: [
         { milestone_code: 'J0', target_date: '2026-11-28', status: 'planned' },
@@ -216,38 +251,24 @@ describe('Migration 12 - confidential care plans and local follow-up reminders',
         { milestone_code: 'M3', target_date: '2027-02-18', status: 'planned' },
       ],
     });
+    const nurseTargets = await db.getP24NurseReminderTargets(nurse);
+    expect(nurseTargets).toEqual([]);
+    expect(await db.getP24NurseReminderTargets(otherNurse)).toEqual([]);
+    expect((await db.getP24ClinicianReminderTargets(clinician)).length).toBe(0);
+    await expect(db.getP24ClinicianReminderTargets(otherNurse)).rejects.toThrow('Unauthorized');
     const first = await db.refreshFollowUpReminders(nurse, '2026-11-28');
     const second = await db.refreshFollowUpReminders(nurse, '2026-11-28');
-    expect(first.map(item => item.category)).toEqual(['due_today', 'upcoming_soon']);
-    expect(second).toHaveLength(first.length);
-    expect(await db.get(`SELECT COUNT(*) AS count FROM care_follow_up_reminders`)).toEqual({ count: 2 });
+    expect(first).toEqual([]);
+    expect(second).toEqual([]);
+    expect(await db.get(`SELECT COUNT(*) AS count FROM care_follow_up_reminders`)).toEqual({ count: 0 });
     expect(first.every(item => !item.title_key.includes('patient') && !item.message_key.includes('lab'))).toBe(true);
-    expect(await db.getFollowUpReminderById(first[0].id, otherNurse)).toBeNull();
     const nurseContext = {
       isAuthenticated: true,
       role: 'exposed_professional' as const,
       displayName: 'Synthetic Nurse',
       userId: nurse,
     };
-    expect(await resolveFollowUpReminderNavigation(first[0].id, nurseContext, db)).toMatchObject({
-      status: 'success',
-      route: 'personalCare',
-    });
-    expect(await resolveFollowUpReminderNavigation(first[0].id, {
-      ...nurseContext,
-      userId: otherNurse,
-    }, db)).toMatchObject({ status: 'not_found' });
-    expect(await resolveFollowUpReminderNavigation(first[0].id, {
-      ...nurseContext,
-      role: 'tech_admin',
-      userId: await db.insertDemoUser({
-        username: 'v12.reminder-tech',
-        display_name: 'Synthetic Tech',
-        role: 'tech_admin',
-      }),
-    }, db)).toMatchObject({ status: 'unauthorized' });
-    await db.markFollowUpReminderRead(first[0].id, nurse);
-    expect((await db.refreshFollowUpReminders(nurse, '2026-11-28'))).toHaveLength(1);
+    expect(nurseContext.userId).toBe(nurse);
     await expect(db.refreshFollowUpReminders(nurse, 'bad-date')).rejects.toThrow('YYYY-MM-DD');
     expect((await db.query(`PRAGMA foreign_key_check`)).rows).toHaveLength(0);
   });

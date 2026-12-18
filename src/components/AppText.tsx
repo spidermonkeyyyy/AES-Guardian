@@ -7,7 +7,11 @@ import {
 } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
 import { useLocale } from '../localization';
-import { getTypographyRoleTokens, TypographyRole } from '../theme/tokens/fontFamilies';
+import {
+  getTypographyRoleTokens,
+  normalizeTextStyleForLocale,
+  TypographyRole,
+} from '../theme/tokens/fontFamilies';
 
 export type AppTextVariant =
   | 'display'
@@ -43,8 +47,7 @@ const variantRoles: Record<AppTextVariant, TypographyRole> = {
   metadata: 'metadata',
 };
 
-function inferTypographyRole(style: AppTextProps['style']): TypographyRole {
-  const flattened = StyleSheet.flatten(style) as TextStyle | undefined;
+function inferTypographyRole(flattened: TextStyle | undefined): TypographyRole {
   const fontSize = typeof flattened?.fontSize === 'number' ? flattened.fontSize : 15;
   const fontWeight = flattened?.fontWeight;
   const isEmphasized = fontWeight === '500'
@@ -65,13 +68,17 @@ export const AppText = React.forwardRef<Text, AppTextProps>(({
   variant,
   tone = 'primary',
   typographyRole,
+  allowFontScaling = true,
+  maxFontSizeMultiplier,
   style,
   ...props
 }, ref) => {
   const { colors } = useTheme();
   const locale = useLocale();
-  const role = typographyRole ?? (variant ? variantRoles[variant] : inferTypographyRole(style));
+  const flattenedStyle = StyleSheet.flatten(style) as TextStyle | undefined;
+  const role = typographyRole ?? (variant ? variantRoles[variant] : inferTypographyRole(flattenedStyle));
   const textStyle = getTypographyRoleTokens(role, locale);
+  const arabicStyleGuard = normalizeTextStyleForLocale(flattenedStyle, locale);
   const headingWeight = role === 'sectionHeading'
     || role === 'cardHeading'
     || role === 'subheading'
@@ -89,6 +96,8 @@ export const AppText = React.forwardRef<Text, AppTextProps>(({
     <Text
       ref={ref}
       {...props}
+      allowFontScaling={allowFontScaling}
+      maxFontSizeMultiplier={maxFontSizeMultiplier}
       style={[
         textStyle,
         { color },
@@ -97,6 +106,7 @@ export const AppText = React.forwardRef<Text, AppTextProps>(({
           fontFamily: textStyle.fontFamily,
           ...(headingWeight ? { fontWeight: headingWeight } : {}),
         },
+        arabicStyleGuard,
       ]}
     />
   );

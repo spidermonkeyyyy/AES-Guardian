@@ -1,4 +1,4 @@
-import { AesGuardianRole } from '../core/database/types';
+import type { AesGuardianRole } from '../core';
 
 export type UserRole = AesGuardianRole;
 

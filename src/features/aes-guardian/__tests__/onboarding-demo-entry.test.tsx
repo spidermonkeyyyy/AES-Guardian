@@ -8,14 +8,14 @@
  * 2. LanguageSelectionScreen (Screen 1.2) trilingual selection, real-time locale change, continuation
  *    Locale-driven RTL layout and text alignment for Arabic
  * 3. PrototypeDisclaimerScreen clauses, checkbox gate, duplicate-press protection
- * 4. DemoAccountPickerScreen 5 canonical roles, role store, duplicate-enter protection
+ * 4. DemoAccountPickerScreen nurse-only role, role store, duplicate-enter protection
  * 6. Presentation Components
  * 7. FR/EN/AR wording consistency for corrected strings
  * 8. First-launch routing and storage failure semantics
  */
 
 import React from 'react';
-import { Image, Text, StyleSheet } from 'react-native';
+import { Image, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { AppIcon } from '../../../components/AppIcon';
 import { AnimatedAppIcon } from '../../../components/AnimatedAppIcon';
 import { AppButton } from '../../../components/AppButton';
@@ -56,6 +56,7 @@ import {
   TranslationKey,
 } from '../../../localization';
 import { aesColors, aesTypography } from '../../../theme/tokens';
+import { ThemeProvider, useTheme } from '../../../theme/ThemeContext';
 
 const mockNavigate = jest.fn();
 const mockReplace = jest.fn();
@@ -102,6 +103,17 @@ jest.mock('react-native-svg', () => {
 });
 
 const mockArrowWithTiming = jest.requireMock('react-native-reanimated').withTiming as jest.Mock;
+
+function SplashThemeControls() {
+  const { setThemeMode, hasHydratedTheme } = useTheme();
+  return (
+    <>
+      <Text testID="welcome-theme-hydrated">{String(hasHydratedTheme)}</Text>
+      <TouchableOpacity testID="welcome-theme-light" onPress={() => setThemeMode('light')} />
+      <TouchableOpacity testID="welcome-theme-dark" onPress={() => setThemeMode('dark')} />
+    </>
+  );
+}
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
@@ -170,18 +182,18 @@ describe('Phase 2E.1.2: Batch 2 Onboarding & Synthetic Demo Entry Experience', (
       expect(getByText('SANAD')).toBeTruthy();
       expect(getByText('Déclarer. Suivre. Prévenir.')).toBeTruthy();
       expect(getByText("Une solution dédiée à la déclaration, au suivi et à la prévention des accidents d'exposition au sang.")).toBeTruthy();
-      expect(getByTestId('sanad-welcome-hero').props.source).toBe(
-        require('../../../assets/images/welcome/sanad-welcome-illustration.png'),
+      expect(getByTestId('sanad-welcome-hero-image').props.source).toBe(
+        require('../../../assets/images/welcome/sanad-welcome-hero-light.png'),
       );
-      expect(getByTestId('sanad-welcome-hero').props.resizeMode).toBe('contain');
+      expect(getByTestId('sanad-welcome-hero').props.accessibilityRole).toBe('image');
       expect(
         require('react-native').StyleSheet.flatten(
           getByTestId('aes-splash-screen').props.style,
         ).backgroundColor,
-      ).toBe('#1c2a1f');
+      ).toBe('#f8f5f0');
       expect(
         getAllByRole('radio').length,
-      ).toBe(3);
+      ).toBe(2);
       expect(
         getByTestId('welcome-language-selector').findAllByType(AppIcon)
           .some((icon: any) => icon.props.name === 'globe'),
@@ -191,14 +203,11 @@ describe('Phase 2E.1.2: Batch 2 Onboarding & Synthetic Demo Entry Experience', (
       ).toBe(require('../../../assets/images/logo/sanad_icon.png'));
       expect(getByTestId('welcome-language-fr')).toBeTruthy();
       expect(getByTestId('welcome-language-ar')).toBeTruthy();
-      expect(getByTestId('welcome-language-en')).toBeTruthy();
       expect(getByText('Français')).toBeTruthy();
       expect(getByText('العربية')).toBeTruthy();
-      expect(getByText('English')).toBeTruthy();
       expect(getByTestId('welcome-language-fr').props.accessibilityLabel).toBe('Français');
       expect(getByTestId('welcome-language-ar').props.accessibilityLabel).toBe('العربية');
-      expect(getByTestId('welcome-language-en').props.accessibilityLabel).toBe('English');
-      for (const locale of ['fr', 'ar', 'en']) {
+      for (const locale of ['fr', 'ar']) {
         expect(require('react-native').StyleSheet.flatten(
           getByTestId(`welcome-language-${locale}`).props.style,
         )).toMatchObject({ minWidth: 48, minHeight: 48 });
@@ -209,6 +218,45 @@ describe('Phase 2E.1.2: Batch 2 Onboarding & Synthetic Demo Entry Experience', (
       expect(queryByText('Mode démonstration')).toBeNull();
       expect(queryByText('Se connecter')).toBeNull();
       expect(queryByText(/RespiraCare|respiratory|AES Guardian/i)).toBeNull();
+    });
+
+    it('switches the welcome illustration and surrounding palette with the saved theme', async () => {
+      const { getByTestId, getByText } = render(
+        <ThemeProvider>
+          <>
+            <SplashScreen />
+            <SplashThemeControls />
+          </>
+        </ThemeProvider>,
+      );
+      await waitFor(() => {
+        expect(getByTestId('welcome-theme-hydrated').props.children).toBe('true');
+      });
+
+      fireEvent.press(getByTestId('welcome-theme-dark'));
+      await waitFor(() => {
+        expect(getByTestId('sanad-welcome-hero-image').props.source).toBe(
+          require('../../../assets/images/welcome/sanad-welcome-hero-dark.png'),
+        );
+        expect(StyleSheet.flatten(getByTestId('aes-splash-screen').props.style).backgroundColor)
+          .toBe('#1c2a1f');
+      });
+      expect(getByText('SANAD')).toBeTruthy();
+      expect(getByText('Déclarer. Suivre. Prévenir.')).toBeTruthy();
+      expect(getByTestId('aes-splash-enter-button')).toBeTruthy();
+
+      fireEvent.press(getByTestId('welcome-theme-light'));
+      await waitFor(() => {
+        expect(getByTestId('sanad-welcome-hero-image').props.source).toBe(
+          require('../../../assets/images/welcome/sanad-welcome-hero-light.png'),
+        );
+        expect(StyleSheet.flatten(getByTestId('aes-splash-screen').props.style).backgroundColor)
+          .toBe('#f8f5f0');
+        expect(StyleSheet.flatten(getByTestId('aes-splash-tagline').props.style).color)
+          .toBe('#3e2723');
+      });
+      expect(getByTestId('aes-splash-wordmark')).toBeTruthy();
+      expect(getByTestId('aes-splash-enter-button')).toBeTruthy();
     });
 
     it('renders complete welcome copy in English and Arabic with Arabic RTL controls', () => {
@@ -229,10 +277,9 @@ describe('Phase 2E.1.2: Batch 2 Onboarding & Synthetic Demo Entry Experience', (
     it('changes the welcome copy when a language option is selected', () => {
       const { getByTestId, getByText, rerender } = render(<SplashScreen />);
 
-      fireEvent.press(getByTestId('welcome-language-en'));
+      fireEvent.press(getByTestId('welcome-language-ar'));
       rerender(<SplashScreen />);
-      expect(getByText('Report. Track. Prevent.')).toBeTruthy();
-      expect(getByText('A solution dedicated to reporting, following up, and preventing occupational blood exposure incidents.')).toBeTruthy();
+      expect(getByText('أبلِغ. تابِع. امنع.')).toBeTruthy();
 
       fireEvent.press(getByTestId('welcome-language-ar'));
       rerender(<SplashScreen />);
@@ -328,9 +375,14 @@ describe('Phase 2E.1.2: Batch 2 Onboarding & Synthetic Demo Entry Experience', (
     });
 
     describe('Screen 1.1b: separate access screen', () => {
-      it('exposes sign-in and demonstration actions without exposing role shortcuts', () => {
-        const { getByText, queryByText } = render(<AccessScreen />);
-        expect(getByText('Se connecter')).toBeTruthy();
+      it('exposes academy access, demonstration entry, and an honest inline offline notice without exposing role shortcuts or a dead-end sign-in button', () => {
+        const { getByTestId, getByText, queryByTestId, queryByText } = render(<AccessScreen />);
+        expect(getByTestId('sanad-access-academy')).toBeTruthy();
+        expect(getByTestId('sanad-access-offline-notice')).toBeTruthy();
+        expect(getByText('Connexion indisponible')).toBeTruthy();
+        expect(getByText(/La connexion en ligne n’est pas activée/)).toBeTruthy();
+        expect(queryByTestId('sanad-access-sign-in')).toBeNull();
+        expect(queryByText('Se connecter')).toBeNull();
         expect(getByText('Mode démonstration')).toBeTruthy();
         expect(queryByText('Professionnel exposé')).toBeNull();
       });
@@ -369,16 +421,12 @@ describe('Phase 2E.1.2: Batch 2 Onboarding & Synthetic Demo Entry Experience', (
   // 2. Screen 1.2: LanguageSelectionScreen
   // ─────────────────────────────────────────────────────────────────────────────
   describe('Screen 1.2: LanguageSelectionScreen (aesLanguageSelect)', () => {
-    it('renders language cards and text with LTR behavior for French and English', () => {
+    it('renders language cards and text with LTR behavior for French', () => {
       const { StyleSheet } = require('react-native');
       setLocale('fr');
       const fr = render(<LanguageSelectionScreen />);
       expect(StyleSheet.flatten(fr.getByTestId('lang-select-fr').props.style).flexDirection).toBe('row');
       expect(StyleSheet.flatten(fr.getByText('Français').props.style).textAlign).toBe('left');
-
-      fireEvent.press(fr.getByTestId('lang-select-en'));
-      expect(getLocale()).toBe('en');
-      expect(StyleSheet.flatten(fr.getByTestId('lang-select-en').props.style).flexDirection).toBe('row');
 
       setLocale('fr');
     });
@@ -401,37 +449,32 @@ describe('Phase 2E.1.2: Batch 2 Onboarding & Synthetic Demo Entry Experience', (
       });
       setLocale('fr');
     });
-    it('renders overline, title, and all three supported language options', () => {
+    it('renders overline, title, and both release language options', () => {
       const { getByText, getByTestId } = render(<LanguageSelectionScreen />);
 
       expect(getByText('LANGUE DU SYSTÈME')).toBeTruthy();
       expect(getByText('Choisissez votre langue')).toBeTruthy();
       expect(getByTestId('lang-select-fr')).toBeTruthy();
-      expect(getByTestId('lang-select-en')).toBeTruthy();
       expect(getByTestId('lang-select-ar')).toBeTruthy();
       expect(getByText('Français')).toBeTruthy();
-      expect(getByText('English')).toBeTruthy();
       expect(getByText('العربية')).toBeTruthy();
     });
 
-    it('updates active locale and changes UI copy in real-time when selecting English', () => {
-      const { getByTestId, getByText } = render(<LanguageSelectionScreen />);
-
-      fireEvent.press(getByTestId('lang-select-en'));
-
-      expect(getLocale()).toBe('en');
-      expect(getByText('SYSTEM LANGUAGE')).toBeTruthy();
-      expect(getByText('Choose your language')).toBeTruthy();
-      expect(getByText('Continue')).toBeTruthy();
-    });
-
     it('updates active locale and switches to Arabic copy when selecting Arabic', () => {
+      const { StyleSheet } = require('react-native');
       const { getByTestId, getByText } = render(<LanguageSelectionScreen />);
 
       fireEvent.press(getByTestId('lang-select-ar'));
 
       expect(getLocale()).toBe('ar');
-      expect(getByText('لغة النظام')).toBeTruthy();
+      const overline = getByText('لغة النظام');
+      expect(overline).toBeTruthy();
+      expect(StyleSheet.flatten(overline.props.style)).toMatchObject({
+        letterSpacing: 0,
+        textTransform: 'none',
+        textAlign: 'right',
+        writingDirection: 'rtl',
+      });
       expect(getByText('اختر لغة النظام')).toBeTruthy();
       expect(getByText('متابعة')).toBeTruthy();
     });
@@ -479,6 +522,11 @@ describe('Phase 2E.1.2: Batch 2 Onboarding & Synthetic Demo Entry Experience', (
       expect(getByText(/Aucune donnée médicale réelle/)).toBeTruthy();
       expect(getByText(/ne constitue pas un dispositif médical certifié/)).toBeTruthy();
       expect(getByText(/Ce prototype ne remplace aucun dispositif de prise en charge d'urgence/)).toBeTruthy();
+      const emergencyClauseStyle = StyleSheet.flatten(getByTestId('disclaimer-emergency-clause').props.style);
+      expect(emergencyClauseStyle.borderWidth).toBe(1);
+      expect(emergencyClauseStyle.borderColor).toBeTruthy();
+      expect(emergencyClauseStyle.borderStartWidth).toBe(3);
+      expect(emergencyClauseStyle.borderStartColor).toBeTruthy();
       expect(getByTestId('disclaimer-checkbox')).toBeTruthy();
       expect(getByTestId('disclaimer-accept-button')).toBeTruthy();
     });
@@ -563,11 +611,15 @@ describe('Phase 2E.1.2: Batch 2 Onboarding & Synthetic Demo Entry Experience', (
       expect(StyleSheet.flatten(fr.getByText(t('onboarding.picker.title', 'fr')).props.style).textAlign).toBe('left');
       expect(StyleSheet.flatten(fr.getByTestId('demo-account-card-exposed_professional').props.style).flexDirection).toBe('row');
       expect(fr.getByTestId('demo-account-card-exposed_professional').props.accessibilityRole).toBe('radio');
+      expect(fr.queryByTestId('demo-account-card-admin_reviewer')).toBeNull();
+      expect(fr.queryByTestId('demo-account-card-oh_professional')).toBeNull();
+      expect(fr.queryByTestId('demo-account-card-quality_staff')).toBeNull();
+      expect(fr.queryByTestId('demo-account-card-tech_admin')).toBeNull();
 
       setLocale('en');
       const en = render(<DemoAccountPickerScreen />);
       expect(StyleSheet.flatten(en.getByText(t('onboarding.picker.title', 'en')).props.style).textAlign).toBe('left');
-      expect(StyleSheet.flatten(en.getByTestId('demo-account-card-admin_reviewer').props.style).flexDirection).toBe('row');
+      expect(StyleSheet.flatten(en.getByTestId('demo-account-card-exposed_professional').props.style).flexDirection).toBe('row');
       setLocale('fr');
     });
 
@@ -576,124 +628,55 @@ describe('Phase 2E.1.2: Batch 2 Onboarding & Synthetic Demo Entry Experience', (
       setLocale('ar');
       const ar = render(<DemoAccountPickerScreen />);
       expect(StyleSheet.flatten(ar.getByText(t('onboarding.picker.title', 'ar')).props.style).textAlign).toBe('right');
+      expect(
+        StyleSheet.flatten(ar.getByText(t('onboarding.picker.syntheticNotice', 'ar')).props.style),
+      ).toMatchObject({
+        textAlign: 'right',
+        writingDirection: 'rtl',
+      });
       expect(StyleSheet.flatten(ar.getByTestId('demo-account-card-exposed_professional').props.style).flexDirection).toBe('row-reverse');
       expect(ar.getByTestId('demo-account-card-exposed_professional').props.accessibilityRole).toBe('radio');
       setLocale('fr');
     });
 
-    it('DEMO_ACCOUNTS contains exactly the 5 canonical role identifiers with zero aliases', () => {
-      const canonicalRoles: AesGuardianRole[] = [
-        'exposed_professional',
-        'admin_reviewer',
-        'oh_professional',
-        'quality_staff',
-        'tech_admin',
-      ];
-
+    it('DEMO_ACCOUNTS contains only the exposed professional nurse role', () => {
       const actualRoles = DEMO_ACCOUNTS.map((a) => a.role);
-
-      // Exactly 5 roles
-      expect(actualRoles).toHaveLength(5);
-      expect(actualRoles).toEqual(canonicalRoles);
-      expect(new Set(actualRoles).size).toBe(5);
-
-      // Strict prohibition of aliases or deprecated roles
-      const forbiddenAliases = ['manager', 'admin', 'nurse', 'doctor', 'user', 'evaluator'];
-      forbiddenAliases.forEach((alias) => {
-        expect(actualRoles).not.toContain(alias);
-      });
+      expect(actualRoles).toEqual(['exposed_professional']);
     });
 
-    it('each evaluator demonstration code maps to its intended canonical role', () => {
-      const expectedMappings: Record<string, AesGuardianRole> = {
-        'NURSE-001': 'exposed_professional',
-        'ADMIN-001': 'admin_reviewer',
-        'OCC-001': 'oh_professional',
-        'QUAL-001': 'quality_staff',
-        'ADMIN-TECH': 'tech_admin',
-      };
-
-      DEMO_ACCOUNTS.forEach((account) => {
-        const code = t(account.codeKey, 'fr');
-        expect(expectedMappings[code]).toBe(account.role);
-      });
-    });
-
-    it('renders exactly the 5 canonical roles with demonstration codes and synthetic notice', () => {
-      const { getByText, getByTestId } = render(<DemoAccountPickerScreen />);
+    it('renders only NURSE-001 and does not render other demo roles', () => {
+      const { getByText, getByTestId, queryByTestId, queryByText } = render(<DemoAccountPickerScreen />);
 
       expect(getByText(t('onboarding.picker.title', 'fr'))).toBeTruthy();
       expect(getByText(/Comptes synthétiques locaux sans mot de passe/)).toBeTruthy();
-
-      // 5 canonical roles
       expect(getByTestId('demo-account-card-exposed_professional')).toBeTruthy();
-      expect(getByTestId('demo-account-card-admin_reviewer')).toBeTruthy();
-      expect(getByTestId('demo-account-card-oh_professional')).toBeTruthy();
-      expect(getByTestId('demo-account-card-quality_staff')).toBeTruthy();
-      expect(getByTestId('demo-account-card-tech_admin')).toBeTruthy();
       expect(getByText('Comptes de Démonstration')).toBeTruthy();
       expect(getByText(/Comptes synthétiques locaux sans mot de passe/)).toBeTruthy();
 
-      // Evaluator demonstration labels
       expect(getByText('NURSE-001')).toBeTruthy();
-      expect(getByText('ADMIN-001')).toBeTruthy();
-      expect(getByText('OCC-001')).toBeTruthy();
-      expect(getByText('QUAL-001')).toBeTruthy();
-      expect(getByText('ADMIN-TECH')).toBeTruthy();
+      expect(queryByTestId('demo-account-card-admin_reviewer')).toBeNull();
+      expect(queryByTestId('demo-account-card-oh_professional')).toBeNull();
+      expect(queryByTestId('demo-account-card-quality_staff')).toBeNull();
+      expect(queryByTestId('demo-account-card-tech_admin')).toBeNull();
+      expect(queryByText('ADMIN-001')).toBeNull();
+      expect(queryByText('OCC-001')).toBeNull();
+      expect(queryByText('QUAL-001')).toBeNull();
+      expect(queryByText('ADMIN-TECH')).toBeNull();
     });
 
     it('sets selected role in useDemoRoleStore and completes first launch on entry', async () => {
       const { getByTestId } = render(<DemoAccountPickerScreen />);
 
-      // Select Occupational Health role
-      fireEvent.press(getByTestId('demo-account-card-oh_professional'));
-
-      // Enter workspace
       await act(async () => {
         fireEvent.press(getByTestId('demo-picker-enter-button'));
       });
 
-      // Role store must be updated to oh_professional
-      expect(useDemoRoleStore.getState().activeRole).toBe('oh_professional');
-
-      // First-launch flag must be marked completed
+      expect(useDemoRoleStore.getState().activeRole).toBe('exposed_professional');
+      expect(useDemoRoleStore.getState().activeContext.role).toBe('exposed_professional');
+      expect(useDemoRoleStore.getState().activeContext.userId).toBe(1);
       const isCompleted = await isFirstLaunchCompleted();
       expect(isCompleted).toBe(true);
-
-      // Must navigate to workspace
       expect(mockReplace).toHaveBeenCalledWith('aesGuardianWorkspace');
-    });
-
-    it('confirms entry updates the store with the exact canonical identifier for each role', async () => {
-      const canonicalRoles: AesGuardianRole[] = [
-        'exposed_professional',
-        'admin_reviewer',
-        'oh_professional',
-        'quality_staff',
-        'tech_admin',
-      ];
-      const expectedUserIds: Record<AesGuardianRole, number> = {
-        exposed_professional: 1,
-        admin_reviewer: 2,
-        oh_professional: 3,
-        quality_staff: 4,
-        tech_admin: 5,
-      };
-
-      for (const role of canonicalRoles) {
-        const { getByTestId, unmount } = render(<DemoAccountPickerScreen />);
-
-        fireEvent.press(getByTestId(`demo-account-card-${role}`));
-
-        await act(async () => {
-          fireEvent.press(getByTestId('demo-picker-enter-button'));
-        });
-
-        expect(useDemoRoleStore.getState().activeRole).toBe(role);
-        expect(useDemoRoleStore.getState().activeContext.userId).toBe(expectedUserIds[role]);
-        expect(useDemoRoleStore.getState().activeContext.role).toBe(role);
-        unmount();
-      }
     });
 
     it('strictly satisfies security boundaries: zero password inputs or credential fields', () => {
@@ -709,14 +692,10 @@ describe('Phase 2E.1.2: Batch 2 Onboarding & Synthetic Demo Entry Experience', (
     // but cannot be exercised by RNTL rapid-fire fireEvent.press — React state updates inside act()
     // complete before subsequent event handlers run. Guard is VERIFIED IN SOURCE.
 
-    it('role selection via picker card does NOT change the active role before confirm', () => {
+    it('nurse selection does not change the active role before confirm', () => {
       const initialRole = useDemoRoleStore.getState().activeRole;
       const { getByTestId } = render(<DemoAccountPickerScreen />);
-
-      // Select a different card — this updates local selectedRole state, NOT the store
-      fireEvent.press(getByTestId('demo-account-card-tech_admin'));
-
-      // Role store must remain unchanged until "Enter" is pressed
+      fireEvent.press(getByTestId('demo-account-card-exposed_professional'));
       expect(useDemoRoleStore.getState().activeRole).toBe(initialRole);
     });
   });
@@ -1352,6 +1331,7 @@ describe('Phase 2E.1.2: Batch 2 Onboarding & Synthetic Demo Entry Experience', (
         <AesScreenHeader
           title="الشاشة"
           subtitle="العنوان الفرعي"
+          overline="التصنيف"
           onBack={jest.fn()}
           testID="rtl-header"
         />
@@ -1359,6 +1339,12 @@ describe('Phase 2E.1.2: Batch 2 Onboarding & Synthetic Demo Entry Experience', (
       expect(rtl.getByTestId('rtl-header-top-row').props.style[1].flexDirection).toBe('row-reverse');
       expect(rtl.getByTestId('rtl-header-title-row').props.style[1].flexDirection).toBe('row-reverse');
       expect(StyleSheet.flatten(rtl.getByText('الشاشة').props.style).textAlign).toBe('right');
+      expect(StyleSheet.flatten(rtl.getByText('التصنيف').props.style)).toMatchObject({
+        letterSpacing: 0,
+        textTransform: 'none',
+        textAlign: 'right',
+        writingDirection: 'rtl',
+      });
       expect(rtl.UNSAFE_getAllByType(AppIcon)[0].props.name).toBe('back-chevron');
       setLocale('fr');
     });

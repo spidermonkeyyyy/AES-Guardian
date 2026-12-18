@@ -1,36 +1,46 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useIsFocused, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { AesDatePicker } from '../../../components/saved/AesDatePicker';
-import { AesEventTimeline } from '../../../components/saved/AesEventTimeline';
-import { AppTextInput } from '../../../components/AppTextInput';
 import AppText from '../../../components/AppText';
 import {
   canAccessClinicianCare,
   getDatabase,
   useDemoRoleStore,
-  type CareMilestoneCode,
-  type CareMilestoneStatus,
   type ClinicianCarePlanProjection,
   type ClinicianUnassignedIncident,
 } from '../../../core';
-import { formatIsoDateForLocale, formatLocalIsoDate } from '../../../components/saved/dateOnly';
 import {
   getLayoutTextAlign,
   t,
+  type TranslationKey,
   useLayoutDirection,
   useLocale,
 } from '../../../localization';
 import { useAesThemePalette } from '../../../theme/useAesThemePalette';
 import { AesButton, AesCard } from '../components';
 import type { RootStackParamList } from '../../../navigation/routes';
+import { exportClinicianIncidentPdf, shareSanadPdf } from '../incident-summary-pdf';
+import {
+  formatIncidentCircumstances,
+  formatIncidentPrecisionDate,
+  formatIncidentPrecisionTime,
+} from '../incident-precision-format';
+import {
+  ClinicalGuidanceNotice,
+  useVerifiedClinicalGuidance,
+} from '../clinical-guidance-state';
 
 type ClinicianDetailRoute = RouteProp<RootStackParamList, 'clinicianCarePlanDetail'>;
 type RootNavigation = NativeStackNavigationProp<RootStackParamList>;
 
-const MILESTONE_CODES: CareMilestoneCode[] = ['J0', 'J15', 'M1_5', 'M3'];
+const EXPOSURE_TYPE_LABELS: Record<NonNullable<ClinicianUnassignedIncident['exposure_type']>, TranslationKey> = {
+  percutaneous_exposure: 'incident.exposure.percutaneous',
+  mucocutaneous_exposure: 'incident.exposure.mucocutaneous',
+  other: 'incident.exposure.other',
+};
 
 export const ClinicianCarePlanQueueScreen: React.FC = () => {
   const navigation = useNavigation<RootNavigation>();
@@ -39,6 +49,7 @@ export const ClinicianCarePlanQueueScreen: React.FC = () => {
   const direction = useLayoutDirection();
   const palette = useAesThemePalette();
   const { activeContext } = useDemoRoleStore();
+  const guidance = useVerifiedClinicalGuidance();
   const userId = activeContext.userId;
   const allowed = canAccessClinicianCare(activeContext) && typeof userId === 'number';
   const [assigned, setAssigned] = useState<Array<Pick<ClinicianCarePlanProjection, 'id' | 'incident_id' | 'plan_version' | 'referent_type' | 'orientation_status'>>>([]);
@@ -97,19 +108,21 @@ export const ClinicianCarePlanQueueScreen: React.FC = () => {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={[styles.screen, { backgroundColor: palette.canvas }]} testID="clinician-care-plan-queue">
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+      >
         <AppText style={[styles.title, { color: palette.textPrimary, textAlign: getLayoutTextAlign(direction) }]}>
           {t('care.clinician.queueTitle', locale)}
         </AppText>
+        <ClinicalGuidanceNotice state={guidance.state} />
         {loading ? <AppText style={[styles.body, { color: palette.textSecondary }]}>{t('app.loading', locale)}</AppText> : null}
         {error ? (
           <AppText accessibilityRole="alert" style={[styles.body, { color: palette.banners.error.text }]}>
             {t('care.followup.loadError', locale)}
           </AppText>
         ) : null}
-        <AppText style={[styles.sectionTitle, { color: palette.textPrimary, textAlign: getLayoutTextAlign(direction) }]}>
-          {t('care.clinician.queueTitle', locale)}
-        </AppText>
         {assigned.map(plan => (
           <AesCard
             key={`plan-${plan.id}`}
@@ -134,19 +147,27 @@ export const ClinicianCarePlanQueueScreen: React.FC = () => {
             key={`incident-${incident.id}`}
             onPress={() => navigation.navigate('clinicianCarePlanDetail', { incidentId: incident.id })}
             accessibilityRole="button"
-            accessibilityLabel={t('care.clinician.assign', locale)}
+            accessibilityLabel={t('care.clinician.viewIncident', locale)}
             testID={`clinician-unassigned-event-${incident.id}`}
           >
             <View style={styles.row}>
               <AppText style={[styles.bodyEmphasis, { color: palette.textPrimary, textAlign: getLayoutTextAlign(direction) }]}>
-                {t('nurse.care.recorded', locale)}
+                {t('care.clinician.incidentReference', locale)}
+              </AppText>
+              <AppText style={[styles.date, { color: palette.textSecondary, writingDirection: 'ltr' }]} testID={`clinician-incident-reference-${incident.id}`}>
+                #{incident.id}
               </AppText>
               <AppText style={[styles.date, { color: palette.textSecondary, writingDirection: 'ltr' }]}>
-                {incident.incident_date ?? '—'}
+                {formatIncidentPrecisionDate(incident, locale)}
               </AppText>
             </View>
+            {incident.exposure_type ? (
+              <AppText style={[styles.body, { color: palette.textSecondary, textAlign: getLayoutTextAlign(direction) }]}>
+                {t('incident.exposureType', locale)}: {t(EXPOSURE_TYPE_LABELS[incident.exposure_type], locale)}
+              </AppText>
+            ) : null}
             <AppText style={[styles.body, { color: palette.textSecondary, textAlign: getLayoutTextAlign(direction) }]}>
-              {t('care.clinician.assign', locale)}
+              {t('care.clinician.viewIncident', locale)}
             </AppText>
           </AesCard>
         ))}
@@ -162,24 +183,19 @@ export const ClinicianCarePlanQueueScreen: React.FC = () => {
 
 export const ClinicianCarePlanDetailScreen: React.FC = () => {
   const route = useRoute<ClinicianDetailRoute>();
-  const navigation = useNavigation<RootNavigation>();
   const locale = useLocale();
   const direction = useLayoutDirection();
   const palette = useAesThemePalette();
   const { activeContext } = useDemoRoleStore();
+  const guidance = useVerifiedClinicalGuidance();
   const userId = activeContext.userId;
   const allowed = canAccessClinicianCare(activeContext) && typeof userId === 'number';
   const [plan, setPlan] = useState<ClinicianCarePlanProjection | null>(null);
   const [unassigned, setUnassigned] = useState<ClinicianUnassignedIncident | null>(null);
-  const [j0Date, setJ0Date] = useState(formatLocalIsoDate());
-  const [consultationDate, setConsultationDate] = useState(formatLocalIsoDate());
-  const [j15Date, setJ15Date] = useState('');
-  const [dates, setDates] = useState<Partial<Record<CareMilestoneCode, string>>>({});
-  const [privateNote, setPrivateNote] = useState('');
   const [error, setError] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportFeedback, setExportFeedback] = useState<string | null>(null);
   const requestId = useRef(0);
-  const busyLockRef = useRef(false);
   const routeParams = route.params;
   const carePlanId = 'carePlanId' in routeParams ? routeParams.carePlanId : undefined;
   const incidentId = 'incidentId' in routeParams ? routeParams.incidentId : undefined;
@@ -200,14 +216,6 @@ export const ClinicianCarePlanDetailScreen: React.FC = () => {
         if (request !== requestId.current || useDemoRoleStore.getState().activeContext.userId !== userId) return;
         setPlan(result);
         setUnassigned(null);
-        if (result) {
-          setPrivateNote(result.clinician_private_note ?? '');
-          const j0 = result.milestones.find(item => item.milestone_code === 'J0')?.target_date;
-          if (j0) setJ0Date(j0);
-          setDates(Object.fromEntries(result.milestones.flatMap(item =>
-            item.target_date ? [[item.milestone_code, item.target_date]] : [],
-          )));
-        }
       } else if (incidentId != null) {
         const candidates = await db.listUnassignedRecordedIncidentsForClinician(userId);
         if (request !== requestId.current || useDemoRoleStore.getState().activeContext.userId !== userId) return;
@@ -232,67 +240,26 @@ export const ClinicianCarePlanDetailScreen: React.FC = () => {
     return () => { requestId.current += 1; };
   }, [loadPlan, activeContext.role]);
 
-  const withAction = async (action: () => Promise<void>) => {
-    if (
-      !allowed ||
-      userId == null ||
-      busyLockRef.current ||
-      useDemoRoleStore.getState().activeContext.userId !== userId
-    ) return;
-    busyLockRef.current = true;
-    setBusy(true);
-    setError(false);
+  const exportIncidentSummary = async () => {
+    if (exporting || userId == null) return;
+    const exportIncidentId = plan?.incident_id ?? unassigned?.id;
+    if (exportIncidentId == null) return;
+    setExporting(true);
+    setExportFeedback(t('pdf.export.generating', locale));
     try {
-      await action();
-      await loadPlan();
-    } catch {
-      setError(true);
-    } finally {
-      busyLockRef.current = false;
-      setBusy(false);
-    }
-  };
-
-  const createPlan = () => {
-    if (!unassigned || userId == null || busyLockRef.current) return;
-    busyLockRef.current = true;
-    void (async () => {
-      setBusy(true);
-      setError(false);
-      try {
-      const createdId = await getDatabase().createCarePlan(userId, {
-        incident_id: unassigned.id,
-        plan_version: 'PV-7-pending-physician-approval',
-        referent_type: 'occupational_health_physician',
-        orientation_status: 'provided',
-        j15_indicated: 0,
-        milestones: [
-          { milestone_code: 'J0', target_date: j0Date, status: 'planned' },
-          { milestone_code: 'J15', target_date: null, status: 'not_applicable' },
-          { milestone_code: 'M1_5', target_date: null, status: 'not_applicable' },
-          { milestone_code: 'M3', target_date: null, status: 'not_applicable' },
-        ],
-      });
-        navigation.replace('clinicianCarePlanDetail', { carePlanId: createdId });
-      } catch {
-        setError(true);
-      } finally {
-        busyLockRef.current = false;
-        setBusy(false);
+      const snapshot = await getDatabase().getClinicianIncidentExportSnapshot(exportIncidentId, userId);
+      if (!snapshot) {
+        setExportFeedback(t('care.clinician.actionError', locale));
+        return;
       }
-    })();
-  };
-
-  const changeMilestone = (code: CareMilestoneCode, status: CareMilestoneStatus) => {
-    if (!plan || userId == null) return;
-    const targetDate = dates[code] ?? plan.milestones.find(item => item.milestone_code === code)?.target_date ?? null;
-    void withAction(() => getDatabase().updateClinicianMilestone(
-      plan.id,
-      userId!,
-      code,
-      status,
-      status === 'not_applicable' ? null : targetDate,
-    ));
+      const result = await exportClinicianIncidentPdf(snapshot, locale);
+      await shareSanadPdf(result.filePath);
+      setExportFeedback(t('pdf.export.openingShare', locale));
+    } catch {
+      setExportFeedback(t('pdf.export.error', locale));
+    } finally {
+      setExporting(false);
+    }
   };
 
   if (!allowed) {
@@ -307,10 +274,15 @@ export const ClinicianCarePlanDetailScreen: React.FC = () => {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={[styles.screen, { backgroundColor: palette.canvas }]} testID="clinician-care-plan-detail">
-      <ScrollView contentContainerStyle={styles.content}>
+      <KeyboardAwareScrollView
+        contentContainerStyle={styles.content}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+      >
         <AppText style={[styles.title, { color: palette.textPrimary, textAlign: getLayoutTextAlign(direction) }]}>
           {t('care.clinician.detailTitle', locale)}
         </AppText>
+        <ClinicalGuidanceNotice state={guidance.state} />
         {error ? (
           <AppText accessibilityRole="alert" style={[styles.body, { color: palette.banners.error.text }]}>
             {t('care.clinician.actionError', locale)}
@@ -319,134 +291,66 @@ export const ClinicianCarePlanDetailScreen: React.FC = () => {
         {unassigned ? (
           <AesCard>
             <AppText style={[styles.bodyEmphasis, { color: palette.textPrimary, textAlign: getLayoutTextAlign(direction) }]}>
-              {t('nurse.care.recorded', locale)}
+              {t('care.clinician.incidentReference', locale)}
+            </AppText>
+            <AppText style={[styles.body, { color: palette.textSecondary, writingDirection: 'ltr' }]} testID={`clinician-incident-reference-${unassigned.id}`}>
+              #{unassigned.id}
             </AppText>
             <AppText style={[styles.body, { color: palette.textSecondary, textAlign: getLayoutTextAlign(direction) }]}>
-              {unassigned.incident_date ?? '—'}
+              {unassigned.incident_date_precision === 'approximate' || unassigned.incident_date_precision === 'unknown'
+                ? formatIncidentPrecisionDate(unassigned, locale)
+                : (unassigned.incident_date ?? '—')}
             </AppText>
-            <AesDatePicker
-              value={j0Date}
-              onChange={setJ0Date}
-              label={t('care.milestone.J0', locale)}
-              testID="care-plan-j0-date"
-            />
-            <AppText style={[styles.body, { color: palette.textSecondary, textAlign: getLayoutTextAlign(direction) }]}>
-              {t('care.j15.conditional', locale)}
-            </AppText>
-            <AesButton
-              title={t('care.clinician.assign', locale)}
-              onPress={createPlan}
-              loading={busy}
-              testID="care-plan-create"
-            />
+            {(unassigned.incident_time || unassigned.incident_time_precision === 'approximate' || unassigned.incident_time_precision === 'unknown') ? (
+              <AppText style={[styles.body, { color: palette.textSecondary, writingDirection: 'ltr' }]}>
+                {t('incident.timeLabel', locale)}: {
+                  unassigned.incident_time_precision === 'approximate' || unassigned.incident_time_precision === 'unknown'
+                    ? formatIncidentPrecisionTime({ ...unassigned, incident_time: unassigned.incident_time ?? null }, locale)
+                    : unassigned.incident_time
+                }
+              </AppText>
+            ) : null}
+            {unassigned.exposure_type ? (
+              <AppText style={[styles.body, { color: palette.textSecondary, textAlign: getLayoutTextAlign(direction) }]}>
+                {t('incident.exposureType', locale)}: {t(EXPOSURE_TYPE_LABELS[unassigned.exposure_type], locale)}
+              </AppText>
+            ) : null}
+            {(unassigned.circumstances || (unassigned.circumstances_certainty && unassigned.circumstances_certainty !== 'unanswered')) ? (
+              <AppText style={[styles.body, { color: palette.textSecondary, textAlign: getLayoutTextAlign(direction) }]}>
+                {t('incident.circumstances', locale)}: {
+                  unassigned.circumstances_certainty && unassigned.circumstances_certainty !== 'unanswered'
+                    ? formatIncidentCircumstances(unassigned.circumstances_certainty, unassigned.circumstances ?? null, locale)
+                    : unassigned.circumstances
+                }
+              </AppText>
+            ) : null}
           </AesCard>
         ) : null}
         {plan ? (
           <>
-            <AesCard testID="care-plan-provenance">
-              <AppText style={[styles.bodyEmphasis, { color: palette.textPrimary, textAlign: getLayoutTextAlign(direction) }]}>
-                {t('care.consultation.heading', locale)}
-              </AppText>
-              <AesDatePicker value={consultationDate} onChange={setConsultationDate} label={t('incident.date', locale)} testID="clinician-consult-date" />
-              <View style={styles.buttonRow}>
-                <AesButton title={t('care.consultation.yes', locale)} onPress={() => void withAction(() => getDatabase().updateConsultationStatusByClinician(plan.id, userId!, 'yes', consultationDate))} fullWidth={false} testID="clinician-consult-yes" />
-                <AesButton title={t('care.consultation.no', locale)} onPress={() => void withAction(() => getDatabase().updateConsultationStatusByClinician(plan.id, userId!, 'no', consultationDate))} variant="outline" fullWidth={false} testID="clinician-consult-no" />
-                <AesButton title={t('care.consultation.pending', locale)} onPress={() => void withAction(() => getDatabase().updateConsultationStatusByClinician(plan.id, userId!, 'pending'))} variant="outline" fullWidth={false} testID="clinician-consult-pending" />
-              </View>
+            <AesCard testID="historical-care-plan-read-only">
               <AppText style={[styles.body, { color: palette.textSecondary, textAlign: getLayoutTextAlign(direction) }]}>
-                {t('care.consultation.provenanceClinician', locale)}
+                {t('care.guidance.noSchedule', locale)}
               </AppText>
             </AesCard>
-            <AesCard>
-              <AppText style={[styles.bodyEmphasis, { color: palette.textPrimary, textAlign: getLayoutTextAlign(direction) }]}>
-                {t('care.j0.heading', locale)}
-              </AppText>
-              <View style={styles.buttonRow}>
-                <AesButton title={t('care.j0.completed', locale)} onPress={() => void withAction(() => getDatabase().updateJ0SerologyStatus(plan.id, userId!, 'completed', 'clinician', j0Date))} fullWidth={false} testID="clinician-j0-completed" />
-                <AesButton title={t('care.j0.pending', locale)} onPress={() => void withAction(() => getDatabase().updateJ0SerologyStatus(plan.id, userId!, 'pending', 'clinician'))} variant="outline" fullWidth={false} testID="clinician-j0-pending" />
-                <AesButton title={t('care.j0.notApplicable', locale)} onPress={() => void withAction(() => getDatabase().updateJ0SerologyStatus(plan.id, userId!, 'not_applicable', 'clinician'))} variant="outline" fullWidth={false} testID="clinician-j0-na" />
-              </View>
-              <AppText style={[styles.body, { color: palette.textSecondary, textAlign: getLayoutTextAlign(direction) }]}>
-                {t('care.orientation.inPersonOnly', locale)}
-              </AppText>
-            </AesCard>
-            <AesCard testID="clinician-j15-control">
-              <AppText style={[styles.body, { color: palette.textSecondary, textAlign: getLayoutTextAlign(direction) }]}>
-                {plan.j15_indicated ? t('care.j15.indicated', locale) : t('care.j15.conditional', locale)}
-              </AppText>
-              {!plan.j15_indicated ? (
-                <>
-                  <AesDatePicker value={j15Date} onChange={setJ15Date} label={t('care.milestone.J15', locale)} testID="clinician-j15-date" />
-                  <AesButton title={t('care.clinician.activateJ15', locale)} onPress={() => void withAction(() => getDatabase().setJ15Indication(plan.id, userId!, true, j15Date))} disabled={!j15Date} testID="clinician-j15-activate" />
-                </>
-              ) : (
-                <AesButton title={t('care.clinician.disableJ15', locale)} onPress={() => void withAction(() => getDatabase().setJ15Indication(plan.id, userId!, false))} variant="outline" testID="clinician-j15-disable" />
-              )}
-            </AesCard>
-            <AppText style={[styles.sectionTitle, { color: palette.textPrimary, textAlign: getLayoutTextAlign(direction) }]}>
-              {t('care.followup.heading', locale)}
-            </AppText>
-            {MILESTONE_CODES.map(code => {
-              const milestone = plan.milestones.find(item => item.milestone_code === code);
-              if (!milestone || (code === 'J15' && !plan.j15_indicated)) return null;
-              return (
-                <AesCard key={code} testID={`clinician-milestone-${code}`}>
-                  <AppText style={[styles.bodyEmphasis, { color: palette.textPrimary, textAlign: getLayoutTextAlign(direction) }]}>
-                    {t(`care.milestone.${code}`, locale)}
-                  </AppText>
-                  <AesDatePicker
-                    value={dates[code] ?? milestone.target_date ?? ''}
-                    onChange={value => setDates(current => ({ ...current, [code]: value }))}
-                    label={t(`care.milestone.${code}`, locale)}
-                    testID={`clinician-milestone-date-${code}`}
-                  />
-                  <View style={styles.buttonRow}>
-                    <AesButton title={t('care.milestone.planned', locale)} onPress={() => changeMilestone(code, 'planned')} fullWidth={false} testID={`clinician-milestone-plan-${code}`} />
-                    <AesButton title={t('care.milestone.completed', locale)} onPress={() => changeMilestone(code, 'completed')} fullWidth={false} testID={`clinician-milestone-complete-${code}`} />
-                    <AesButton title={t('care.milestone.deferred', locale)} onPress={() => changeMilestone(code, 'deferred')} variant="outline" fullWidth={false} testID={`clinician-milestone-defer-${code}`} />
-                  </View>
-                </AesCard>
-              );
-            })}
-            <AesCard testID="clinician-private-note">
-              <AppText style={[styles.bodyEmphasis, { color: palette.textPrimary, textAlign: getLayoutTextAlign(direction) }]}>
-                {t('care.clinician.privateNote', locale)}
-              </AppText>
-              <AppTextInput
-                value={privateNote}
-                onChangeText={setPrivateNote}
-                multiline
-                maxLength={1000}
-                accessibilityLabel={t('care.clinician.privateNote', locale)}
-                style={[styles.privateInput, { borderColor: palette.borderSubdued }]}
-                testID="clinician-private-note-input"
-              />
-              <AesButton
-                title={t('care.clinician.savePlan', locale)}
-                onPress={() => void withAction(() => getDatabase().updateClinicianPrivateNote(plan.id, userId!, privateNote))}
-                loading={busy}
-                testID="clinician-private-note-save"
-              />
-            </AesCard>
-            <AesEventTimeline
-              items={plan.milestones.map(item => ({
-                id: `${plan.id}-${item.milestone_code}`,
-                title: t(`care.milestone.${item.milestone_code}`, locale),
-                subtitle: t(item.status === 'not_applicable'
-                  ? 'care.milestone.notApplicable'
-                  : item.status === 'completed'
-                    ? 'care.milestone.completed'
-                    : item.status === 'deferred'
-                      ? 'care.milestone.deferred'
-                      : 'care.milestone.planned', locale),
-                dateLabel: item.target_date ? formatIsoDateForLocale(item.target_date, locale) ?? item.target_date : '—',
-                tone: item.status === 'completed' ? 'success' : item.status === 'deferred' ? 'warning' : 'info',
-              }))}
-              testID="clinician-care-plan-timeline"
-            />
           </>
         ) : null}
-      </ScrollView>
+        {(plan || unassigned) ? (
+          <AesCard testID="clinician-incident-export-pdf">
+            {exportFeedback ? (
+              <AppText accessibilityRole="alert" style={[styles.body, { color: palette.textSecondary, textAlign: getLayoutTextAlign(direction) }]}>
+                {exportFeedback}
+              </AppText>
+            ) : null}
+            <AesButton
+              title={t('pdf.export.action', locale)}
+              onPress={() => { void exportIncidentSummary(); }}
+              loading={exporting}
+              testID="clinician-incident-export-pdf-button"
+            />
+          </AesCard>
+        ) : null}
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 };

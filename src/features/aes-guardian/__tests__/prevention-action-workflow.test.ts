@@ -25,8 +25,9 @@
 
 import {
   initializeDatabase,
+  getDatabaseForTesting,
   resetDatabaseForTesting,
-  AesGuardianDatabase,
+  type ApplicationDatabase,
   isValidPreventionTransition,
 } from '../../../core/database';
 import {
@@ -42,7 +43,7 @@ import {
 const { clearAllMockStores } = require('../../../../__mocks__/@op-engineering/op-sqlite');
 
 describe('Phase 2C.6 — Prevention & Corrective-Action Management (CAPA)', () => {
-  let db: AesGuardianDatabase;
+  let db: ApplicationDatabase;
   let qualityUserId: number;
   let adminUserId: number;
   let ohUserId: number;
@@ -69,12 +70,12 @@ describe('Phase 2C.6 — Prevention & Corrective-Action Management (CAPA)', () =
 
   const readCapaPersistenceCounts = async () => {
     const [actions, operations, auditEvents, notifications] = await Promise.all([
-      db.query<{ count: number }>('SELECT COUNT(*) AS count FROM prevention_actions'),
-      db.query<{ count: number }>('SELECT COUNT(*) AS count FROM capa_creation_operations'),
-      db.query<{ count: number }>(
+      getDatabaseForTesting().query<{ count: number }>('SELECT COUNT(*) AS count FROM prevention_actions'),
+      getDatabaseForTesting().query<{ count: number }>('SELECT COUNT(*) AS count FROM capa_creation_operations'),
+      getDatabaseForTesting().query<{ count: number }>(
         `SELECT COUNT(*) AS count FROM audit_events WHERE entity_type = 'prevention_action'`,
       ),
-      db.query<{ count: number }>(
+      getDatabaseForTesting().query<{ count: number }>(
         `SELECT COUNT(*) AS count FROM in_app_notifications WHERE entity_type = 'prevention_action'`,
       ),
     ]);

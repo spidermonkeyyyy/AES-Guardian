@@ -15,6 +15,7 @@ import {
   initializeDatabase,
   resetDatabaseForTesting,
   getDatabase,
+  getDatabaseForTesting,
   isValidTransition,
 } from '../index';
 import { AesGuardianDatabase } from '../AesGuardianDatabase';
@@ -35,10 +36,32 @@ describe('Schema initialization', () => {
     await expect(initializeDatabase()).resolves.toBeDefined();
   });
 
-  it('applies all migrations (versions 1..12)', async () => {
+  it('applies all migrations (versions 1..17)', async () => {
     const db = await initializeDatabase();
     const versions = await db.getAppliedVersions();
-    expect(versions.map(v => v.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(versions.map(v => v.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
+  });
+
+  it('does not expose low-level SQL or protected identity mutation through the application facade', async () => {
+    const db = await initializeDatabase();
+    for (const member of [
+      'execute',
+      'run',
+      'query',
+      'get',
+      'all',
+      'transaction',
+      'insertDemoUser',
+      'updateDemoUser',
+      'deleteDemoUser',
+      'verifyStartupProtocolApproval',
+      'initialize',
+      'close',
+      'db',
+    ]) {
+      expect(Reflect.has(db, member)).toBe(false);
+      expect(Reflect.get(db, member)).toBeUndefined();
+    }
   });
 
   it('is idempotent — re-initialization does not duplicate versions', async () => {
@@ -46,7 +69,7 @@ describe('Schema initialization', () => {
     resetDatabaseForTesting();
     const db = await initializeDatabase();
     const versions = await db.getAppliedVersions();
-    expect(versions.length).toBe(12);
+    expect(versions.length).toBe(17);
   });
 
   it('shares one in-flight database initialization across concurrent callers', async () => {
@@ -58,14 +81,18 @@ describe('Schema initialization', () => {
 
     expect(databases[0]).toBe(databases[1]);
     expect(databases[1]).toBe(databases[2]);
-    expect((await databases[0].getAppliedVersions()).map(version => version.version)).toHaveLength(12);
+    expect((await databases[0].getAppliedVersions()).map(version => version.version)).toHaveLength(17);
   });
 
   it('allows initialization to be retried after a failed attempt', async () => {
     const initialize = jest.spyOn(AesGuardianDatabase.prototype, 'initialize');
     initialize.mockRejectedValueOnce(new Error('SIMULATED_INITIALIZATION_FAILURE'));
 
-    await expect(initializeDatabase()).rejects.toThrow('SIMULATED_INITIALIZATION_FAILURE');
+    await expect(initializeDatabase()).rejects.toMatchObject({
+      name: 'SanadApplicationError',
+      code: 'DB_INITIALIZATION_FAILED',
+      retryable: true,
+    });
     expect(() => getDatabase()).toThrow('database has not been initialized');
 
     initialize.mockRestore();
@@ -91,7 +118,8 @@ describe('Role model (Phase 2C.2)', () => {
   let db: AesGuardianDatabase;
 
   beforeEach(async () => {
-    db = await initializeDatabase();
+    await initializeDatabase();
+    db = getDatabaseForTesting();
   });
 
   it('accepts exposed_professional role', async () => {
@@ -188,7 +216,8 @@ describe('Demo user CRUD', () => {
   let db: AesGuardianDatabase;
 
   beforeEach(async () => {
-    db = await initializeDatabase();
+    await initializeDatabase();
+    db = getDatabaseForTesting();
   });
 
   it('inserts a demo user and returns an ID', async () => {
@@ -270,7 +299,8 @@ describe('Declaration workflow repository', () => {
   let userId: number;
 
   beforeEach(async () => {
-    db = await initializeDatabase();
+    await initializeDatabase();
+    db = getDatabaseForTesting();
     userId = await db.insertDemoUser({
       username: 'ep.workflow',
       display_name: 'Workflow Test EP',
@@ -456,7 +486,8 @@ describe('Status transition guard (isValidTransition)', () => {
 // ─────────────────────────────────────────────────────────────────────
 describe('Persistence simulation', () => {
   it('data persists across close and re-open', async () => {
-    let db = await initializeDatabase();
+    await initializeDatabase();
+    let db = getDatabaseForTesting();
     const userId = await db.insertDemoUser({
       username: 'persist.ep',
       display_name: 'Persistence EP',
@@ -475,7 +506,8 @@ describe('Persistence simulation', () => {
 
     // Simulate restart
     resetDatabaseForTesting();
-    db = await initializeDatabase();
+    await initializeDatabase();
+    db = getDatabaseForTesting();
 
     const user = await db.getDemoUser(userId);
     expect(user).not.toBeNull();
@@ -534,7 +566,8 @@ describe('Phase 2C.3: Administrative Review Repository', () => {
   let otherUserId: number;
 
   beforeEach(async () => {
-    db = await initializeDatabase();
+    await initializeDatabase();
+    db = getDatabaseForTesting();
     // Use seeded demo users
     const users = await db.listDemoUsers();
     const ep = users.find(u => u.role === 'exposed_professional');
@@ -833,7 +866,8 @@ describe('Phase 2C.3.1 — Correction Response Workflow', () => {
   let reviewId: number;
 
   beforeEach(async () => {
-    db = await initializeDatabase();
+    await initializeDatabase();
+    db = getDatabaseForTesting();
 
     declarerId = await db.insertDemoUser({
       username: 'decl.test',

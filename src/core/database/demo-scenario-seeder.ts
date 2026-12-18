@@ -13,6 +13,7 @@
  */
 
 import { AesGuardianDatabase } from './AesGuardianDatabase';
+import type { ApplicationDatabase } from './AesGuardianDatabase';
 import {
   type TransactionalDatabase,
   type SeedResult,
@@ -49,6 +50,8 @@ export async function seedStandardScenario(db: TransactionalDatabase): Promise<S
   return aesDb.seedStandardScenario();
 }
 
-export async function seedDemoScenarioIfEmpty(db: AesGuardianDatabase): Promise<SeedResult> {
-  return seedStandardScenario(db);
+export async function seedDemoScenarioIfEmpty(
+  db: AesGuardianDatabase | ApplicationDatabase,
+): Promise<SeedResult> {
+  return db.seedStandardScenario();
 }

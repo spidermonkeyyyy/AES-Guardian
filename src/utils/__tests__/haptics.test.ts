@@ -3,7 +3,7 @@ import { triggerTactileFeedback } from '../haptics';
 
 const mockNativeTrigger = jest.fn();
 const nativeModules = NativeModules as typeof NativeModules & {
-  SanadHaptics?: { trigger: jest.Mock };
+  SanadHaptics?: { trigger?: jest.Mock };
 };
 
 describe('triggerTactileFeedback', () => {
@@ -12,7 +12,13 @@ describe('triggerTactileFeedback', () => {
     nativeModules.SanadHaptics = { trigger: mockNativeTrigger };
   });
 
-  it.each(['selection', 'confirmation'] as const)(
+  it.each([
+    'selection',
+    'toggle',
+    'favorite',
+    'confirmation',
+    'importantAction',
+  ] as const)(
     'dispatches the %s category to the Android bridge',
     (category) => {
       triggerTactileFeedback(category);
@@ -25,6 +31,13 @@ describe('triggerTactileFeedback', () => {
 
     expect(() => triggerTactileFeedback('selection')).not.toThrow();
 
+    expect(mockNativeTrigger).not.toHaveBeenCalled();
+  });
+
+  it('does nothing when the bridge does not expose a trigger method', () => {
+    nativeModules.SanadHaptics = {};
+
+    expect(() => triggerTactileFeedback('confirmation')).not.toThrow();
     expect(mockNativeTrigger).not.toHaveBeenCalled();
   });
 });

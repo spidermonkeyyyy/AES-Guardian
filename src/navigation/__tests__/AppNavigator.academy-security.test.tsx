@@ -22,10 +22,11 @@ jest.mock('../../features/aes-guardian', () => {
     DeclarationDetailsScreen: screen('screen-declaration-details'),
     DeclarationFormScreen: screen('screen-declaration-form'),
     DeclarationListScreen: screen('screen-declarations'),
-    HelpGlossaryScreen: screen('screen-glossary'),
     LanguageSelectionScreen: screen('screen-language'),
     NotificationCentreScreen: screen('screen-notifications'),
     NurseIncidentCaptureScreen: screen('screen-incident-capture'),
+    NurseIncidentDetailScreen: screen('nurse-incident-detail'),
+    NurseCareHubScreen: screen('nurse-care-hub'),
     OhCoordinationDetailScreen: screen('screen-oh-detail'),
     OhCoordinationQueueScreen: screen('screen-oh-queue'),
     OhFollowUpEventScreen: screen('screen-oh-followup'),
@@ -40,11 +41,21 @@ jest.mock('../../features/aes-guardian', () => {
     AcademyModuleScreen: screen('screen-academy-module'),
     AcademyLessonReaderScreen: screen('screen-academy-lesson'),
     AcademyGlossaryScreen: screen('screen-academy-glossary'),
+    AcademyFavoritesScreen: screen('screen-academy-favorites'),
+    AcademyLandingWithFavoritesScreen: screen('screen-academy'),
+    AcademyLessonWithFavoriteScreen: screen('screen-academy-lesson'),
+    AcademyGlossaryWithFavoriteScreen: screen('screen-academy-glossary'),
     AcademyProgressScreen: screen('screen-academy-progress'),
-    AcademyMissionsScreen: screen('screen-academy-missions'),
     AcademySearchScreen: screen('screen-academy-search'),
+    AcademyReferencesScreen: screen('screen-academy-references'),
     DemoAccountPickerScreen: screen('screen-demo-picker'),
   };
+});
+
+jest.mock('../../features/academy/screens/AcademyRevisionScreen', () => {
+  const ReactRuntime = require('react');
+  const { View } = require('react-native');
+  return { AcademyRevisionScreen: () => ReactRuntime.createElement(View, { testID: 'screen-academy-revision' }) };
 });
 
 jest.mock('react-native-reanimated', () => {
@@ -109,7 +120,6 @@ describe('AppNavigator guest navigation boundary', () => {
     'incidentCapture',
     'clinicianCarePlanDetail',
     'ohCoordinationDetail',
-    'surveillanceDashboard',
   ] as const)('blocks direct guest navigation to %s', async (routeName) => {
     const screen = renderNavigator();
     await waitFor(() => expect(appNavigationRef.isReady()).toBe(true));
@@ -119,6 +129,20 @@ describe('AppNavigator guest navigation boundary', () => {
     act(() => appNavigationRef.navigate(routeName as never));
 
     await waitFor(() => expect(screen.getByTestId('screen-academy')).toBeTruthy());
+  });
+
+  it.each([
+    'urgentFirstAid',
+    'personalCare',
+    'incidentCapture',
+  ] as const)('blocks direct %s navigation for authenticated non-nurse roles', async (routeName) => {
+    useDemoRoleStore.getState().setRole('quality_staff');
+    const screen = renderNavigator();
+    await waitFor(() => expect(appNavigationRef.isReady()).toBe(true));
+
+    act(() => appNavigationRef.navigate(routeName));
+
+    await waitFor(() => expect(screen.getByTestId('restricted-role-route')).toBeTruthy());
   });
 
   it('allows guests to navigate through Academy detail and lesson routes', async () => {
@@ -139,9 +163,11 @@ describe('AppNavigator guest navigation boundary', () => {
 
   it.each([
     ['academyGlossary', 'screen-academy-glossary'],
+    ['academyFavorites', 'screen-academy-favorites'],
     ['academyProgress', 'screen-academy-progress'],
-    ['academyMissions', 'screen-academy-missions'],
     ['academySearch', 'screen-academy-search'],
+    ['academyReferences', 'screen-academy-references'],
+    ['academyRevision', 'screen-academy-revision'],
   ] as const)('allows guests to open the public %s route', async (routeName, testID) => {
     const screen = renderNavigator();
     await waitFor(() => expect(appNavigationRef.isReady()).toBe(true));
@@ -172,5 +198,23 @@ describe('AppNavigator guest navigation boundary', () => {
     useAcademyAccessStore.getState().enterGuest();
     useDemoRoleStore.getState().clearRoleSelection();
     expect(useDemoRoleStore.getState().demoRoleSelected).toBe(false);
+  });
+
+  it('hides duplicate native stack headers for declarationDetails and nurseIncidentDetail routes', async () => {
+    useDemoRoleStore.getState().setRole('exposed_professional');
+    const screen = renderNavigator();
+    await waitFor(() => expect(appNavigationRef.isReady()).toBe(true));
+
+    act(() => appNavigationRef.navigate('declarationDetails', { declarationId: 1 }));
+    await waitFor(() => expect(screen.getByTestId('screen-declaration-details')).toBeTruthy());
+    expect(appNavigationRef.getCurrentOptions()).toEqual(
+      expect.objectContaining({ headerShown: false }),
+    );
+
+    act(() => appNavigationRef.navigate('nurseIncidentDetail', { incidentId: 1 }));
+    await waitFor(() => expect(screen.getByTestId('nurse-incident-detail')).toBeTruthy());
+    expect(appNavigationRef.getCurrentOptions()).toEqual(
+      expect.objectContaining({ headerShown: false }),
+    );
   });
 });

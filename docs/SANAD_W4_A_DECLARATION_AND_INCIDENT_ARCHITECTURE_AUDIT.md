@@ -1,0 +1,69 @@
+# SANAD Wave 4-A — Declaration and Incident Architecture Audit
+
+## Executive finding
+
+SANAD currently has two distinct local records and workflows, not two screens over one canonical event. The declaration wizard (`aes_declarations`) and nurse capture (`nurse_incidents`) have different purposes implied by their fields, different owners, different lifecycle states, and no database relationship. Only a recorded nurse incident can link to a care plan. Research and the decision register do not authorize merging records, retiring routes, or migrating data.
+
+**Recommendation:** retain both workflows and their data unchanged for now, make their purpose and local-only status explicit at the product level, and treat a canonical-record redesign as a separate owner decision. This is the least destructive option; it does not resolve the underlying duplicate-event risk or the unresolved purpose of the legacy declaration route.
+
+## Research consultation record
+
+The following source material was consulted for product direction. Research Programme I is unavailable and was not reconstructed or used.
+
+| Source group | Exact documents consulted | Relevant decisions or evidence |
+|---|---|---|
+| Programme IV and Academy engine | `docs/research/SANAD_Programme_IV_Master_Research_Report.md`; `docs/research/SANAD_Academy_Complete_Learning_Engine_Compendium.md` | Programme IV concerns Academy architecture and does not authorize changes to clinical records; Academy stays local, independent, and separate from AES data. |
+| Master registers | `docs/research/master-synthesis/SANAD_MASTER_RESEARCH_SYNTHESIS_AND_PROJECT_REFERENCE.md`; `SANAD_RESEARCH_CONSOLIDATION_EXECUTIVE_HANDOVER.md`; `SANAD_MASTER_RESEARCH_FILE_INVENTORY.md`; `SANAD_MASTER_REQUIREMENTS_AND_DECISION_REGISTER.md`; `SANAD_MASTER_EVIDENCE_AND_SOURCE_REGISTER.md`; `SANAD_CLINICAL_CONTENT_AND_VALIDATION_REGISTER.md`; `SANAD_APPROVED_SCOPE_CANDIDATE_AND_IMPLEMENTATION_ROADMAP.md`; `SANAD_REPOSITORY_REALITY_AND_ARCHITECTURE_AUDIT.md` | Option A excludes statutory/HR filing and clinical decision automation. `REQ-P1-07` is `awaiting_user_approval`. Programme I remains unavailable. Existing authority and evidence conflicts must remain open. |
+| Programme II | `docs/research/research-programme-ii/SANAD_Research_Programme_II_Batch1.md`; `SANAD_Research_Programme_II_Batch2.md`; `SANAD_Research_Programme_II_Batch_3_Gamification_Serious_Games.md`; `SANAD_Research_Programme_II_Batch_4_React_Native_Architecture_Offline_Implementation.md`; `SANAD_Research_Programme_II_Batch4_NSI_Epidemiology_Tunisia.md`; `SANAD_Research_Programme_II_Batch_5_Final_Integrated_Specification.md` | Batch 1 distinguishes factual exposure documentation, consultation, medical management, and statutory declaration. Batch 5's flexibility proposal is an owner-approval recommendation, not authorization. Offline/local storage and no patient identifiers remain boundaries. |
+| Programme III | `docs/research/research-programme-iii/SANAD_Research_Programme_III_Batch_1_Tunisian_Clinical_Validation.md`; `SANAD_Research_Programme_III_Batch_2_PFE_Questionnaire_and_Evaluation_Methodology.md`; `SANAD_Research_Programme_III_Batch_3_Nursing_Needs_UCD.md`; `SANAD_Research_Programme_III_Batch_4_Bilingual_Medical_Content_Validation.md`; `SANAD_Research_Programme_III_Batch_5_Privacy_Ethics_and_Institutional_Feasibility.md`; `SANAD_Research_Programme_III_Batch_6_Integrated_Technical_and_Product_Audit.md` | Batch 3 supports reducing burden under stress; Batch 4 retains clinical approval gates; Batch 5 restricts real-data use; Batch 6's architecture recommendations do not supersede explicit owner decisions. |
+| Academy reports | Relevant Academy A reports A1, A16, A29, A34, A37, A38, A39 and A40; P1-A, P1-B and P1-C; W2-A through W2-H; `docs/SANAD_ACADEMY_WAVE_2_CONSOLIDATED.md`; `docs/SANAD_ACADEMY_WAVE_2_FINAL_HANDOFF.md` | Academy entry is independent of AES records; content remains bundled and published-only; learner progress is in-memory/version-isolated; the A40 candidate remains frozen and unpublished. |
+| Wave 3 | `docs/SANAD_W3_A_WHOLE_APPLICATION_INTEGRATION_AUDIT.md`; `SANAD_W3_B_AES_DECLARATION_WORKFLOW_INTEGRITY.md`; `SANAD_W3_C_CARE_AND_FOLLOWUP_AUTHORITY_AUDIT.md`; `SANAD_W3_D_ACADEMY_APPLICATION_INTEGRATION.md`; `SANAD_W3_E_SHARED_UX_AND_LOCALIZATION_AUDIT.md`; `SANAD_W3_F_OFFLINE_DATA_INTEGRITY_AND_PRIVACY.md`; `SANAD_W3_G_WHOLE_APPLICATION_TESTING.md`; `SANAD_W3_H_END_TO_END_WORKFLOW_AND_SCREENSHOT_PLAN.md`; `SANAD_W3_I_ADDITIONAL_IMPROVEMENTS.md`; `docs/SANAD_WAVE_3_CONSOLIDATED.md`; `docs/SANAD_WAVE_3_FINAL_HANDOFF.md` | Preserve both routes and tables pending a decision; exact-time relaxation remains blocked; nurse draft navigation and clinician authority boundaries are already implemented; device acceptance remains outstanding. |
+| Prior workflow and device evidence | `docs/AES_GUARDIAN_PHASE2C2_DECLARATION_WORKFLOW_REPORT.md`; declaration form/list/details RTL reports; declaration list/details implementation and migration reports; `docs/SANAD_VISUAL_INTERACTION_BATCH_E6_DECLARATION_ACCEPTANCE.md`; E10 keyboard/care navigation; E17 incident disambiguation; E23 incident draft lifecycle; E24 nurse incident care; `docs/workflow screenshots and testing/SANAD_END_TO_END_WORKFLOW_TEST_REPORT.md` | Older route/device observations are not treated as current implementation truth where later source/tests supersede them. E6 did not exercise the declaration wizard; E21 did not save a capture or test draft recovery. |
+
+### Decisions reconciled and conflicts
+
+- `REQ-P1-07` explicitly awaits owner approval. Programme II Batch 5's proposed relaxation and Programme III Batch 3's nursing-needs evidence do not authorize changing validation or schema.
+- Programme II Batch 1 distinguishes core factual exposure documentation from formal statutory/employer filing. The live declaration wizard has a `submitted` and administrative-review lifecycle, so its user-facing purpose cannot be assumed to be the approved core clinical capture workflow.
+- Programme III Batch 6 discusses retiring the declaration/incident duality as an architectural option. Wave 3-A/B and the master decision register preserve both pending owner direction; no migration is authorized.
+- E6's earlier on-device draft observation concerned the nurse capture route and is not proof of current declaration recovery behavior. Current source and tests provide newer evidence; neither establishes Android process-death recovery.
+
+## Live repository architecture
+
+| Property | Declaration wizard | Nurse incident capture |
+|---|---|---|
+| Route / entry | `newDeclaration` is registered in `AppNavigator.tsx`; E6 found no nurse-visible entry during its walkthrough. | `incidentCapture` is the visible nurse capture route. |
+| Record | `AesDeclaration` in `aes_declarations`; date, incident type, circumstances, exposure description, protective measures, department code and notes. | `NurseIncident` in `nurse_incidents`; nullable date/time, timezone, exposure type, anatomy, mechanism, nursing activity, circumstances, source-context state/reference and first-aid steps. |
+| Owner | `declared_by_user_id`; exposed-professional drafts are owner-scoped, with an administrative reviewer path for submitted declarations. | `owner_user_id`; nurse operations are owner-scoped. `is_synthetic` and `idempotency_key` are recorded. |
+| Lifecycle | `draft`, `submitted`, `under_review`, `correction_requested`, `resubmitted`, `closed`. Submission is an app/database state, not evidence of external transmission. | `draft` or `recorded`. `recorded` means locally recorded, not clinically reviewed or approved. |
+| Validation | Five-step form; date required, incident type selection and attestation before submission. | Exact date/time and structured capture fields/circumstances are required for recording. `REQ-P1-07` blocks relaxing this. |
+| Care link | No `incident_id` or foreign key to care. | `care_plans.incident_id` uniquely links a care plan to one recorded nurse incident. |
+| Persistence | SQLite create/update/submit methods; serialized draft saves, auto-save state and duplicate-submit guard. | SQLite owner-scoped draft queue, idempotency key, restore of owned draft and save-before-care/back flow. |
+
+## Field- and behavior-level comparison
+
+| Concept | Shared? | Difference / risk |
+|---|---|---|
+| Event date | Yes | Declaration captures a date-only value; nurse capture allows nullable date/time and stores local timezone metadata. No mapping between rows exists. |
+| Time precision | No | Declaration has no time field; nurse capture requires an exact local `HH:MM`. Neither record currently represents approximate/unknown time explicitly. |
+| Exposure classification | Similar, not equivalent | Declaration uses `incident_type`; nurse capture uses `exposure_type` plus mechanism and anatomy. Enum overlap does not establish semantic identity. |
+| Circumstances | Yes, but distinct | Both have free text. Declaration also has exposure description and protective-measures fields; nurse capture adds activity, source context and first aid. |
+| Identity/ownership | No | Separate record IDs and owner columns. There is no shared event key or cross-workflow duplicate detection. |
+| Completion | No | `submitted` can enter administrative review; `recorded` is a local nurse event. These must not be presented as interchangeable completion states. |
+| Care | No | Only nurse incidents can receive care plans. Declarations do not transition into care or resolve to an incident. |
+| Audit | Partial | Declaration operations write local audit events; nurse lifecycle is represented on the incident row. Neither constitutes tamper-proof or institutional audit evidence. |
+| Recovery | Partial | Nurse capture restores an owned draft and blocks failed navigation. Declaration restores editable drafts; Wave 4 adds failed-save protection for Back and external route removal. Neither has a tested Android process-restart guarantee. |
+| Source context | No | Nurse capture persists a source-context enum/reference; its default `not_recorded` cannot distinguish untouched from an explicit answer. Declaration has no equivalent. |
+
+## Architecture options
+
+| Option | Journey and data model | Compatibility, migration and duplicate risk | Ownership, draft, care and offline | Advantages / disadvantages and tests |
+|---|---|---|---|---|
+| **1. Two distinct workflows** | Keep the declaration process and nurse incident capture separate; label their purpose and local states distinctly. Keep current tables and routes. | No migration; all existing records remain intact. Cross-workflow duplicates remain possible because there is no common event key. | Existing owner and role rules stay intact. Draft recovery remains workflow-specific. Only nurse incidents link to care. Both workflows remain local/offline. | Lowest data risk and preserves legacy behavior; retains user confusion and duplicate risk. Test independent route purpose, each lifecycle, owner checks, no-plan state, and explicitly prevent any claim that either state means external filing/clinical approval. |
+| **2. Canonical incident with separate interfaces** | Both interfaces create/update one canonical incident; declaration becomes a view/action over that event. | Requires owner-approved field mapping, backfill, route compatibility and migration. Existing declaration-only fields and nurse-only fields do not map one-to-one. Backfill can create false links or duplicate canonical events. | Requires an explicit owner/role model across exposed professional, nurse and reviewer. Draft recovery becomes shared. Care can link directly, but administrative submission and clinical recording must remain separate states. Local/offline remains possible. | Reduces future duplication and aligns care around one event; highest compatibility and authorization risk if done without a complete mapping and staged migration. Requires migration tests, old-row preservation, duplicate detection and role-transition tests. |
+| **3. Shared underlying event with distinct draft, declaration and care states** | One event identity with separate state machines for capture draft, local declaration/submission, incident recording and care. | Requires a new aggregate/state model and likely additive migration, plus careful legacy mapping. Reusing one status field would conflate lifecycles; cross-state duplicates remain unless idempotency and event identity are specified. | Separate actor permissions and provenance are necessary for each transition. Draft recovery can be unified; care must remain incident-specific and clinician-authorized. State is still local/offline. | Best conceptual separation of event identity and process states; more explicit but materially more complex, requires new product ownership, migration plan and broad regression testing. |
+
+## Recommendation and owner decision
+
+Select **Option 1 as the preservation decision for this phase**. Continue to treat the current declaration and nurse capture as distinct workflows; do not merge tables, infer matching records, remove routes, rewrite lifecycles or migrate data. Before user-facing route changes, the owner must resolve whether the existing declaration wizard is an in-app factual declaration only or an excluded administrative/legal filing. If retained, its screens must state that `submitted` is local to SANAD and is not transmitted or clinically approved. The nurse incident path remains the incident-to-care path.
+
+The principal unresolved risk is duplicate descriptions of the same exposure across the two tables. Mitigate only through explicit user choice and accurate route labels after the purpose decision; do not auto-link by date, type, owner or narrative. Any later Option 2/3 proposal needs a versioned mapping, a read-only legacy preservation period, rollback strategy, duplicate report and user-accepted migration plan.

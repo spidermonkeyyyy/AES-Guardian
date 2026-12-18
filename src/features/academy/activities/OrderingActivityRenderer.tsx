@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import AppText from '../../../components/AppText';
 import { t, useLayoutDirection, useLocale } from '../../../localization';
@@ -6,24 +6,46 @@ import { useAesThemePalette } from '../../../theme/useAesThemePalette';
 import type { OrderingActivity } from '../activities';
 import { getAcademyTextLayout } from '../usePublishedAcademy';
 import { ActivityShell } from './ActivityShell';
-import { activityText, isCorrectOrdering } from './activity-utils';
+import { activityText, getCorrectAnswerLines, isCorrectOrdering } from './activity-utils';
+import { createInitialOrderingOrder } from './ordering-utils';
+import type { ActivitySubmissionContext } from '../learner-progress';
 
 interface OrderingActivityRendererProps {
   activity: OrderingActivity;
-  onSubmitted?: () => void;
+  onSubmitted?: (correct: boolean, context?: ActivitySubmissionContext) => void;
+  onAttempt?: () => void;
+  onHintUsed?: () => void;
+  randomFn?: () => number;
 }
 
-export const OrderingActivityRenderer: React.FC<OrderingActivityRendererProps> = ({ activity, onSubmitted }) => {
+export const OrderingActivityRenderer: React.FC<OrderingActivityRendererProps> = ({
+  activity,
+  onSubmitted,
+  onAttempt,
+  onHintUsed,
+  randomFn,
+}) => {
   const locale = useLocale();
   const direction = useLayoutDirection();
   const palette = useAesThemePalette();
-  const [orderedIds, setOrderedIds] = useState(() => activity.items.map(({ id }) => id));
+  const [orderedIds, setOrderedIds] = useState(() =>
+    createInitialOrderingOrder(activity.items, activity.correctOrder, randomFn),
+  );
+  const previousActivityId = useRef(activity.id);
+
+  useEffect(() => {
+    if (previousActivityId.current !== activity.id) {
+      previousActivityId.current = activity.id;
+      setOrderedIds(createInitialOrderingOrder(activity.items, activity.correctOrder, randomFn));
+    }
+  }, [activity.correctOrder, activity.id, activity.items, randomFn]);
 
   const move = (itemId: string, offset: -1 | 1) => {
+    const currentIndex = orderedIds.indexOf(itemId);
+    const nextIndex = currentIndex + offset;
+    if (currentIndex < 0 || nextIndex < 0 || nextIndex >= orderedIds.length) return;
+    onAttempt?.();
     setOrderedIds((current) => {
-      const currentIndex = current.indexOf(itemId);
-      const nextIndex = currentIndex + offset;
-      if (currentIndex < 0 || nextIndex < 0 || nextIndex >= current.length) return current;
       const next = [...current];
       [next[currentIndex], next[nextIndex]] = [next[nextIndex], next[currentIndex]];
       return next;
@@ -36,8 +58,12 @@ export const OrderingActivityRenderer: React.FC<OrderingActivityRendererProps> =
       locale={locale}
       canSubmit={orderedIds.length === activity.items.length}
       evaluate={() => isCorrectOrdering(orderedIds, activity.correctOrder)}
-      resetSelection={() => setOrderedIds(activity.items.map(({ id }) => id))}
+      resetSelection={() =>
+        setOrderedIds(createInitialOrderingOrder(activity.items, activity.correctOrder, randomFn))
+      }
       onSubmitted={onSubmitted}
+      onHintUsed={onHintUsed}
+      correctAnswerLines={getCorrectAnswerLines(activity, locale)}
     >
       {(submitted) => (
         <View style={styles.items}>

@@ -15,12 +15,16 @@ import type {
   ScenarioNode,
 } from '../activities';
 import type { FeedbackSpec } from '../types';
+import type { ActivitySubmissionContext } from '../learner-progress';
 import { activityText } from './activity-utils';
+import { ActivityHintToggle } from './ActivityHintToggle';
+import { FeedbackDetails } from './FeedbackDetails';
 
 interface ScenarioBranchActivityRendererProps {
   activity: ScenarioBranchActivity;
   onAttempt?: () => void;
-  onCompleted?: () => void;
+  onHintUsed?: () => void;
+  onCompleted?: (context?: ActivitySubmissionContext) => void;
 }
 
 interface ScenarioVisit {
@@ -28,17 +32,10 @@ interface ScenarioVisit {
   choiceId: string;
 }
 
-const FEEDBACK_FIELDS = [
-  'outcome',
-  'rationale',
-  'distractorExplanation',
-  'clinicalBoundary',
-  'retryGuidance',
-] as const;
-
 export const ScenarioBranchActivityRenderer: React.FC<ScenarioBranchActivityRendererProps> = ({
   activity,
   onAttempt,
+  onHintUsed,
   onCompleted,
 }) => {
   const locale = useLocale();
@@ -52,9 +49,23 @@ export const ScenarioBranchActivityRenderer: React.FC<ScenarioBranchActivityRend
   const [transitionFeedback, setTransitionFeedback] = useState<FeedbackSpec | null>(null);
   const [reviewing, setReviewing] = useState(false);
   const [runtimeInvalid, setRuntimeInvalid] = useState(false);
+  const [hintVisible, setHintVisible] = useState(false);
+  const [hintUsedInAttempt, setHintUsedInAttempt] = useState(false);
   const advancing = useRef(false);
   const currentNodeIdRef = useRef(currentNodeId);
   currentNodeIdRef.current = currentNodeId;
+
+  useEffect(() => {
+    setCurrentNodeId(activity.initialNodeId ?? '');
+    setSelectedChoiceId(null);
+    setVisits([]);
+    setTransitionFeedback(null);
+    setReviewing(false);
+    setRuntimeInvalid(false);
+    setHintVisible(false);
+    setHintUsedInAttempt(false);
+    advancing.current = false;
+  }, [activity.id, activity.initialNodeId]);
 
   useEffect(() => {
     advancing.current = false;
@@ -63,6 +74,7 @@ export const ScenarioBranchActivityRenderer: React.FC<ScenarioBranchActivityRend
   const currentNode = nodesById.get(currentNodeId);
   const prompt = activityText(activity.prompt, locale);
   const scenarioLabel = activityText(activity.scenarioLabel, locale);
+  const hintText = activity.hint ? activityText(activity.hint, locale) : undefined;
 
   const confirmChoice = (node: ScenarioNode, choice: ScenarioChoice) => {
     if (advancing.current ||
@@ -76,7 +88,7 @@ export const ScenarioBranchActivityRenderer: React.FC<ScenarioBranchActivityRend
 
     advancing.current = true;
     onAttempt?.();
-    if (destination.terminal) onCompleted?.();
+    if (destination.terminal) onCompleted?.({ hintUsed: hintUsedInAttempt });
     setVisits((previous) => [...previous, { nodeId: node.id, choiceId: choice.id }]);
     setTransitionFeedback(choice.feedback);
     setSelectedChoiceId(null);
@@ -98,6 +110,8 @@ export const ScenarioBranchActivityRenderer: React.FC<ScenarioBranchActivityRend
     setTransitionFeedback(null);
     setReviewing(false);
     setRuntimeInvalid(false);
+    setHintVisible(false);
+    setHintUsedInAttempt(false);
     advancing.current = false;
   };
 
@@ -117,19 +131,6 @@ export const ScenarioBranchActivityRenderer: React.FC<ScenarioBranchActivityRend
 
   const completed = Boolean(currentNode.terminal);
   const step = visits.length + 1;
-  const renderFeedback = (feedback: FeedbackSpec | null) => feedback
-    ? FEEDBACK_FIELDS.flatMap((field) => {
-      const text = activityText(feedback[field], locale);
-      return text ? [{ field, text }] : [];
-    }).map(({ field, text }) => (
-      <AppText
-        key={field}
-        style={[styles.feedbackText, getTextLayout(direction)]}
-      >
-        {text}
-      </AppText>
-    ))
-    : null;
 
   return (
     <View
@@ -157,6 +158,19 @@ export const ScenarioBranchActivityRenderer: React.FC<ScenarioBranchActivityRend
       <AppText accessibilityRole="header" variant="card" style={getTextLayout(direction)}>
         {activityText(currentNode.text, locale)}
       </AppText>
+      <ActivityHintToggle
+        activityId={activity.id}
+        hintText={hintText}
+        visible={hintVisible}
+        onToggle={() => {
+          const nextVisible = !hintVisible;
+          setHintVisible(nextVisible);
+          if (nextVisible && !completed) {
+            setHintUsedInAttempt(true);
+            onHintUsed?.();
+          }
+        }}
+      />
 
       {transitionFeedback ? (
         <View
@@ -164,7 +178,11 @@ export const ScenarioBranchActivityRenderer: React.FC<ScenarioBranchActivityRend
           accessibilityRole="summary"
           testID={`academy-scenario-feedback-${activity.id}`}
         >
-          {renderFeedback(transitionFeedback)}
+          <FeedbackDetails
+            feedback={transitionFeedback}
+            locale={locale}
+            testIDPrefix={`academy-scenario-feedback-${activity.id}`}
+          />
         </View>
       ) : null}
 
@@ -232,7 +250,11 @@ export const ScenarioBranchActivityRenderer: React.FC<ScenarioBranchActivityRend
               {activityText(activity.feedback, locale)}
             </AppText>
           ) : null}
-          {renderFeedback(activity.feedbackSpec ?? null)}
+          <FeedbackDetails
+            feedback={activity.feedbackSpec}
+            locale={locale}
+            testIDPrefix={`academy-scenario-summary-feedback-${activity.id}`}
+          />
           <AesButton
             title={t('academy.scenario.review', locale)}
             onPress={() => setReviewing((previous) => !previous)}

@@ -12,6 +12,7 @@
 
 import { getDatabase } from '../database';
 import type { AuditEvent } from '../database';
+import { logSanadDiagnostic } from '../diagnostics';
 
 export type AuditEventType =
   | 'APP_STARTED'
@@ -64,8 +65,13 @@ export async function logAuditEvent(entry: AuditLogEntry): Promise<void> {
       entity_id: entry.entityId ?? null,
       description: entry.description,
     });
-  } catch (err) {
-    console.warn('[AuditLogger] Failed to write audit event:', err);
+  } catch {
+    logSanadDiagnostic({
+      category: 'database',
+      code: 'DB_WRITE_FAILED',
+      detail: 'Audit event write failed',
+      retryable: true,
+    });
   }
 }
 

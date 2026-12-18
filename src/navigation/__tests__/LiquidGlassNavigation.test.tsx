@@ -367,4 +367,35 @@ describe('LiquidGlassNavigation', () => {
     expect(getByRole('tab', { name: 'Déclarer' }).props.accessibilityState)
       .toEqual({ selected: false });
   });
+
+  it('bounds navigation label scaling cleanly and relaxes line height for Arabic', () => {
+    const { StyleSheet } = require('react-native');
+    setLocale('fr');
+    const fr = renderNavigation();
+    const frLabel = fr.getByTestId('liquid-nav-label-home');
+    expect(frLabel.props.allowFontScaling).toBe(true);
+    expect(frLabel.props.maxFontSizeMultiplier).toBe(1.35);
+    expect(frLabel.props.numberOfLines).toBe(2);
+    expect(StyleSheet.flatten(frLabel.props.style)).toMatchObject({
+      lineHeight: 15,
+      writingDirection: 'ltr',
+    });
+    fr.unmount();
+
+    setLocale('ar');
+    const ar = renderNavigation({
+      items: [
+        { key: 'home', label: 'الرئيسية', icon: 'home', accessibilityLabel: 'الرئيسية' },
+        { key: 'profile', label: 'الملف الشخصي', icon: 'user', accessibilityLabel: 'الملف الشخصي' },
+      ],
+    });
+    const arLabel = ar.getByTestId('liquid-nav-label-profile');
+    expect(arLabel.props.allowFontScaling).toBe(true);
+    expect(arLabel.props.maxFontSizeMultiplier).toBe(1.35);
+    expect(StyleSheet.flatten(arLabel.props.style)).toMatchObject({
+      lineHeight: 17,
+      writingDirection: 'rtl',
+    });
+    setLocale('fr');
+  });
 });

@@ -16,8 +16,9 @@
 
 import {
   initializeDatabase,
+  getDatabaseForTesting,
   resetDatabaseForTesting,
-  AesGuardianDatabase,
+  type ApplicationDatabase,
   type OhCoordination,
   type AdminOhCoordinationSummary,
   type OhQueueFilterOptions,
@@ -26,7 +27,7 @@ import {
 const { clearAllMockStores } = require('../../../../__mocks__/@op-engineering/op-sqlite');
 
 describe('Phase 2C.4 — OH Coordination Workflow', () => {
-  let db: AesGuardianDatabase;
+  let db: ApplicationDatabase;
   let exposedUserId: number;
   let adminUserId: number;
   let ohUserId: number;
@@ -52,7 +53,7 @@ describe('Phase 2C.4 — OH Coordination Workflow', () => {
   });
 
   async function seedDeclaration(id: number, userId: number): Promise<void> {
-    await (db as any).db.execute(
+    await getDatabaseForTesting().execute(
       `INSERT INTO aes_declarations
          (id, declared_by_user_id, reference_number, incident_date, incident_type, status, created_at, updated_at)
        VALUES (?, ?, ?, '2025-06-01', 'percutaneous_exposure', 'submitted', '2025-06-01T00:00:00Z', '2025-06-01T00:00:00Z')`,
@@ -64,7 +65,7 @@ describe('Phase 2C.4 — OH Coordination Workflow', () => {
 
   test('Migration 6 creates oh_coordinations table', async () => {
     expect(async () => {
-      await (db as any).db.execute(
+      await getDatabaseForTesting().execute(
         `INSERT INTO oh_coordinations
            (declaration_id, created_by_user_id, coordination_reason, status, created_at, updated_at)
          VALUES (999, 999, 'routine_followup', 'pending_acknowledgement',
@@ -76,7 +77,7 @@ describe('Phase 2C.4 — OH Coordination Workflow', () => {
 
   test('Migration 6 creates oh_follow_up_events table', async () => {
     expect(async () => {
-      await (db as any).db.execute(
+      await getDatabaseForTesting().execute(
         `INSERT INTO oh_follow_up_events
            (coordination_id, event_category, event_date, recorded_by_user_id, created_at)
          VALUES (999, 'contact_attempt_recorded', '2025-01-01', 999, '2025-01-01T00:00:00Z')`,
@@ -86,7 +87,7 @@ describe('Phase 2C.4 — OH Coordination Workflow', () => {
   });
 
   test('Schema version is at least 6 after initialization', async () => {
-    const versions: any = await (db as any).db.query(
+    const versions: any = await getDatabaseForTesting().query(
       `SELECT version FROM schema_versions ORDER BY version DESC LIMIT 1`,
       [],
     );
@@ -259,7 +260,7 @@ describe('Phase 2C.4 — OH Coordination Workflow', () => {
     ).rejects.toThrow(/must be acknowledged/);
     expect(await db.getOhFollowUpEvents(coordId, ohUserId)).toHaveLength(0);
     expect(
-      (await db.query(
+      (await getDatabaseForTesting().query(
         `SELECT id FROM in_app_notifications
          WHERE event_type = 'oh_milestone_recorded'`,
       )).rows,
@@ -374,7 +375,7 @@ describe('Phase 2C.4 — OH Coordination Workflow', () => {
 
   test('admin_reviewer cannot cancel a coordination created by another admin', async () => {
     await seedDeclaration(10, exposedUserId);
-    await (db as any).db.execute(
+    await getDatabaseForTesting().execute(
       `INSERT INTO demo_users (id, username, display_name, role)
        VALUES (99, 'alternate_admin', 'Alternate Admin', 'admin_reviewer')`,
       [],
@@ -631,12 +632,12 @@ describe('Phase 2C.4 — OH Coordination Workflow', () => {
       event_date: '2025-07-10',
       recorded_by_user_id: ohUserId,
     });
-    await (db as any).db.execute(
+    await getDatabaseForTesting().execute(
       `UPDATE oh_follow_up_events SET created_at = '2025-07-10T12:00:00.000Z'
        WHERE id = ?`,
       [firstId],
     );
-    await (db as any).db.execute(
+    await getDatabaseForTesting().execute(
       `UPDATE oh_follow_up_events SET created_at = '2025-07-10T12:00:00.000Z'
        WHERE id = ?`,
       [secondId],
@@ -722,7 +723,7 @@ describe('Phase 2C.4 — OH Coordination Workflow', () => {
 
     test('admin_reviewer handles absent declaration_reference when unlinked or unavailable', async () => {
       // Direct insert with non-existent declaration_id to test optional declaration_reference contract
-      await (db as any).db.execute(
+      await getDatabaseForTesting().execute(
         `INSERT INTO oh_coordinations
            (id, declaration_id, created_by_user_id, coordination_reason, status, created_at, updated_at)
          VALUES (8765, 8888, ?, 'routine_followup', 'pending_acknowledgement',
@@ -1079,7 +1080,7 @@ describe('Phase 2C.4 — OH Coordination Workflow', () => {
 // ─── Phase 2E.1.6.0.2 — listOhCoordinationsQueue Filter Extension ─────────────
 
 describe('Phase 2E.1.6.0.2 — listOhCoordinationsQueue OhQueueFilterOptions', () => {
-  let db: AesGuardianDatabase;
+  let db: ApplicationDatabase;
   let exposedUserId: number;
   let adminUserId: number;
   let ohUserId: number;
@@ -1108,7 +1109,7 @@ describe('Phase 2E.1.6.0.2 — listOhCoordinationsQueue OhQueueFilterOptions', (
    * Seed a minimal declaration deterministically.
    */
   async function seedDeclaration(id: number, userId: number): Promise<void> {
-    await (db as any).db.execute(
+    await getDatabaseForTesting().execute(
       `INSERT INTO aes_declarations
          (id, declared_by_user_id, reference_number, incident_date, incident_type, status, created_at, updated_at)
        VALUES (?, ?, ?, '2025-06-01', 'percutaneous_exposure', 'submitted', '2025-06-01T00:00:00Z', '2025-06-01T00:00:00Z')`,
@@ -1129,7 +1130,7 @@ describe('Phase 2E.1.6.0.2 — listOhCoordinationsQueue OhQueueFilterOptions', (
     const completedBy = status === 'completed' ? ohUserId : null;
     const completedAt = status === 'completed' ? '2025-06-03T10:00:00Z' : null;
 
-    const result = await (db as any).db.execute(
+    const result = await getDatabaseForTesting().execute(
       `INSERT INTO oh_coordinations
          (declaration_id, created_by_user_id, coordination_reason, status,
           acknowledged_by_user_id, acknowledged_at,
@@ -1142,7 +1143,7 @@ describe('Phase 2E.1.6.0.2 — listOhCoordinationsQueue OhQueueFilterOptions', (
       [declId, adminUserId, status, acknowledgedBy, acknowledgedAt, completedBy, completedAt],
     );
     // Retrieve the inserted ID
-    const idResult = await (db as any).db.query(
+    const idResult = await getDatabaseForTesting().query(
       `SELECT id FROM oh_coordinations WHERE declaration_id = ? AND status = ? ORDER BY id DESC LIMIT 1`,
       [declId, status],
     );

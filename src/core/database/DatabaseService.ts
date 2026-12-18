@@ -7,7 +7,8 @@
  * Usage: obtain the singleton via DatabaseService.getInstance().
  */
 
-import { open, type DB } from '@op-engineering/op-sqlite';
+import { type DB } from '@op-engineering/op-sqlite';
+import { openSanadDatabase } from './DatabaseEncryption';
 import {
   type DatabaseOptions,
   type MutationResult,
@@ -20,12 +21,14 @@ export class DatabaseService {
   private static instance: DatabaseService | null = null;
   private db: DB | null = null;
   private opening: Promise<void> | null = null;
-  private readonly options: Required<DatabaseOptions>;
+  private transactionTail: Promise<void> = Promise.resolve();
+  private readonly options: DatabaseOptions & { name: string; enableWAL: boolean };
 
   private constructor(options: DatabaseOptions) {
     this.options = {
       name: options.name,
       enableWAL: options.enableWAL ?? true,
+      encryptionKeyProvider: options.encryptionKeyProvider,
     };
   }
 
@@ -50,21 +53,26 @@ export class DatabaseService {
     if (this.db) {
       return; // already open
     }
-    const connection = open({ name: this.options.name });
-    this.db = connection;
-
+    let connection: DB | null = null;
     const opening = (async () => {
       try {
+        connection = await openSanadDatabase({
+          name: this.options.name,
+          encryptionKeyProvider: this.options.encryptionKeyProvider,
+        });
+        this.db = connection;
         if (this.options.enableWAL) {
           await this.execute('PRAGMA journal_mode = WAL;');
         }
         await this.execute('PRAGMA foreign_keys = ON;');
       } catch (error) {
         this.db = null;
-        try {
-          connection.close();
-        } catch {
-          // Preserve the initialization error if closing the failed connection also fails.
+        if (connection) {
+          try {
+            connection.close();
+          } catch {
+            // Preserve the initialization error if closing the failed connection also fails.
+          }
         }
         throw error;
       }
@@ -109,13 +117,18 @@ export class DatabaseService {
   /**
    * Execute a statement that does not return rows (DDL, INSERT, UPDATE, DELETE).
    */
-  async execute(sql: string, params: unknown[] = []): Promise<MutationResult> {
-    const db = this.assertOpen();
-    const result = await db.execute(sql, params as never[]);
-    return {
-      rowsAffected: result.rowsAffected ?? 0,
-      insertId: result.insertId !== undefined ? Number(result.insertId) : undefined,
-    };
+  async execute(
+    sql: string,
+    params: unknown[] = [],
+  ): Promise<MutationResult> {
+    return this.withTransactionLock(async () => {
+      const db = this.assertOpen();
+      const result = await db.execute(sql, params as never[]);
+      return {
+        rowsAffected: result.rowsAffected ?? 0,
+        insertId: result.insertId !== undefined ? Number(result.insertId) : undefined,
+      };
+    });
   }
 
   /**
@@ -125,21 +138,23 @@ export class DatabaseService {
     sql: string,
     params: unknown[] = [],
   ): Promise<QueryResult<T>> {
-    const db = this.assertOpen();
-    const result = await db.execute(sql, params as never[]);
-    const rows: T[] = [];
-    if (result.rows) {
-      if (typeof (result.rows as any).item === 'function') {
-        for (let i = 0; i < (result.rows as any).length; i++) {
-          rows.push((result.rows as any).item(i) as T);
-        }
-      } else if (Array.isArray(result.rows)) {
-        for (let i = 0; i < result.rows.length; i++) {
-          rows.push(result.rows[i] as T);
+    return this.withTransactionLock(async () => {
+      const db = this.assertOpen();
+      const result = await db.execute(sql, params as never[]);
+      const rows: T[] = [];
+      if (result.rows) {
+        if (typeof (result.rows as any).item === 'function') {
+          for (let i = 0; i < (result.rows as any).length; i++) {
+            rows.push((result.rows as any).item(i) as T);
+          }
+        } else if (Array.isArray(result.rows)) {
+          for (let i = 0; i < result.rows.length; i++) {
+            rows.push(result.rows[i] as T);
+          }
         }
       }
-    }
-    return { rows };
+      return { rows };
+    });
   }
 
   /**
@@ -148,9 +163,33 @@ export class DatabaseService {
    */
   async transaction<T = void>(
     fn: (tx: TransactionExecutor) => Promise<T>,
+    options: { immediate?: boolean } = {},
+  ): Promise<T> {
+    return this.withTransactionLock(() =>
+      this.transactionInternal(fn, options.immediate === true),
+    );
+  }
+
+  private async withTransactionLock<T>(operation: () => Promise<T>): Promise<T> {
+    const previous = this.transactionTail;
+    let release!: () => void;
+    this.transactionTail = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    await previous;
+    try {
+      return await operation();
+    } finally {
+      release();
+    }
+  }
+
+  private async transactionInternal<T = void>(
+    fn: (tx: TransactionExecutor) => Promise<T>,
+    immediate = false,
   ): Promise<T> {
     const db = this.assertOpen();
-    await db.execute('BEGIN;');
+    await db.execute(immediate ? 'BEGIN IMMEDIATE;' : 'BEGIN;');
     let completed = false;
     try {
       const tx: TransactionExecutor = {
@@ -201,8 +240,11 @@ export class DatabaseService {
     } catch (err) {
       try {
         await db.execute('ROLLBACK;');
-      } catch {
-        // Rollback may fail if connection was broken
+      } catch (rollbackError) {
+        throw new Error(
+          `Transaction failed and rollback also failed; database state is uncertain. ` +
+          `Original error: ${String(err)}. Rollback error: ${String(rollbackError)}`,
+        );
       }
       throw err;
     } finally {

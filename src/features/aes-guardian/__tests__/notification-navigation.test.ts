@@ -584,49 +584,20 @@ describe('AES Guardian — Notification Navigation & Authorization (Phase 2D.2F.
     test('Every valid route/parameter pair compiles without errors', () => {
       const r1: NotificationNavigationSuccess = {
         status: 'success',
-        route: 'adminReviewAction',
+        route: 'declarationDetails',
         params: { declarationId: 1 },
       };
       const r2: NotificationNavigationSuccess = {
         status: 'success',
-        route: 'declarationDetails',
-        params: { declarationId: 1 },
-      };
-      const r3: NotificationNavigationSuccess = {
-        status: 'success',
-        route: 'correctionResponse',
-        params: { declarationId: 1, reviewId: 2 },
-      };
-      const r4: NotificationNavigationSuccess = {
-        status: 'success',
         route: 'ohCoordinationDetail',
         params: { coordinationId: 1 },
       };
-      const r5: NotificationNavigationSuccess = {
-        status: 'success',
-        route: 'declarationCoordinationStatus',
-        params: { declarationId: 1 },
-      };
-      const r6: NotificationNavigationSuccess = {
-        status: 'success',
-        route: 'preventionActionDetail',
-        params: { actionId: 1 },
-      };
-      expect([r1, r2, r3, r4, r5, r6]).toBeDefined();
+      expect([r1, r2]).toBeDefined();
     });
 
     test('Type narrowing correctly correlates route to exact params', () => {
       function testNarrowing(res: NotificationNavigationSuccess): number {
-        if (res.route === 'correctionResponse') {
-          // res.params is strictly { declarationId: number; reviewId: number }
-          const declId: number = res.params.declarationId;
-          const revId: number = res.params.reviewId;
-          return declId + revId;
-        } else if (res.route === 'preventionActionDetail') {
-          // res.params is strictly { actionId: number }
-          const actionId: number = res.params.actionId;
-          return actionId;
-        } else if (res.route === 'ohCoordinationDetail') {
+        if (res.route === 'ohCoordinationDetail') {
           const coordId: number = res.params.coordinationId;
           return coordId;
         } else if (res.route === 'clinicianCareDetail') {
@@ -634,6 +605,8 @@ describe('AES Guardian — Notification Navigation & Authorization (Phase 2D.2F.
           return coordId;
         } else if (res.route === 'personalCare') {
           return 0;
+        } else if (res.route === 'nurseIncidentDetail') {
+          return res.params.incidentId;
         } else {
           const declId: number = res.params.declarationId;
           return declId;
@@ -649,17 +622,6 @@ describe('AES Guardian — Notification Navigation & Authorization (Phase 2D.2F.
       const hasActionId: HasActionId = false;
       expect(hasActionId).toBe(false);
 
-      // 2. preventionActionDetail cannot accept declarationId
-      type CapaParams = Extract<NotificationNavigationSuccess, { route: 'preventionActionDetail' }>['params'];
-      type HasDeclId = 'declarationId' extends keyof CapaParams ? true : false;
-      const hasDeclId: HasDeclId = false;
-      expect(hasDeclId).toBe(false);
-
-      // 3. correctionResponse requires both declarationId and reviewId
-      type CorrParams = Extract<NotificationNavigationSuccess, { route: 'correctionResponse' }>['params'];
-      type MissingReviewId = Omit<CorrParams, 'reviewId'> extends CorrParams ? true : false;
-      const canOmitReviewId: MissingReviewId = false;
-      expect(canOmitReviewId).toBe(false);
 
       // 4. Invalid route names are not in NotificationDestinationRoute
       type IsInvalidRouteAccepted = 'invalidRoute' extends NotificationDestinationRoute ? true : false;

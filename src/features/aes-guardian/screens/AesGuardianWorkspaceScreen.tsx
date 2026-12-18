@@ -234,10 +234,8 @@ export const AesGuardianWorkspaceScreen: React.FC = () => {
           unreadNotificationCount,
         };
       } else {
-        const versionRes = await db.query<{ version: number | null }>(
-          `SELECT MAX(version) as version FROM schema_versions`,
-        );
-        const schemaVersion = versionRes.rows[0]?.version;
+        const appliedVersions = await db.getAppliedVersions();
+        const schemaVersion = appliedVersions.at(-1)?.version;
         data = {
           role: 'tech_admin',
           ...(schemaVersion != null ? { schemaVersion } : {}),
@@ -251,8 +249,7 @@ export const AesGuardianWorkspaceScreen: React.FC = () => {
           data,
         });
       }
-    } catch (error) {
-      console.warn('[Workspace] loadRoleStats error:', error);
+    } catch {
       if (dashboardRequestId.current === requestId) {
         setDashboardState({ identityKey: currentIdentityKey, status: 'error' });
       }
@@ -402,17 +399,6 @@ export const AesGuardianWorkspaceScreen: React.FC = () => {
                 </View>
               </TouchableOpacity>
             )}
-            <TouchableOpacity
-              style={styles.headerActionButton}
-              onPress={() => navigation.navigate('helpGlossary')}
-              accessibilityRole="button"
-              accessibilityLabel={t('helpGlossary.tabHelp', locale)}
-              testID="workspace-header-help"
-            >
-              <View style={styles.headerActionSurface}>
-                <AppIcon name="help-circle" size={20} color={colors.foreground} />
-              </View>
-            </TouchableOpacity>
             <TouchableOpacity
               style={styles.headerActionButton}
               onPress={() => navigation.navigate('aesGuardianProfile')}
@@ -648,21 +634,17 @@ export const AesGuardianWorkspaceScreen: React.FC = () => {
                       ? t('workspace.dashboard.openCorrections', locale)
                       : dashboardData.role === 'exposed_professional'
                         ? t('workspace.dashboard.openDeclarations', locale)
-                        : dashboardData.role === 'admin_reviewer'
-                          ? t('workspace.dashboard.openReviewQueue', locale)
-                          : dashboardData.role === 'oh_professional'
-                            ? t('workspace.dashboard.openOhQueue', locale)
-                            : t('workspace.dashboard.openSurveillance', locale)
+                        : dashboardData.role === 'oh_professional'
+                          ? t('workspace.dashboard.openOhQueue', locale)
+                          : t('academy.title', locale)
                   }
                   onPress={() => {
                     if (dashboardData.role === 'exposed_professional') {
                       navigation.navigate('declarations');
-                    } else if (dashboardData.role === 'admin_reviewer') {
-                      navigation.navigate('adminReviewQueue');
                     } else if (dashboardData.role === 'oh_professional') {
                       navigation.navigate('ohCoordinationQueue');
-                    } else if (dashboardData.role === 'quality_staff') {
-                      navigation.navigate('surveillanceDashboard');
+                    } else {
+                      navigation.navigate('academy');
                     }
                   }}
                   variant="green"
@@ -703,38 +685,6 @@ export const AesGuardianWorkspaceScreen: React.FC = () => {
           </>
         )}
 
-        {/* 2. ADMINISTRATIVE REVIEWER MODULES */}
-        {activeRole === 'admin_reviewer' && (
-          <>
-            <ModuleCard
-              iconName="scale"
-              title={t('workspace.module.adminQueue')}
-              description={t('workspace.module.adminQueueDesc')}
-              accentColor={colors.warning}
-              onPress={() => navigation.navigate('adminReviewQueue')}
-            />
-            <ModuleCard
-              iconName="document"
-              title={t('workspace.module.allDeclarations')}
-              description={t('workspace.module.allDeclarationsDesc')}
-              onPress={() => navigation.navigate('declarations')}
-            />
-            <ModuleCard
-              iconName="chart"
-              title={t('workspace.module.surveillanceDashboard')}
-              description={t('workspace.module.surveillanceDashboardDesc')}
-              accentColor={colors.info}
-              onPress={() => navigation.navigate('surveillanceDashboard')}
-            />
-            <ModuleCard
-              iconName="shield-check"
-              title={t('workspace.module.preventionRegisterReadOnly')}
-              description={t('workspace.module.preventionRegisterReadOnlyDesc')}
-              onPress={() => navigation.navigate('preventionRegister')}
-            />
-          </>
-        )}
-
         {/* 3. OCCUPATIONAL HEALTH PROFESSIONAL MODULES */}
         {activeRole === 'oh_professional' && (
           <>
@@ -751,56 +701,6 @@ export const AesGuardianWorkspaceScreen: React.FC = () => {
               description={t('workspace.module.allDeclarationsDesc')}
               onPress={() => navigation.navigate('declarations')}
             />
-            <ModuleCard
-              iconName="chart"
-              title={t('workspace.module.surveillanceDashboard')}
-              description={t('workspace.module.surveillanceDashboardDesc')}
-              accentColor={colors.info}
-              onPress={() => navigation.navigate('surveillanceDashboard')}
-            />
-            <ModuleCard
-              iconName="shield-check"
-              title={t('workspace.module.preventionRegisterReadOnly')}
-              description={t('workspace.module.preventionRegisterReadOnlyDesc')}
-              onPress={() => navigation.navigate('preventionRegister')}
-            />
-          </>
-        )}
-
-        {/* 4. QUALITY STAFF MODULES */}
-        {activeRole === 'quality_staff' && (
-          <>
-            <ModuleCard
-              iconName="chart"
-              title={t('workspace.module.surveillanceDashboard')}
-              description={t('workspace.module.surveillanceDashboardDesc')}
-              accentColor={colors.info}
-              onPress={() => navigation.navigate('surveillanceDashboard')}
-            />
-            <ModuleCard
-              iconName="target"
-              title={t('workspace.module.preventionOverview')}
-              description={t('workspace.module.preventionOverviewDesc')}
-              accentColor={colors.success}
-              onPress={() => navigation.navigate('preventionOverview')}
-            />
-            <ModuleCard
-              iconName="clipboard-list"
-              title={t('workspace.module.preventionRegister')}
-              description={t('workspace.module.preventionRegisterDesc')}
-              onPress={() => navigation.navigate('preventionRegister')}
-            />
-            <ModuleCard
-              iconName="add"
-              title={t('workspace.module.preventionCreate')}
-              description={t('workspace.module.preventionCreateDesc')}
-              onPress={() => navigation.navigate('preventionCreate')}
-            />
-            <View style={styles.privacyNoticeBox}>
-              <AppIconLabel name="lock" size="sm" textStyle={styles.privacyNoticeText} style={styles.privacyNoticeRow}>
-                {t('workspace.notice.qualityRestrictions')}
-              </AppIconLabel>
-            </View>
           </>
         )}
 

@@ -13,6 +13,7 @@ export interface AesFormControlProps {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  reserveErrorSpace?: boolean;
 }
 
 export const AesFormControl: React.FC<AesFormControlProps> = ({
@@ -23,6 +24,7 @@ export const AesFormControl: React.FC<AesFormControlProps> = ({
   children,
   style,
   testID = 'aes-form-control',
+  reserveErrorSpace = false,
 }) => {
   const { colors } = useTheme();
   const locale = useLocale();
@@ -42,7 +44,7 @@ export const AesFormControl: React.FC<AesFormControlProps> = ({
           <AppText
             variant="caption"
             tone="danger"
-            style={{ textAlign: getLayoutTextAlign(direction) }}
+            style={{ flexShrink: 0, textAlign: getLayoutTextAlign(direction) }}
             testID={`${testID}-required`}
           >
             * {t('form.required', locale)}
@@ -52,7 +54,7 @@ export const AesFormControl: React.FC<AesFormControlProps> = ({
           <AppText
             variant="caption"
             tone="muted"
-            style={{ textAlign: getLayoutTextAlign(direction) }}
+            style={{ flexShrink: 0, textAlign: getLayoutTextAlign(direction) }}
             testID={`${testID}-optional`}
           >
             ({t('form.optional', locale)})
@@ -60,7 +62,18 @@ export const AesFormControl: React.FC<AesFormControlProps> = ({
         ) : null}
       </View>
       {children}
-      {error ? (
+      {reserveErrorSpace ? (
+        <AppText
+          variant="caption"
+          tone={error ? 'danger' : 'muted'}
+          accessibilityRole={error ? 'alert' : undefined}
+          accessibilityLiveRegion={error ? 'polite' : undefined}
+          style={[styles.reservedError, { textAlign: getLayoutTextAlign(direction) }]}
+          testID={`${testID}-error`}
+        >
+          {error ?? ' '}
+        </AppText>
+      ) : error ? (
         <AppText
           variant="caption"
           tone="danger"
@@ -81,11 +94,17 @@ const styles = StyleSheet.create({
     gap: aesSpacing.xs,
   },
   labelRow: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
   },
   label: {
+    flexGrow: 1,
+    flexShrink: 1,
     fontWeight: '600',
+  },
+  reservedError: {
+    minHeight: 20,
   },
 });

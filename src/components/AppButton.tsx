@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  TouchableOpacity,
+  Pressable,
   StyleSheet,
   ActivityIndicator,
   ViewStyle,
@@ -11,11 +11,14 @@ import Animated from 'react-native-reanimated';
 import { shapes, spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeContext';
 import { AppText } from './AppText';
+import { getLayoutRowDirection, useLayoutDirection } from '../localization';
 import { usePressFeedback } from '../hooks/usePressFeedback';
+import { getSanadRippleConfig } from './SanadPressable';
 
-const AnimatedTouchableOpacity = Animated.createAnimatedComponent(TouchableOpacity);
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-interface AppButtonProps {
+/** Props for the base ThemeContext pill/box button used in shared forms and questionnaires. */
+export interface AppButtonProps {
   title: string;
   onPress: () => void;
   variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
@@ -46,8 +49,14 @@ export const AppButton: React.FC<AppButtonProps> = ({
   accessibilityLabel,
   accessibilityHint,
 }) => {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
+  const direction = useLayoutDirection();
   const pressFeedback = usePressFeedback(disabled || loading);
+  const rippleConfig = getSanadRippleConfig({
+    isDark,
+    tone: variant === 'primary' || variant === 'danger' ? 'inverse' : 'accent',
+    disabled: disabled || loading,
+  });
 
   const getContainerStyle = (): ViewStyle[] => {
     const list: ViewStyle[] = [styles.baseContainer];
@@ -85,13 +94,13 @@ export const AppButton: React.FC<AppButtonProps> = ({
   };
 
   return (
-    <AnimatedTouchableOpacity
+    <AnimatedPressable
       style={[...getContainerStyle(), style, pressFeedback.animatedStyle]}
       onPress={onPress}
       onPressIn={pressFeedback.onPressIn}
       onPressOut={pressFeedback.onPressOut}
       disabled={disabled || loading}
-      activeOpacity={1}
+      android_ripple={rippleConfig}
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
@@ -107,14 +116,17 @@ export const AppButton: React.FC<AppButtonProps> = ({
           }
         />
       ) : (
-        <View style={styles.contentRow} pointerEvents="none">
+        <View
+          style={[styles.contentRow, { flexDirection: getLayoutRowDirection(direction) }]}
+          pointerEvents="none"
+        >
           {icon && <View style={styles.iconContainer}>{icon}</View>}
           <AppText typographyRole="button" style={[...getTextStyle(), textStyle]}>
             {title}
           </AppText>
         </View>
       )}
-    </AnimatedTouchableOpacity>
+    </AnimatedPressable>
   );
 };
 
@@ -124,6 +136,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: spacing.minTouchTarget,
+    overflow: 'hidden',
   },
   fullWidthContainer: {
     width: '100%',
@@ -131,7 +144,7 @@ const styles = StyleSheet.create({
   smallContainer: {
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.sm,
-    minHeight: 36,
+    minHeight: spacing.minTouchTarget,
   },
   mediumContainer: {
     paddingVertical: spacing.sm,
@@ -155,8 +168,10 @@ const styles = StyleSheet.create({
     marginEnd: spacing.xs,
   },
   baseText: {
+    flexShrink: 1,
     fontSize: 15,
     lineHeight: 22,
+    textAlign: 'center',
     fontWeight: typography.fontWeight.medium,
   },
   smallText: {

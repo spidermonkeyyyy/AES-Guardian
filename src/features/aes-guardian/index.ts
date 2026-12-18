@@ -33,9 +33,16 @@ export { AcademyLandingScreen } from './screens/AcademyLandingScreen';
 export { AcademyModuleScreen } from '../academy/screens/AcademyModuleScreen';
 export { AcademyLessonReaderScreen } from '../academy/screens/AcademyLessonReaderScreen';
 export { AcademyGlossaryScreen } from '../academy/screens/AcademyGlossaryScreen';
+export { AcademyFavoritesScreen } from '../academy/screens/AcademyFavoritesScreen';
+export {
+  AcademyLandingWithFavoritesScreen,
+  AcademyLessonWithFavoriteScreen,
+  AcademyGlossaryWithFavoriteScreen,
+} from '../academy/screens/AcademyFavoritesEntryScreens';
 export { AcademyProgressScreen } from '../academy/screens/AcademyProgressScreen';
-export { AcademyMissionsScreen } from '../academy/screens/AcademyMissionsScreen';
 export { AcademySearchScreen } from '../academy/screens/AcademySearchScreen';
+export { AcademyReferencesScreen } from '../academy/screens/AcademyReferencesScreen';
+export { AcademyPracticeScreen } from '../academy/screens/AcademyPracticeScreen';
 export * from '../academy';
 
 // Phase 2E.1.2: Reusable Presentation Components
@@ -74,10 +81,12 @@ export {
   NurseReportScreen,
   NurseEducationHomeScreen,
   NurseCareHubScreen,
+  NurseIncidentDetailScreen,
   UrgentFirstAidScreen,
   ClinicianModeHomeScreen,
 } from './screens/NurseJourneyScreens';
 export { PersonalCareScreen } from './screens/PersonalCareScreen';
+export { ConsultationPreparationScreen } from './screens/ConsultationPreparationScreen';
 export {
   ClinicianCarePlanQueueScreen,
   ClinicianCarePlanDetailScreen,
@@ -89,24 +98,10 @@ export { DeclarationFormScreen } from './screens/DeclarationFormScreen';
 export { DeclarationDetailsScreen } from './screens/DeclarationDetailsScreen';
 export { SubmissionConfirmationScreen } from './screens/SubmissionConfirmationScreen';
 export { NurseIncidentCaptureScreen } from './screens/NurseIncidentCaptureScreen';
-export { AdminReviewQueueScreen } from './screens/AdminReviewQueueScreen';
-export { AdminReviewActionScreen } from './screens/AdminReviewActionScreen';
-export { CorrectionResponseScreen } from './screens/CorrectionResponseScreen';
-// Phase 2C.4: Occupational-health coordination
 export { OhCoordinationQueueScreen } from './screens/OhCoordinationQueueScreen';
 export { OhCoordinationDetailScreen } from './screens/OhCoordinationDetailScreen';
 export { OhFollowUpEventScreen } from './screens/OhFollowUpEventScreen';
-export { CreateCoordinationScreen } from './screens/CreateCoordinationScreen';
-export { DeclarationCoordinationStatusScreen } from './screens/DeclarationCoordinationStatusScreen';
-// Phase 2C.5: Surveillance Dashboard
-export { SurveillanceDashboardScreen } from './screens/SurveillanceDashboardScreen';
-// Phase 2C.6: Prevention & Corrective-Action Management
-export { PreventionOverviewScreen } from './screens/PreventionOverviewScreen';
-export { PreventionActionRegisterScreen } from './screens/PreventionActionRegisterScreen';
-export { PreventionActionCreateScreen } from './screens/PreventionActionCreateScreen';
-export { PreventionActionDetailScreen } from './screens/PreventionActionDetailScreen';
 // Phase 2D.1: Help Centre, Glossary, Profile & Settings
-export { HelpGlossaryScreen } from './screens/HelpGlossaryScreen';
 export { AesGuardianProfileScreen } from './screens/AesGuardianProfileScreen';
 // Phase 2D.2F: Notification navigation resolver
 export {

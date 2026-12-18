@@ -24,6 +24,10 @@ public class MainApplication extends Application implements ReactApplication {
       List<ReactPackage> packages = new PackageList(this).getPackages();
       packages.add(new SanadSecureRandomPackage());
       packages.add(new SanadHapticsPackage());
+      packages.add(new SanadBiometricPackage());
+      packages.add(new SanadLocalNotificationsPackage());
+      packages.add(new SanadPdfExporterPackage());
+      packages.add(new SanadKeystorePackage());
       return packages;
     }
 

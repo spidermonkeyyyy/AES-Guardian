@@ -9,7 +9,7 @@
 import AppText from '../../../components/AppText';
 import React, { useCallback, useState } from 'react';
 import {
-  TouchableOpacity,
+  Pressable,
   View,
   StyleSheet,
   StyleProp,
@@ -19,6 +19,8 @@ import Animated from 'react-native-reanimated';
 import { AnimatedAppIcon } from '../../../components/AnimatedAppIcon';
 import { useTriggerOnRisingEdge } from '../../../hooks/useTriggerOnRisingEdge';
 import { usePressFeedback } from '../../../hooks/usePressFeedback';
+import { getSanadRippleConfig } from '../../../components/SanadPressable';
+import { useTheme } from '../../../theme/ThemeContext';
 import {
   aesTypography,
   aesSpacing,
@@ -31,7 +33,7 @@ import {
   useLayoutDirection,
 } from '../../../localization';
 
-const AnimatedTouchableOpacity = Animated.createAnimatedComponent(TouchableOpacity);
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export type AesOptionCardVariant = 'radio' | 'checkbox';
 
@@ -60,9 +62,11 @@ export const AesOptionCard: React.FC<AesOptionCardProps> = ({
   testID,
   accessibilityLabel,
 }) => {
+  const { isDark } = useTheme();
   const aesThemeColors = useAesThemePalette();
   const styles = createStyles(aesThemeColors);
   const pressFeedback = usePressFeedback(disabled);
+  const rippleConfig = getSanadRippleConfig({ isDark, tone: 'accent', disabled });
   const [checkTrigger, setCheckTrigger] = useState(0);
   const triggerCheck = useCallback(() => {
     setCheckTrigger((current) => current + 1);
@@ -74,7 +78,7 @@ export const AesOptionCard: React.FC<AesOptionCardProps> = ({
   const textAlign = getLayoutTextAlign(layoutDirection);
 
   return (
-    <AnimatedTouchableOpacity
+    <AnimatedPressable
       style={[
         styles.container,
         rtl && styles.containerRtl,
@@ -87,7 +91,7 @@ export const AesOptionCard: React.FC<AesOptionCardProps> = ({
       onPressIn={pressFeedback.onPressIn}
       onPressOut={pressFeedback.onPressOut}
       disabled={disabled}
-      activeOpacity={1}
+      android_ripple={rippleConfig}
       testID={testID}
       accessibilityRole={variant === 'checkbox' ? 'checkbox' : 'radio'}
       accessibilityLabel={accessibilityLabel ?? `${title} - ${subtitle ?? ''}`}
@@ -165,7 +169,7 @@ export const AesOptionCard: React.FC<AesOptionCardProps> = ({
           </AppText>
         ) : null}
       </View>
-    </AnimatedTouchableOpacity>
+    </AnimatedPressable>
   );
 };
 

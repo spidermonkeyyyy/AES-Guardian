@@ -12,6 +12,7 @@ export interface ActivityBase extends ReviewableContent {
   feedback: LocalizedText;
   feedbackSpec?: FeedbackSpec;
   glossaryTermIds?: string[];
+  objectiveIds?: string[];
   hint?: LocalizedText;
 }
 
@@ -68,6 +69,13 @@ export interface MatchingActivity extends ActivityBase {
   correctPairs: Array<{ leftId: string; rightId: string }>;
 }
 
+export interface ConstructedRecallActivity extends ActivityBase {
+  type: 'constructed_recall';
+  modelAnswer: LocalizedText;
+  comparisonGuidance?: LocalizedText;
+  reflectionPrompt?: LocalizedText;
+}
+
 export interface ScenarioBranch {
   id: string;
   label: LocalizedText;
@@ -106,10 +114,48 @@ export interface ScenarioBranchActivity extends ActivityBase {
   initialNodeId?: string;
 }
 
+export type HotspotNormalizedPoint = {
+  x: number;
+  y: number;
+};
+
+export type HotspotGeometry =
+  | {
+      type: 'circle';
+      cx: number;
+      cy: number;
+      radius: number;
+    }
+  | {
+      type: 'polygon';
+      points: HotspotNormalizedPoint[];
+    };
+
+export interface ImageHotspotTarget {
+  id: string;
+  label: LocalizedText;
+  geometry: HotspotGeometry;
+  correct: boolean;
+  correctFeedback?: LocalizedText;
+  incorrectFeedback?: LocalizedText;
+}
+
+export interface ImageHotspotActivity extends ActivityBase {
+  type: 'image_hotspot';
+  retryPolicy?: ActivityRetryPolicy;
+  assetReference: string;
+  altText: LocalizedText;
+  sceneDescription?: LocalizedText;
+  correctTargetIds: string[];
+  targets: ImageHotspotTarget[];
+}
+
 export type AcademyActivity =
   | McqActivity
   | TrueFalseActivity
   | MultiSelectActivity
   | OrderingActivity
   | MatchingActivity
-  | ScenarioBranchActivity;
+  | ConstructedRecallActivity
+  | ScenarioBranchActivity
+  | ImageHotspotActivity;

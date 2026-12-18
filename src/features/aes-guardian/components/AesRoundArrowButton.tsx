@@ -7,7 +7,7 @@
 
 import React, { useState } from 'react';
 import {
-  TouchableOpacity,
+  Pressable,
   StyleSheet,
   StyleProp,
   ViewStyle,
@@ -15,11 +15,13 @@ import {
 import Animated from 'react-native-reanimated';
 import { AnimatedAppIcon } from '../../../components/AnimatedAppIcon';
 import { usePressFeedback } from '../../../hooks/usePressFeedback';
+import { getSanadRippleConfig } from '../../../components/SanadPressable';
 import { aesRadii } from '../../../theme/tokens';
+import { useTheme } from '../../../theme/ThemeContext';
 import { useAesThemePalette } from '../../../theme/useAesThemePalette';
 import { t, useLocale } from '../../../localization';
 
-const AnimatedTouchableOpacity = Animated.createAnimatedComponent(TouchableOpacity);
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export type AesRoundArrowButtonVariant = 'black' | 'green';
 
@@ -42,18 +44,20 @@ export const AesRoundArrowButton: React.FC<AesRoundArrowButtonProps> = ({
   testID,
   accessibilityLabel,
 }) => {
+  const { isDark } = useTheme();
   const aesThemeColors = useAesThemePalette();
   const styles = createStyles();
   const locale = useLocale();
   const resolvedAccessibilityLabel = accessibilityLabel ?? t('form.step.next', locale);
   const [pressTrigger, setPressTrigger] = useState(0);
   const pressFeedback = usePressFeedback(disabled);
+  const rippleConfig = getSanadRippleConfig({ isDark, tone: 'inverse', disabled });
 
   const backgroundColor =
     variant === 'green' ? aesThemeColors.accentGreen : aesThemeColors.primaryAction;
 
   return (
-    <AnimatedTouchableOpacity
+    <AnimatedPressable
       style={[
         styles.circle,
         { backgroundColor },
@@ -68,7 +72,7 @@ export const AesRoundArrowButton: React.FC<AesRoundArrowButtonProps> = ({
       onPressIn={pressFeedback.onPressIn}
       onPressOut={pressFeedback.onPressOut}
       disabled={disabled}
-      activeOpacity={1}
+      android_ripple={rippleConfig}
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={resolvedAccessibilityLabel}
@@ -82,7 +86,7 @@ export const AesRoundArrowButton: React.FC<AesRoundArrowButtonProps> = ({
         color={aesThemeColors.textInverse}
         testID={testID ? `${testID}-icon` : undefined}
       />
-    </AnimatedTouchableOpacity>
+    </AnimatedPressable>
   );
 };
 
@@ -93,6 +97,7 @@ const createStyles = () => StyleSheet.create({
     borderRadius: aesRadii.roundButton,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   disabled: {
     opacity: 0.3,

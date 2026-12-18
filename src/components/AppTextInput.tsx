@@ -1,8 +1,8 @@
 import React from 'react';
-import { StyleSheet, TextInput, TextInputProps } from 'react-native';
+import { StyleSheet, TextInput, TextInputProps, TextStyle } from 'react-native';
 import { useLocale } from '../localization';
 import { useTheme } from '../theme/ThemeContext';
-import { getTypographyRoleTokens } from '../theme/tokens/fontFamilies';
+import { getTypographyRoleTokens, normalizeTextStyleForLocale } from '../theme/tokens/fontFamilies';
 import { shapes, spacing } from '../theme/tokens';
 
 export interface AppTextInputProps extends TextInputProps {
@@ -14,17 +14,21 @@ export const AppTextInput = React.forwardRef<TextInput, AppTextInputProps>(({
   invalid = false,
   bare = false,
   editable = true,
+  allowFontScaling = true,
   style,
   ...props
 }, ref) => {
   const { colors } = useTheme();
   const locale = useLocale();
   const textStyle = getTypographyRoleTokens('body', locale);
+  const flattenedStyle = StyleSheet.flatten(style) as TextStyle | undefined;
+  const arabicStyleGuard = normalizeTextStyleForLocale(flattenedStyle, locale);
 
   return (
     <TextInput
       ref={ref}
       {...props}
+      allowFontScaling={allowFontScaling}
       editable={editable}
       placeholderTextColor={props.placeholderTextColor ?? colors.mutedForeground}
       aria-invalid={invalid || undefined}
@@ -44,6 +48,7 @@ export const AppTextInput = React.forwardRef<TextInput, AppTextInputProps>(({
           },
         style,
         { fontFamily: textStyle.fontFamily },
+        arabicStyleGuard,
       ]}
     />
   );

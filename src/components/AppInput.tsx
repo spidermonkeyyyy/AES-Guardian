@@ -8,11 +8,16 @@ import {
 } from 'react-native';
 import { shapes, spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/ThemeContext';
+import { getLayoutRowDirection, getLayoutTextAlign, useLayoutDirection } from '../localization';
 import { AppIcon } from './AppIcon';
 import { AppText } from './AppText';
 import { AppTextInput } from './AppTextInput';
 
-interface AppInputProps extends TextInputProps {
+/**
+ * @deprecated Legacy composite text field wrapper with zero active screen consumers.
+ * Prefer `AesFormControl` + `AppTextInput` for form fields. Retained for compatibility.
+ */
+export interface AppInputProps extends TextInputProps {
   label?: string;
   error?: string;
   helperText?: string;
@@ -33,6 +38,8 @@ export const AppInput: React.FC<AppInputProps> = ({
   ...props
 }) => {
   const { colors } = useTheme();
+  const direction = useLayoutDirection();
+  const textAlign = getLayoutTextAlign(direction);
 
   const renderIcon = (icon?: React.ReactNode | string) => {
     if (!icon) return null;
@@ -44,11 +51,15 @@ export const AppInput: React.FC<AppInputProps> = ({
 
   return (
     <View style={[styles.container, containerStyle]}>
-      {label && <AppText variant="label" style={styles.label}>{label}</AppText>}
+      {label && (
+        <AppText variant="label" style={[styles.label, { textAlign, writingDirection: direction }]}>
+          {label}
+        </AppText>
+      )}
       <View
         style={[
           styles.inputWrapper,
-          { backgroundColor: colors.card },
+          { backgroundColor: colors.card, flexDirection: getLayoutRowDirection(direction) },
           error ? { borderColor: colors.destructive } : { borderColor: colors.border },
           props.editable === false && { backgroundColor: colors.muted },
         ]}
@@ -57,15 +68,27 @@ export const AppInput: React.FC<AppInputProps> = ({
         <AppTextInput
           bare
           invalid={Boolean(error)}
-          style={[styles.input, inputStyle]}
+          style={[styles.input, { textAlign, writingDirection: direction }, inputStyle]}
           {...props}
         />
         {rightIcon && <View style={styles.rightIconContainer}>{renderIcon(rightIcon)}</View>}
       </View>
       {error ? (
-        <AppText variant="caption" tone="danger" style={styles.errorText}>{error}</AppText>
+        <AppText
+          variant="caption"
+          tone="danger"
+          style={[styles.errorText, { textAlign, writingDirection: direction }]}
+        >
+          {error}
+        </AppText>
       ) : helperText ? (
-        <AppText variant="caption" tone="muted" style={styles.helperText}>{helperText}</AppText>
+        <AppText
+          variant="caption"
+          tone="muted"
+          style={[styles.helperText, { textAlign, writingDirection: direction }]}
+        >
+          {helperText}
+        </AppText>
       ) : null}
     </View>
   );

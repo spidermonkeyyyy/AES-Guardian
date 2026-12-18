@@ -7,7 +7,7 @@
 import React from 'react';
 import {
   View,
-  TouchableOpacity,
+  Pressable,
   StyleSheet,
   StyleProp,
   ViewStyle,
@@ -16,8 +16,9 @@ import Animated from 'react-native-reanimated';
 import { aesRadii, aesShadows, aesSpacing } from '../../../theme/tokens';
 import { useTheme } from '../../../theme/ThemeContext';
 import { usePressFeedback } from '../../../hooks/usePressFeedback';
+import { getSanadRippleConfig } from '../../../components/SanadPressable';
 
-const AnimatedTouchableOpacity = Animated.createAnimatedComponent(TouchableOpacity);
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export interface AesCardProps {
   children: React.ReactNode;
@@ -44,8 +45,13 @@ export const AesCard: React.FC<AesCardProps> = ({
   accessibilityRole,
   accessibilityLabel,
 }) => {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const pressFeedback = usePressFeedback(disabled || !onPress);
+  const rippleConfig = getSanadRippleConfig({
+    isDark,
+    tone: 'accent',
+    disabled: disabled || !onPress,
+  });
   const cardStyles = [
     styles.card,
     { backgroundColor: colors.card, borderColor: colors.border },
@@ -57,20 +63,20 @@ export const AesCard: React.FC<AesCardProps> = ({
 
   if (onPress) {
     return (
-      <AnimatedTouchableOpacity
+      <AnimatedPressable
         style={[...cardStyles, pressFeedback.animatedStyle]}
         onPress={onPress}
         onPressIn={pressFeedback.onPressIn}
         onPressOut={pressFeedback.onPressOut}
         disabled={disabled}
-        activeOpacity={1}
+        android_ripple={rippleConfig}
         testID={testID}
         accessibilityRole={accessibilityRole ?? 'button'}
         accessibilityLabel={accessibilityLabel}
         accessibilityState={{ disabled, selected }}
       >
         {children}
-      </AnimatedTouchableOpacity>
+      </AnimatedPressable>
     );
   }
 

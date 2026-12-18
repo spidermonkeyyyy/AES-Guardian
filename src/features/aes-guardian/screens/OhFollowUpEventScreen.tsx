@@ -50,6 +50,7 @@ import AppTextInput from '../../../components/AppTextInput';
 import { AesDatePicker, useAesToast } from '../../../components';
 import { formatLocalIsoDate, parseIsoDate } from '../../../components/saved/dateOnly';
 import { useAesThemePalette, type AesThemePalette } from '../../../theme/useAesThemePalette';
+import { triggerTactileFeedback } from '../../../utils/haptics';
 type ParamList = {
   recordFollowUpEvent: { coordinationId: number };
 };
@@ -152,6 +153,7 @@ export const OhFollowUpEventScreen: React.FC = () => {
       ) {
         return;
       }
+      triggerTactileFeedback('confirmation');
       aesToast.show({
         variant: 'success',
         title: t('toast.followUpSaved'),
@@ -194,7 +196,11 @@ export const OhFollowUpEventScreen: React.FC = () => {
   }
 
   return (
-    <AesScreenContainer scrollable testID="record-follow-up-event-screen">
+    <AesScreenContainer
+      scrollable
+      keyboardAware
+      testID="record-follow-up-event-screen"
+    >
       <AesScreenHeader
         title={t('oh.event.title')}
         onBack={requestBack}

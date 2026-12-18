@@ -114,7 +114,7 @@ const DEMO_NARRATIVE_TRANSLATIONS: Record<
     notes: {
       fr: 'Dossier clos après suivi sérologique complet.',
       en: 'Record closed after complete serological follow-up.',
-      ar: 'أُغلق الملف بعد متابعة مصلية كاملة.',
+      ar: 'أُغلق الملف بعد إتمام الفحص المصلي.',
     },
   },
 };

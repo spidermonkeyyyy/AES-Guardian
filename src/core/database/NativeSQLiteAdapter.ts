@@ -17,6 +17,7 @@ import {
 
 export class NativeSQLiteAdapter {
   private db: any;
+  private transactionTail: Promise<void> = Promise.resolve();
 
   constructor(databasePath = ':memory:') {
     this.db = new DatabaseSync(databasePath);
@@ -28,22 +29,52 @@ export class NativeSQLiteAdapter {
   }
 
   async execute(sql: string, params: unknown[] = []): Promise<MutationResult> {
-    const stmt = this.db.prepare(sql);
-    const result = stmt.run(...params);
-    return {
-      rowsAffected: Number(result.changes),
-      insertId: Number(result.lastInsertRowid),
-    };
+    return this.withTransactionLock(async () => {
+      const stmt = this.db.prepare(sql);
+      const result = stmt.run(...params);
+      return {
+        rowsAffected: Number(result.changes),
+        insertId: Number(result.lastInsertRowid),
+      };
+    });
   }
 
   async query<T = QueryRow>(sql: string, params: unknown[] = []): Promise<QueryResult<T>> {
-    const stmt = this.db.prepare(sql);
-    const rows = stmt.all(...params) as T[];
-    return { rows };
+    return this.withTransactionLock(async () => {
+      const stmt = this.db.prepare(sql);
+      const rows = stmt.all(...params) as T[];
+      return { rows };
+    });
   }
 
-  async transaction<T>(fn: (tx: TransactionExecutor) => Promise<T>): Promise<T> {
-    this.db.exec('BEGIN TRANSACTION;');
+  async transaction<T>(
+    fn: (tx: TransactionExecutor) => Promise<T>,
+    options: { immediate?: boolean } = {},
+  ): Promise<T> {
+    return this.withTransactionLock(() =>
+      this.transactionInternal(fn, options.immediate === true),
+    );
+  }
+
+  private async withTransactionLock<T>(operation: () => Promise<T>): Promise<T> {
+    const previous = this.transactionTail;
+    let release!: () => void;
+    this.transactionTail = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    await previous;
+    try {
+      return await operation();
+    } finally {
+      release();
+    }
+  }
+
+  private async transactionInternal<T>(
+    fn: (tx: TransactionExecutor) => Promise<T>,
+    immediate: boolean,
+  ): Promise<T> {
+    this.db.exec(immediate ? 'BEGIN IMMEDIATE;' : 'BEGIN TRANSACTION;');
     let completed = false;
     try {
       const tx: TransactionExecutor = {
@@ -78,8 +109,11 @@ export class NativeSQLiteAdapter {
     } catch (err) {
       try {
         this.db.exec('ROLLBACK;');
-      } catch {
-        // Rollback may fail if transaction was aborted
+      } catch (rollbackError) {
+        throw new Error(
+          `Transaction failed and rollback also failed; database state is uncertain. ` +
+          `Original error: ${String(err)}. Rollback error: ${String(rollbackError)}`,
+        );
       }
       throw err;
     } finally {

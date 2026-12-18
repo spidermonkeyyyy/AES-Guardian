@@ -6,6 +6,7 @@ import {
   findFirstDisallowedGuestRoute,
   getRouteAccessClass,
   isPublicAcademyRoute,
+  type PublicAcademyRoute,
   ROUTE_ACCESS_INVENTORY,
 } from '../academy-access';
 
@@ -27,13 +28,16 @@ describe('independent Academy navigation foundation', () => {
     expect(canGuestEnterRoute('academyLesson')).toBe(true);
     expect(canGuestEnterRoute('academyGlossary')).toBe(true);
     expect(canGuestEnterRoute('academyProgress')).toBe(true);
-    expect(canGuestEnterRoute('academyMissions')).toBe(true);
     expect(canGuestEnterRoute('academySearch')).toBe(true);
-    expect(canGuestEnterRoute('helpGlossary')).toBe(true);
+    expect(canGuestEnterRoute('academyReferences')).toBe(true);
+    expect(canGuestEnterRoute('academyRevision')).toBe(true);
+    expect(canGuestEnterRoute('academyPractice')).toBe(true);
+    expect(canGuestEnterRoute('academyFavorites')).toBe(true);
     expect(canGuestEnterRoute('aesGuardianWorkspace')).toBe(false);
     expect(canGuestEnterRoute('urgentFirstAid')).toBe(false);
     expect(canGuestEnterRoute('personalCare')).toBe(false);
     expect(canGuestEnterRoute('incidentCapture')).toBe(false);
+    expect(canGuestEnterRoute('nurseIncidentList')).toBe(false);
     expect(canGuestEnterRoute('clinicianCarePlanDetail')).toBe(false);
   });
 
@@ -45,12 +49,10 @@ describe('independent Academy navigation foundation', () => {
     'urgentFirstAid',
     'personalCare',
     'incidentCapture',
+    'nurseIncidentList',
     'clinicianCareQueue',
     'clinicianCarePlanDetail',
     'ohCoordinationDetail',
-    'adminReviewQueue',
-    'surveillanceDashboard',
-    'preventionRegister',
   ])('fails closed for protected route %s', (routeName) => {
     expect(canGuestEnterRoute(routeName)).toBe(false);
   });
@@ -63,10 +65,10 @@ describe('independent Academy navigation foundation', () => {
   it('preserves existing role matrices', () => {
     expect(canRoleEnterRoute('declarations', 'exposed_professional')).toBe(true);
     expect(canRoleEnterRoute('declarations', 'oh_professional')).toBe(false);
+    expect(canRoleEnterRoute('nurseIncidentList', 'exposed_professional')).toBe(true);
+    expect(canRoleEnterRoute('nurseIncidentList', 'oh_professional')).toBe(false);
     expect(canRoleEnterRoute('clinicianCarePlanDetail', 'oh_professional')).toBe(true);
     expect(canRoleEnterRoute('clinicianCarePlanDetail', 'tech_admin')).toBe(false);
-    expect(canRoleEnterRoute('surveillanceDashboard', 'quality_staff')).toBe(true);
-    expect(canRoleEnterRoute('surveillanceDashboard', 'tech_admin')).toBe(false);
   });
 
   it('detects protected nested navigation state', () => {
@@ -88,15 +90,52 @@ describe('independent Academy navigation foundation', () => {
     expect(Object.keys(ROUTE_ACCESS_INVENTORY).length).toBeGreaterThanOrEqual(30);
   });
 
+  it('retired routes are absent while retained Academy and Pillar routes remain registered', () => {
+    const retired = [
+      'academyMissions',
+      'helpGlossary',
+      'adminReviewQueue',
+      'adminReviewAction',
+      'correctionResponse',
+      'createCoordination',
+      'declarationCoordinationStatus',
+      'surveillanceDashboard',
+      'preventionOverview',
+      'preventionRegister',
+      'preventionCreate',
+      'preventionActionDetail',
+    ];
+    for (const routeName of retired) {
+      expect(Object.prototype.hasOwnProperty.call(ROUTE_ACCESS_INVENTORY, routeName)).toBe(false);
+      expect(getRouteAccessClass(routeName)).toBe('UNCLASSIFIED');
+      expect(canGuestEnterRoute(routeName)).toBe(false);
+    }
+
+    for (const routeName of [
+      'academy',
+      'academyGlossary',
+      'academySearch',
+      'academyLesson',
+      'aesGuardianWorkspace',
+      'declarations',
+      'clinicianCarePlanDetail',
+    ]) {
+      expect(Object.prototype.hasOwnProperty.call(ROUTE_ACCESS_INVENTORY, routeName)).toBe(true);
+    }
+  });
+
   it('identifies public Academy routes independently of clinical routes', () => {
     expect(isPublicAcademyRoute('academy')).toBe(true);
     expect(isPublicAcademyRoute('academyModule')).toBe(true);
     expect(isPublicAcademyRoute('academyLesson')).toBe(true);
     expect(isPublicAcademyRoute('academyGlossary')).toBe(true);
     expect(isPublicAcademyRoute('academyProgress')).toBe(true);
-    expect(isPublicAcademyRoute('academyMissions')).toBe(true);
     expect(isPublicAcademyRoute('academySearch')).toBe(true);
-    expect(isPublicAcademyRoute('helpGlossary')).toBe(true);
+    expect(isPublicAcademyRoute('academyReferences')).toBe(true);
+    const revisionRoute: PublicAcademyRoute = 'academyRevision';
+    expect(isPublicAcademyRoute(revisionRoute)).toBe(true);
+    expect(isPublicAcademyRoute('academyPractice')).toBe(true);
+    expect(isPublicAcademyRoute('academyFavorites')).toBe(true);
     expect(isPublicAcademyRoute('declarationDetails')).toBe(false);
   });
 
@@ -108,8 +147,6 @@ describe('independent Academy navigation foundation', () => {
     expect(isRTL('ar')).toBe(true);
     expect(t('academy.progress.title', 'fr')).toBe('Ma progression d’apprentissage');
     expect(t('academy.progress.title', 'ar')).toBe('تقدمي التعليمي');
-    expect(t('academy.missions.title', 'en')).toBe('Learning missions');
-    expect(t('academy.missions.title', 'ar')).toBe('مهام التعلم');
     expect(t('academy.search.title', 'ar')).toBe('البحث في الأكاديمية');
   });
 });

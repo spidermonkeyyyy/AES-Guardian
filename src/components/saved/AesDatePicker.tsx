@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   Modal,
+  Keyboard,
   Pressable,
   ScrollView,
   StyleProp,
@@ -56,6 +57,7 @@ export const AesDatePicker: React.FC<AesDatePickerProps> = ({
 
   const openPicker = () => {
     if (disabled) return;
+    Keyboard.dismiss();
     setDraftDate(parseIsoDate(value) ? value : undefined);
     setOpen(true);
   };
@@ -173,6 +175,7 @@ export const AesDatePicker: React.FC<AesDatePickerProps> = ({
                   title={t('datePicker.confirm', locale)}
                   onPress={confirmSelection}
                   disabled={!draftDate}
+                  style={!draftDate ? { opacity: 0.58 } : undefined}
                   testID={`${testID}-confirm`}
                 />
               </View>
@@ -210,11 +213,11 @@ const styles = StyleSheet.create({
     maxHeight: '90%',
     borderRadius: aesRadii.modal,
     borderWidth: 1,
-    padding: aesSpacing.sm,
+    padding: aesSpacing.md,
     gap: aesSpacing.md,
     ...aesShadows.raised,
   },
-  dialogContent: { gap: aesSpacing.md },
+  dialogContent: { gap: aesSpacing.md, paddingTop: aesSpacing.xs },
   actions: { flexWrap: 'wrap', gap: aesSpacing.sm },
   actionButton: { flex: 1, flexBasis: 120, minWidth: 120 },
 });

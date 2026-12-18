@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import AppText from '../../../components/AppText';
-import { useLayoutDirection } from '../../../localization';
+import { t, useLayoutDirection } from '../../../localization';
 import type { AcademyLocale } from '../types';
 import type { LocalizedText } from '../types';
 import type { ActivityOptionFeedback as OptionFeedback } from '../activities';
@@ -29,6 +29,9 @@ export const ActivityOptionFeedback: React.FC<ActivityOptionFeedbackProps> = ({
 
   return (
     <View style={[styles.container, { borderColor: palette.primaryAction }]} accessibilityRole="summary">
+      <AppText variant="label" style={getAcademyTextLayout(direction)}>
+        {t('academy.feedback.answerSpecific', locale)}
+      </AppText>
       {visible.map((entry) => (
         <View key={entry.optionId} style={styles.item}>
           <AppText variant="label" style={getAcademyTextLayout(direction)}>

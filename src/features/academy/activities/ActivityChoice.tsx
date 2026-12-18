@@ -1,7 +1,8 @@
 import React from 'react';
-import { StyleSheet, TouchableOpacity } from 'react-native';
+import { StyleSheet } from 'react-native';
 import AppText from '../../../components/AppText';
-import { useLayoutDirection } from '../../../localization';
+import { SanadPressable } from '../../../components/SanadPressable';
+import { getLayoutRowDirection, useLayoutDirection } from '../../../localization';
 import { useAesThemePalette } from '../../../theme/useAesThemePalette';
 import { getAcademyTextLayout } from '../usePublishedAcademy';
 
@@ -27,15 +28,20 @@ export const ActivityChoice: React.FC<ActivityChoiceProps> = ({
   const direction = useLayoutDirection();
   const palette = useAesThemePalette();
   return (
-    <TouchableOpacity
+    <SanadPressable
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ selected, disabled }}
       onPress={onPress}
       disabled={disabled}
+      disabledOpacity={0.6}
+      pressedOpacity={0.86}
+      rippleTone="surface"
+      clipRipple
       style={[
         styles.choice,
         {
+          flexDirection: getLayoutRowDirection(direction),
           backgroundColor: selected ? palette.banners.info.bg : palette.surface,
           borderColor: selected ? palette.primaryAction : palette.borderSubdued,
         },
@@ -44,7 +50,7 @@ export const ActivityChoice: React.FC<ActivityChoiceProps> = ({
     >
       <AppText style={[styles.text, getAcademyTextLayout(direction)]}>{label}</AppText>
       {selected ? <AppText variant="label" tone="secondary">✓</AppText> : null}
-    </TouchableOpacity>
+    </SanadPressable>
   );
 };
 
@@ -55,7 +61,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,

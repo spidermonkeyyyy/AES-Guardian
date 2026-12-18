@@ -61,7 +61,10 @@ export interface TransactionExecutor extends SqlQueryExecutor {
  * Database instance capable of initiating atomic transactions.
  */
 export interface TransactionalDatabase extends SqlQueryExecutor {
-  transaction<T>(fn: (tx: TransactionExecutor) => Promise<T>): Promise<T>;
+  transaction<T>(
+    fn: (tx: TransactionExecutor) => Promise<T>,
+    options?: { immediate?: boolean },
+  ): Promise<T>;
 }
 
 /** Result of scenario seeding */
@@ -191,7 +194,7 @@ export interface AesDeclaration {
    * 'sexual_assault' is NOT an occupational AES category in hospital literature
    * and is marked unverified/retained only for backwards compatibility with test fixtures.
    */
-  incident_type: AesIncidentType;
+  incident_type: LegacyAesIncidentType;
   /**
    * Description of the circumstances of the incident.
    * Free text; must not contain patient identifiers.
@@ -218,6 +221,26 @@ export interface AesDeclaration {
 }
 
 export type NurseIncidentStatus = 'draft' | 'recorded';
+export type PersonalExposureLifecycle =
+  | 'draft'
+  | 'recorded'
+  | 'under_follow_up'
+  | 'closed';
+export type BodyFluidCategory =
+  | 'blood'
+  | 'potentially_infectious_body_fluid'
+  | 'unknown';
+export type ExposureSetting =
+  | 'patient_care'
+  | 'specimen_handling'
+  | 'device_disposal'
+  | 'cleaning'
+  | 'other'
+  | 'unknown';
+export type PepNoteOwner = 'user';
+export type NurseIncidentDatePrecision = 'exact' | 'approximate' | 'unknown' | 'legacy';
+export type NurseIncidentTimePrecision = 'exact' | 'approximate' | 'unknown' | 'legacy';
+export type NurseIncidentCircumstancesCertainty = 'known' | 'partial' | 'unknown' | 'unanswered';
 
 export interface NurseFirstAidStepRecord {
   step: 'wash' | 'rinse' | 'antiseptic';
@@ -232,6 +255,13 @@ export interface NurseIncident {
   idempotency_key: string;
   incident_date: string | null;
   incident_time: string | null;
+  incident_date_precision?: NurseIncidentDatePrecision;
+  incident_date_start?: string | null;
+  incident_date_end?: string | null;
+  incident_time_precision?: NurseIncidentTimePrecision;
+  incident_time_start?: string | null;
+  incident_time_end?: string | null;
+  circumstances_certainty?: NurseIncidentCircumstancesCertainty;
   timezone_id: string;
   timezone_offset_minutes: number;
   exposure_type: 'percutaneous_exposure' | 'mucocutaneous_exposure' | 'other' | null;
@@ -243,6 +273,13 @@ export interface NurseIncident {
   source_context_ref: string | null;
   first_aid_steps_json: string;
   status: NurseIncidentStatus;
+  personal_lifecycle?: PersonalExposureLifecycle;
+  body_fluid_category?: BodyFluidCategory;
+  exposure_setting?: ExposureSetting;
+  user_pep_note?: string | null;
+  pep_note_owner?: PepNoteOwner;
+  personal_lifecycle_changed_at?: string | null;
+  closed_at?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -252,6 +289,13 @@ export type NurseIncidentDraft = Partial<
     NurseIncident,
     | 'incident_date'
     | 'incident_time'
+    | 'incident_date_precision'
+    | 'incident_date_start'
+    | 'incident_date_end'
+    | 'incident_time_precision'
+    | 'incident_time_start'
+    | 'incident_time_end'
+    | 'circumstances_certainty'
     | 'timezone_id'
     | 'timezone_offset_minutes'
     | 'exposure_type'
@@ -262,6 +306,10 @@ export type NurseIncidentDraft = Partial<
     | 'source_context_status'
     | 'source_context_ref'
     | 'first_aid_steps_json'
+    | 'body_fluid_category'
+    | 'exposure_setting'
+    | 'user_pep_note'
+    | 'pep_note_owner'
   >
 >;
 
@@ -287,10 +335,10 @@ export interface FollowUpMilestone {
 
 export interface NurseCarePlanProjection {
   id: number;
-  incident_id: number;
+  incident_id: number | null;
   owner_user_id: number;
   plan_version: string;
-  referent_type: 'occupational_health_physician' | 'designated_medical_referent';
+  referent_type: 'occupational_health_physician' | 'designated_medical_referent' | null;
   orientation_status: 'pending' | 'provided';
   consultation_occurred: ConsultationOccurred;
   consultation_date: string | null;
@@ -308,9 +356,23 @@ export interface ClinicianCarePlanProjection extends NurseCarePlanProjection {
   clinician_private_note: string | null;
 }
 
+export interface NurseIncidentExportSnapshot {
+  incident: NurseIncident;
+  carePlan: NurseCarePlanProjection | null;
+}
+
+export interface ClinicianIncidentExportSnapshot {
+  incident: NurseIncident;
+  carePlan: NurseCarePlanProjection | null;
+  carePlanAssignedToClinician: boolean;
+}
+
 export interface CarePlanDraft {
   incident_id: number;
   plan_version: string;
+  protocol_reviewer_name?: string;
+  protocol_reviewer_role?: string;
+  protocol_approval_date?: string;
   referent_type: 'occupational_health_physician' | 'designated_medical_referent';
   orientation_status?: 'pending' | 'provided';
   consultation_occurred?: ConsultationOccurred;
@@ -327,9 +389,33 @@ export interface CarePlanDraft {
   }>;
 }
 
+export interface StartupProtocolApprovalState {
+  active: boolean;
+  protocolVersion: string | null;
+  reviewerName: string | null;
+  reviewerRole: string | null;
+  approvalDate: string | null;
+}
+
+export interface AuthorizedCarePlanCreationInput {
+  requestingClinicianId: number;
+  startupApproval: StartupProtocolApprovalState;
+  draft: CarePlanDraft;
+  createdAt: string;
+}
+
 export interface ClinicianUnassignedIncident {
   id: number;
   incident_date: string | null;
+  incident_date_precision?: NurseIncidentDatePrecision;
+  incident_date_start?: string | null;
+  incident_date_end?: string | null;
+  incident_time?: string | null;
+  incident_time_precision?: NurseIncidentTimePrecision;
+  incident_time_start?: string | null;
+  incident_time_end?: string | null;
+  circumstances?: string | null;
+  circumstances_certainty?: NurseIncidentCircumstancesCertainty;
   exposure_type: NurseIncident['exposure_type'];
   is_synthetic: 0 | 1;
 }
@@ -354,15 +440,15 @@ export interface FollowUpReminder {
 export type AesIncidentType =
   | 'percutaneous_exposure'      // Piqûre / coupure — percutaneous injury (Source-verified)
   | 'mucocutaneous_exposure'     // Projection muqueuse ou cutanée (Source-verified)
-  | 'sexual_assault'             // UNVERIFIED: Retained for migration compatibility only
   | 'other';                     // Autre — requires free-text description
 
 export const AES_INCIDENT_TYPES: AesIncidentType[] = [
   'percutaneous_exposure',
   'mucocutaneous_exposure',
-  'sexual_assault',
   'other',
 ];
+
+export type LegacyAesIncidentType = AesIncidentType | 'sexual_assault';
 
 // ─── Phase 2C.3: Administrative Review Entities ───────────────────────────────
 
@@ -907,4 +993,6 @@ export interface DatabaseOptions {
   name: string;
   /** Enable WAL journal mode for better concurrent reads */
   enableWAL?: boolean;
+  /** Optional test-only key provider. Android production uses SanadKeystore. */
+  encryptionKeyProvider?: () => Promise<string>;
 }

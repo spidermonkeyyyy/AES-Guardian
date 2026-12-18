@@ -6,9 +6,6 @@
 export {
   initializeDatabase,
   getDatabase,
-  resetDatabaseForTesting,
-  DatabaseService,
-  AesGuardianDatabase,
   PreventionActionCreationUncertainError,
   CapaCreationOperationConflictError,
   CapaCreationOperationIntegrityError,
@@ -22,7 +19,11 @@ export {
 
 export type { SeedResult, ResetDemoScenarioResult } from './database';
 
+export * from './domain';
+export * from './diagnostics';
+
 export type {
+  ApplicationDatabase,
   DatabaseOptions,
   MutationResult,
   QueryResult,
@@ -31,6 +32,7 @@ export type {
   DemoUser,
   AesDeclaration,
   AesIncidentType,
+  LegacyAesIncidentType,
   AesGuardianRole,
   DeclarationStatus,
   AuditEvent,
@@ -64,6 +66,12 @@ export type {
   NurseIncident,
   NurseIncidentDraft,
   NurseIncidentStatus,
+  PersonalExposureLifecycle,
+  BodyFluidCategory,
+  ExposureSetting,
+  PepNoteOwner,
+  NurseIncidentExportSnapshot,
+  ClinicianIncidentExportSnapshot,
   NurseFirstAidStepRecord,
   ConsultationOccurred,
   ConsultationProvenance,

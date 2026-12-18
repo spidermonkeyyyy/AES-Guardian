@@ -27,6 +27,7 @@ import {
   SupportedLocale,
   t,
   isRTL,
+  RELEASE_LOCALES,
 } from '../../../localization';
 import { AesScreenContainer, AesButton } from '../components';
 import { RootStackParamList } from '../../../navigation/routes';
@@ -40,7 +41,6 @@ interface LanguageOption {
 
 const LANGUAGES: LanguageOption[] = [
   { code: 'fr', nativeLabel: 'Français' },
-  { code: 'en', nativeLabel: 'English' },
   { code: 'ar', nativeLabel: 'العربية' },
 ];
 
@@ -67,13 +67,28 @@ export const LanguageSelectionScreen: React.FC = () => {
       <View style={styles.content}>
         {/* Header Section */}
         <View style={styles.header}>
-          <AppText style={[styles.overline, { textAlign: rtl ? 'right' : 'left' }]}>
+          <AppText
+            style={[
+              styles.overline,
+              rtl
+                ? {
+                  letterSpacing: 0,
+                  textTransform: 'none',
+                  textAlign: 'right',
+                  writingDirection: 'rtl',
+                }
+                : {
+                  textAlign: 'left',
+                  writingDirection: 'ltr',
+                },
+            ]}
+          >
             {t('onboarding.lang.overline', selectedLanguage)}
           </AppText>
-          <AppText style={[styles.title, { textAlign: rtl ? 'right' : 'left' }]}>
+          <AppText style={[styles.title, { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }]}>
             {t('onboarding.lang.title', selectedLanguage)}
           </AppText>
-          <AppText style={[styles.subtitle, { textAlign: rtl ? 'right' : 'left' }]}>
+          <AppText style={[styles.subtitle, { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }]}>
             {t('onboarding.lang.subtitle', selectedLanguage)}
           </AppText>
         </View>

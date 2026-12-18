@@ -1,12 +1,14 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as ReactNative from 'react-native';
 import { Button, Text as UiKittenText, useTheme as useEvaTheme } from '@ui-kitten/components';
 import { AppIcon } from '../../components/AppIcon';
 import AppText from '../../components/AppText';
 import { AppTextInput } from '../../components/AppTextInput';
 import { getLocale, resolveLayoutDirection, setLocale } from '../../localization';
-import { ThemeProvider, useTheme as useSanadTheme } from '../ThemeContext';
+import { THEME_STORAGE_KEY, ThemeProvider, useTheme as useSanadTheme } from '../ThemeContext';
 import { darkTheme, getThemeColors, lightTheme } from '../tokens/colors';
 import { appFontFamilies, getAppFontFamily } from '../tokens/fontFamilies';
 import {
@@ -63,12 +65,15 @@ function contrastRatio(foreground: string, background: string) {
 }
 
 describe('SANAD UI Kitten provider foundation', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     act(() => setLocale('fr'));
+    await AsyncStorage.clear();
+    jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue('light');
   });
 
   afterEach(() => {
     act(() => setLocale('fr'));
+    jest.restoreAllMocks();
   });
 
   it('renders real UI Kitten components and preserves the SANAD provider and shared component layer', () => {
@@ -99,6 +104,64 @@ describe('SANAD UI Kitten provider foundation', () => {
     expect(dark['background-basic-color-1']).toBe(darkTheme.colors.background);
     expect(dark['text-basic-color']).toBe(darkTheme.colors.foreground);
     expect(dark['color-danger-500']).toBe(getThemeColors(true).danger);
+  });
+
+  it('supports system, light, and dark selection and persists the selected preference', async () => {
+    const colorScheme = jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue('light');
+    const ThemeModeProbe = () => {
+      const { themeMode, isDark, setThemeMode } = useSanadTheme();
+      return (
+        <>
+          <UiKittenText testID="theme-mode-probe">{themeMode}</UiKittenText>
+          <UiKittenText testID="theme-dark-probe">{isDark ? 'dark' : 'light'}</UiKittenText>
+          <Button testID="theme-system" onPress={() => setThemeMode('system')}>System</Button>
+          <Button testID="theme-light" onPress={() => setThemeMode('light')}>Light</Button>
+          <Button testID="theme-dark" onPress={() => setThemeMode('dark')}>Dark</Button>
+        </>
+      );
+    };
+
+    const mounted = render(
+      <Wrapper>
+        <ThemeModeProbe />
+      </Wrapper>,
+    );
+
+    await waitFor(() => expect(mounted.getByTestId('theme-mode-probe').props.children).toBe('system'));
+    expect(mounted.getByTestId('theme-dark-probe').props.children).toBe('light');
+
+    colorScheme.mockReturnValue('dark');
+    mounted.rerender(
+      <Wrapper>
+        <ThemeModeProbe />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mounted.getByTestId('theme-dark-probe').props.children).toBe('dark'));
+    fireEvent.press(mounted.getByTestId('theme-light'));
+    await waitFor(async () => {
+      expect(await AsyncStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
+    });
+    expect(mounted.getByTestId('theme-dark-probe').props.children).toBe('light');
+
+    fireEvent.press(mounted.getByTestId('theme-dark'));
+    await waitFor(async () => {
+      expect(await AsyncStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
+    });
+    expect(mounted.getByTestId('theme-dark-probe').props.children).toBe('dark');
+
+    fireEvent.press(mounted.getByTestId('theme-system'));
+    await waitFor(async () => {
+      expect(await AsyncStorage.getItem(THEME_STORAGE_KEY)).toBe('system');
+    });
+    expect(mounted.getByTestId('theme-dark-probe').props.children).toBe('dark');
+
+    mounted.unmount();
+    const restored = render(
+      <Wrapper>
+        <ThemeModeProbe />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(restored.getByTestId('theme-mode-probe').props.children).toBe('system'));
   });
 
   it('uses readable dark danger text without changing destructive button colors', () => {

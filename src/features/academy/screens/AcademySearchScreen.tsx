@@ -1,27 +1,30 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
-  ScrollView,
+  FlatList,
   StyleSheet,
   TextInput,
-  TouchableOpacity,
   View,
+  type ListRenderItem,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import AppText from '../../../components/AppText';
+import { SanadPressable } from '../../../components/SanadPressable';
 import { AesScreenHeader } from '../../aes-guardian/components';
 import { t, getLayoutRowDirection, useLayoutDirection, useLocale } from '../../../localization';
 import { useAesThemePalette } from '../../../theme/useAesThemePalette';
 import type { RootStackParamList } from '../../../navigation/routes';
 import { AcademyLoadStateView } from './AcademyLoadStateView';
 import { getAcademyTextLayout, usePublishedAcademy } from '../usePublishedAcademy';
-import type { AcademyMission } from '../missions';
 import {
+  ACADEMY_SEARCH_CATEGORIES,
   buildAcademySearchIndex,
   getAcademySearchTypeKey,
   searchAcademyIndex,
+  type AcademySearchResultType,
 } from '../search-index';
+import { normalizeAcademySearchText } from '../search-utils';
 
 type Navigation = NativeStackNavigationProp<RootStackParamList>;
 
@@ -32,14 +35,31 @@ export const AcademySearchScreen: React.FC = () => {
   const palette = useAesThemePalette();
   const { state, retry } = usePublishedAcademy();
   const [query, setQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<'all' | AcademySearchResultType>('all');
   const pack = state.status === 'ready' ? state.content.pack : undefined;
   const index = useMemo(
     () => pack ? buildAcademySearchIndex(pack, locale) : [],
     [locale, pack],
   );
+  const categoryCounts = useMemo(() => {
+    const counts: Record<AcademySearchResultType, number> = {
+      module: 0,
+      lesson: 0,
+      glossary: 0,
+      reference: 0,
+    };
+    for (const item of index) {
+      counts[item.type] += 1;
+    }
+    return counts;
+  }, [index]);
   const results = useMemo(
-    () => searchAcademyIndex(index, query),
-    [index, query],
+    () => searchAcademyIndex(
+      index,
+      query,
+      selectedCategory === 'all' ? undefined : { categories: [selectedCategory] },
+    ),
+    [index, query, selectedCategory],
   );
 
   const backToAcademy = () => {
@@ -47,31 +67,7 @@ export const AcademySearchScreen: React.FC = () => {
     else navigation.navigate('academy');
   };
 
-  if (state.status !== 'ready') {
-    return (
-      <SafeAreaView style={[styles.screen, { backgroundColor: palette.canvas }]}>
-        <AesScreenHeader title={t('academy.search.title', locale)} wrapText onBack={backToAcademy} />
-        <AcademyLoadStateView state={state.status} onRetry={retry} />
-      </SafeAreaView>
-    );
-  }
-
-  const openMissionTarget = (mission: AcademyMission) => {
-    switch (mission.kind) {
-      case 'module':
-        navigation.navigate('academyModule', { moduleId: mission.moduleId });
-        return;
-      case 'lesson':
-      case 'activity':
-      case 'scenario':
-        navigation.navigate('academyLesson', {
-          moduleId: mission.moduleId,
-          lessonId: mission.lessonId,
-        });
-    }
-  };
-
-  const openResult = (result: (typeof results)[number]) => {
+  const openResult = useCallback((result: (typeof results)[number]) => {
     switch (result.target.kind) {
       case 'module':
         navigation.navigate('academyModule', { moduleId: result.target.moduleId });
@@ -86,22 +82,74 @@ export const AcademySearchScreen: React.FC = () => {
       case 'glossary':
         navigation.navigate('academyGlossary', { termId: result.target.termId });
         return;
-      case 'mission':
-        openMissionTarget(result.target.mission);
     }
-  };
+  }, [navigation]);
 
-  const noQuery = query.trim().length === 0;
+  const noQuery = !normalizeAcademySearchText(query);
+  const visibleResults = useMemo(
+    () => (index.length === 0 || (noQuery && selectedCategory === 'all') ? [] : results),
+    [index.length, noQuery, results, selectedCategory],
+  );
+  const keyExtractor = useCallback((result: (typeof results)[number]) => result.stableId, []);
+
+  const renderResult = useCallback<ListRenderItem<(typeof results)[number]>>(({ item: result }) => {
+    const typeLabel = t(getAcademySearchTypeKey(result.type), locale);
+    const accessibilityLabel = `${typeLabel}: ${result.title}`;
+    return (
+      <SanadPressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityHint={result.description}
+        onPress={() => openResult(result)}
+        pressedOpacity={0.86}
+        rippleTone="surface"
+        clipRipple
+        style={[styles.resultCard, { backgroundColor: palette.surface, borderColor: palette.borderSubdued }]}
+        testID={`academy-search-result-${result.stableId}`}
+      >
+        <View style={[styles.resultHeader, { flexDirection: getLayoutRowDirection(direction) }]}>
+          <AppText variant="metadata" tone="secondary" style={getAcademyTextLayout(direction)}>
+            {typeLabel}
+          </AppText>
+          <AppText accessibilityRole="header" variant="card" style={[styles.resultTitle, getAcademyTextLayout(direction)]}>
+            {result.title}
+          </AppText>
+        </View>
+        <AppText tone="secondary" style={getAcademyTextLayout(direction)}>
+          {result.description}
+        </AppText>
+      </SanadPressable>
+    );
+  }, [direction, locale, openResult, palette.borderSubdued, palette.surface]);
+
+  if (state.status !== 'ready') {
+    return (
+      <SafeAreaView style={[styles.screen, { backgroundColor: palette.canvas }]}>
+        <AesScreenHeader title={t('academy.search.title', locale)} wrapText onBack={backToAcademy} />
+        <AcademyLoadStateView state={state.status} onRetry={retry} />
+      </SafeAreaView>
+    );
+  }
+
+  const selectedCategoryLabel = selectedCategory === 'all'
+    ? t('academy.search.filter.all', locale)
+    : t(getAcademySearchTypeKey(selectedCategory), locale);
   const emptyMessage = index.length === 0
     ? t('academy.search.noPublishedContent', locale)
-    : noQuery
-      ? t('academy.search.prompt', locale)
-      : t('academy.search.noResults', locale);
+    : selectedCategory !== 'all' && categoryCounts[selectedCategory] === 0
+      ? t('academy.search.noCategoryPublished', locale).replace('{category}', selectedCategoryLabel)
+      : noQuery && selectedCategory === 'all'
+        ? t('academy.search.prompt', locale)
+        : selectedCategory !== 'all'
+          ? t('academy.search.noCategoryResults', locale).replace('{category}', selectedCategoryLabel)
+          : t('academy.search.noResults', locale);
   const emptyTestID = index.length === 0
     ? 'academy-search-no-published-content'
-    : noQuery
-      ? 'academy-search-prompt'
-      : 'academy-search-empty';
+    : selectedCategory !== 'all' && categoryCounts[selectedCategory] === 0
+      ? 'academy-search-category-empty'
+      : noQuery && selectedCategory === 'all'
+        ? 'academy-search-prompt'
+        : 'academy-search-empty';
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: palette.canvas }]} testID="academy-search-screen">
@@ -131,21 +179,84 @@ export const AcademySearchScreen: React.FC = () => {
           testID="academy-search-input"
         />
         {query.length > 0 ? (
-          <TouchableOpacity
+          <SanadPressable
             accessibilityRole="button"
             accessibilityLabel={t('academy.search.clear', locale)}
             onPress={() => setQuery('')}
+            pressedOpacity={0.82}
+            rippleTone="surface"
+            clipRipple
             style={styles.clearButton}
             testID="academy-search-clear"
           >
             <AppText style={{ color: palette.primaryAction }}>
               {t('academy.search.clear', locale)}
             </AppText>
-          </TouchableOpacity>
+          </SanadPressable>
         ) : null}
       </View>
-      <ScrollView contentContainerStyle={styles.results} testID="academy-search-results">
-        {noQuery || results.length === 0 ? (
+      {index.length > 0 ? (
+        <View
+          style={[styles.filterRow, { flexDirection: getLayoutRowDirection(direction) }]}
+          testID="academy-search-filters"
+        >
+          <SanadPressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: selectedCategory === 'all' }}
+            accessibilityLabel={t('academy.search.filter.all', locale)}
+            onPress={() => setSelectedCategory('all')}
+            pressedOpacity={0.86}
+            rippleTone="surface"
+            clipRipple
+            style={[
+              styles.filterChip,
+              {
+                borderColor: selectedCategory === 'all' ? palette.primaryAction : palette.borderSubdued,
+                backgroundColor: selectedCategory === 'all' ? palette.banners.info.bg : palette.surface,
+              },
+            ]}
+            testID="academy-search-filter-all"
+          >
+            <AppText variant="metadata" style={getAcademyTextLayout(direction)}>
+              {t('academy.search.filter.all', locale)}
+            </AppText>
+          </SanadPressable>
+          {ACADEMY_SEARCH_CATEGORIES.map((category) => {
+            const selected = selectedCategory === category;
+            const categoryLabel = t(getAcademySearchTypeKey(category), locale);
+            const count = categoryCounts[category];
+            return (
+              <SanadPressable
+                key={category}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                accessibilityLabel={`${categoryLabel} (${count})`}
+                onPress={() => setSelectedCategory(category)}
+                pressedOpacity={0.86}
+                rippleTone="surface"
+                clipRipple
+                style={[
+                  styles.filterChip,
+                  {
+                    borderColor: selected ? palette.primaryAction : palette.borderSubdued,
+                    backgroundColor: selected ? palette.banners.info.bg : palette.surface,
+                  },
+                ]}
+                testID={`academy-search-filter-${category}`}
+              >
+                <AppText variant="metadata" style={getAcademyTextLayout(direction)}>
+                  {`${categoryLabel} (${count})`}
+                </AppText>
+              </SanadPressable>
+            );
+          })}
+        </View>
+      ) : null}
+      <FlatList
+        data={visibleResults}
+        keyExtractor={keyExtractor}
+        renderItem={renderResult}
+        ListEmptyComponent={
           <View
             style={[styles.emptyCard, { backgroundColor: palette.surface, borderColor: palette.borderSubdued }]}
             accessibilityRole="summary"
@@ -155,34 +266,15 @@ export const AcademySearchScreen: React.FC = () => {
               {emptyMessage}
             </AppText>
           </View>
-        ) : results.map((result) => {
-          const typeLabel = t(getAcademySearchTypeKey(result.type), locale);
-          const accessibilityLabel = `${typeLabel}: ${result.title}`;
-          return (
-            <TouchableOpacity
-              key={result.stableId}
-              accessibilityRole="button"
-              accessibilityLabel={accessibilityLabel}
-              accessibilityHint={result.description}
-              onPress={() => openResult(result)}
-              style={[styles.resultCard, { backgroundColor: palette.surface, borderColor: palette.borderSubdued }]}
-              testID={`academy-search-result-${result.stableId}`}
-            >
-              <View style={[styles.resultHeader, { flexDirection: getLayoutRowDirection(direction) }]}>
-                <AppText variant="metadata" tone="secondary" style={getAcademyTextLayout(direction)}>
-                  {typeLabel}
-                </AppText>
-                <AppText accessibilityRole="header" variant="card" style={[styles.resultTitle, getAcademyTextLayout(direction)]}>
-                  {result.title}
-                </AppText>
-              </View>
-              <AppText tone="secondary" style={getAcademyTextLayout(direction)}>
-                {result.description}
-              </AppText>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
+        }
+        contentContainerStyle={styles.results}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+        initialNumToRender={12}
+        maxToRenderPerBatch={10}
+        windowSize={7}
+        testID="academy-search-results"
+      />
     </SafeAreaView>
   );
 };
@@ -191,7 +283,16 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   searchRow: { paddingHorizontal: 20, paddingTop: 16, gap: 8, alignItems: 'center' },
   searchInput: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, fontSize: 16 },
-  clearButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 },
+  clearButton: { minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  filterRow: { paddingHorizontal: 20, paddingTop: 12, flexWrap: 'wrap', gap: 8 },
+  filterChip: {
+    borderWidth: 1,
+    borderRadius: 999,
+    minHeight: 48,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
   results: { padding: 20, gap: 12, paddingBottom: 32 },
   emptyCard: { borderWidth: 1, borderRadius: 14, padding: 20 },
   emptyText: { lineHeight: 24 },

@@ -25,7 +25,7 @@ describe('shared Hugeicons and typography foundation', () => {
   });
 
   it('uses verified registry entries and centralized size and stroke tokens', () => {
-    expect(Object.keys(appIconRegistry)).toHaveLength(66);
+    expect(Object.keys(appIconRegistry)).toHaveLength(67);
     expect(Object.values(appIconRegistry).every(Boolean)).toBe(true);
     expect(iconSizes).toEqual({ xs: 12, sm: 16, md: 20, lg: 24, xl: 32, display: 48 });
     expect(iconStrokeWidths).toEqual({ compact: 1.5, standard: 1.75, strong: 2 });
@@ -37,6 +37,7 @@ describe('shared Hugeicons and typography foundation', () => {
         'alert-triangle': expect.anything(),
         'book-open': expect.anything(),
         'document-add': expect.anything(),
+        download: expect.anything(),
         lock: expect.anything(),
         search: expect.anything(),
         sparkles: expect.anything(),

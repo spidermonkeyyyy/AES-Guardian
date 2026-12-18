@@ -5,9 +5,10 @@ import { Button } from '@ui-kitten/components';
 import {
   getDatabase,
   initializeDatabase,
-  resetDatabaseForTesting,
   useDemoRoleStore,
 } from '../../../core';
+import { resetDatabaseForTesting } from '../../../core/testing';
+import { getDatabaseForTesting } from '../../../core/database';
 import { setLocale, t } from '../../../localization';
 import { ThemeProvider, useTheme } from '../../../theme/ThemeContext';
 import { SanadUiKittenProvider } from '../../../theme/SanadUiKittenProvider';
@@ -124,7 +125,7 @@ describe('DeclarationListScreen controlled UI Kitten migration', () => {
       response_text: 'Protective equipment clarified',
     });
 
-    const foreignUserId = await db.insertDemoUser({
+    const foreignUserId = await getDatabaseForTesting().insertDemoUser({
       username: 'prof.demo.foreign.list',
       display_name: 'Autre Professionnel Exposé (Démo)',
       role: 'exposed_professional',
@@ -221,33 +222,6 @@ describe('DeclarationListScreen controlled UI Kitten migration', () => {
 
     fireEvent.press(screen.getByTestId('new-declaration-button'));
     expect(mockNavigate).toHaveBeenLastCalledWith('newDeclaration');
-  });
-
-  it('keeps admin-reviewer scoping, filter behavior, and queue navigation unchanged', async () => {
-    useDemoRoleStore.getState().setRole('admin_reviewer');
-    render(
-      <TestProviders>
-        <DeclarationListScreen />
-      </TestProviders>,
-    );
-
-    expect(await screen.findByText('Toutes les déclarations')).toBeTruthy();
-    expect(await screen.findByTestId(`declaration-card-${foreignDeclarationId}`)).toBeTruthy();
-    expect(screen.queryByTestId('new-declaration-button')).toBeNull();
-
-    fireEvent.press(screen.getByTestId('filter-chip-submitted'));
-    await waitFor(() => {
-      expect(screen.getByTestId(`declaration-card-${declarationIds.submitted}`)).toBeTruthy();
-      expect(screen.getByTestId(`declaration-card-${foreignDeclarationId}`)).toBeTruthy();
-      expect(screen.queryByTestId(`declaration-card-${declarationIds.draft}`)).toBeNull();
-    });
-
-    fireEvent.press(screen.getByTestId(`declaration-card-${foreignDeclarationId}`));
-    expect(mockNavigate).toHaveBeenLastCalledWith('declarationDetails', {
-      declarationId: foreignDeclarationId,
-    });
-    fireEvent.press(screen.getByTestId('admin-queue-shortcut'));
-    expect(mockNavigate).toHaveBeenLastCalledWith('adminReviewQueue');
   });
 
   it('keeps every filter operable, selected-state aware, and at least 48 dp high', async () => {
@@ -444,14 +418,6 @@ describe('DeclarationListScreen controlled UI Kitten migration', () => {
     await waitFor(() => expect(screen.getByText(t('list.searchEmpty'))).toBeTruthy());
     expect(screen.queryByTestId(`declaration-card-${foreignDeclarationId}`)).toBeNull();
 
-    useDemoRoleStore.getState().setRole('admin_reviewer');
-    await screen.findByText('Toutes les déclarations');
-    fireEvent.changeText(screen.getByTestId('declaration-search-input'), '2026-03-05');
-    const foreignRow = await screen.findByTestId(`declaration-card-${foreignDeclarationId}`);
-    fireEvent.press(foreignRow);
-    expect(mockNavigate).toHaveBeenLastCalledWith('declarationDetails', {
-      declarationId: foreignDeclarationId,
-    });
   });
 
   it('keeps the SANAD canvas and row surfaces synchronized with light and dark theme changes', async () => {

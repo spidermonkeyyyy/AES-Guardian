@@ -9,34 +9,34 @@ import {
   View,
   ScrollView,
   StyleSheet,
-  StatusBar,
   ViewStyle,
   StyleProp,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { aesSpacing } from '../../../theme/tokens';
 import { useTheme } from '../../../theme/ThemeContext';
 
 export interface AesScreenContainerProps {
   children: React.ReactNode;
   scrollable?: boolean;
+  keyboardAware?: boolean;
   backgroundColor?: string;
   style?: StyleProp<ViewStyle>;
   contentContainerStyle?: StyleProp<ViewStyle>;
   testID?: string;
-  statusBarStyle?: 'dark-content' | 'light-content';
 }
 
 export const AesScreenContainer: React.FC<AesScreenContainerProps> = ({
   children,
   scrollable = false,
+  keyboardAware = false,
   backgroundColor,
   style,
   contentContainerStyle,
   testID,
-  statusBarStyle,
 }) => {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const surfaceColor = backgroundColor ?? colors.background;
 
   return (
@@ -45,20 +45,28 @@ export const AesScreenContainer: React.FC<AesScreenContainerProps> = ({
       style={[styles.safeArea, { backgroundColor: surfaceColor }]}
       testID={testID}
     >
-      <StatusBar
-        barStyle={statusBarStyle ?? (isDark ? 'light-content' : 'dark-content')}
-        backgroundColor={surfaceColor}
-        animated
-      />
       {scrollable ? (
-        <ScrollView
-          style={[styles.container, { backgroundColor: surfaceColor }, style]}
-          contentContainerStyle={[styles.scrollContent, contentContainerStyle]}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {children}
-        </ScrollView>
+        keyboardAware ? (
+          <KeyboardAwareScrollView
+            style={[styles.container, { backgroundColor: surfaceColor }, style]}
+            contentContainerStyle={[styles.scrollContent, contentContainerStyle]}
+            keyboardDismissMode="on-drag"
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {children}
+          </KeyboardAwareScrollView>
+        ) : (
+          <ScrollView
+            style={[styles.container, { backgroundColor: surfaceColor }, style]}
+            contentContainerStyle={[styles.scrollContent, contentContainerStyle]}
+            keyboardDismissMode="on-drag"
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {children}
+          </ScrollView>
+        )
       ) : (
         <View style={[styles.container, { backgroundColor: surfaceColor }, style]}>
           {children}

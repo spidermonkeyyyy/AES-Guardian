@@ -46,8 +46,7 @@ describe('Phase 2D.1.1 — Content Safety: Localization', () => {
       for (const [key, value] of Object.entries(dict)) {
         if (
           key.startsWith('help.') ||
-          key.startsWith('glossary.') ||
-          key.startsWith('helpGlossary.')
+          key.startsWith('glossary.')
         ) {
           lines.push(`[${locale}] ${key}: ${value}`);
         }
@@ -151,7 +150,7 @@ describe('Phase 2D.1.1 — Content Safety: Localization', () => {
   });
 
   test('all Phase 2D.1 help and glossary keys are non-empty in FR, EN, and AR', () => {
-    const keyPrefixes = ['help.section', 'glossary.term', 'helpGlossary.'];
+    const keyPrefixes = ['help.section', 'glossary.term'];
     for (const locale of SUPPORTED_LOCALES) {
       const dict = translations[locale] as Record<string, string>;
       for (const [key, value] of Object.entries(dict)) {

@@ -1,5 +1,14 @@
 import React from 'react';
-import { Alert, BackHandler, StyleSheet } from 'react-native';
+import {
+  Alert,
+  BackHandler,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+} from 'react-native';
 
 // Extend default timeout for potentially slow async UI rendering
 jest.setTimeout(25000);
@@ -10,10 +19,10 @@ import { SubmissionConfirmationScreen } from '../screens/SubmissionConfirmationS
 import { AnimatedAppIcon } from '../../../components/AnimatedAppIcon';
 import {
   initializeDatabase,
-  resetDatabaseForTesting,
   getDatabase,
   useDemoRoleStore,
 } from '../../../core';
+import { resetDatabaseForTesting } from '../../../core/testing';
 import { ThemeProvider } from '../../../theme/ThemeContext';
 import { setLocale, getLocale, t } from '../../../localization';
 import { triggerTactileFeedback } from '../../../utils/haptics';
@@ -26,6 +35,12 @@ jest.mock('../../../utils/haptics', () => ({
 const mockNavigate = jest.fn();
 const mockReplace = jest.fn();
 const mockGoBack = jest.fn();
+const mockReset = jest.fn();
+const mockDispatch = jest.fn();
+const mockNavigationListeners = new Map<
+  string,
+  Array<(event: { preventDefault: () => void; data: { action: unknown } }) => void>
+>();
 let mockRouteParams: { params?: any } = { params: {} };
 
 declare global {
@@ -73,6 +88,22 @@ jest.mock('@react-navigation/native', () => {
       navigate: mockNavigate,
       replace: mockReplace,
       goBack: mockGoBack,
+      reset: mockReset,
+      dispatch: mockDispatch,
+      addListener: (eventName: string, listener: (event: {
+        preventDefault: () => void;
+        data: { action: unknown };
+      }) => void) => {
+        const listeners = mockNavigationListeners.get(eventName) ?? [];
+        listeners.push(listener);
+        mockNavigationListeners.set(eventName, listeners);
+        return () => {
+          mockNavigationListeners.set(
+            eventName,
+            (mockNavigationListeners.get(eventName) ?? []).filter(item => item !== listener),
+          );
+        };
+      },
     }),
     useRoute: () => ({
       params: mockRouteParams.params,
@@ -84,6 +115,7 @@ jest.mock('@react-navigation/native', () => {
 describe('AES Guardian Phase 2E.1.3: Batch 3 Guided Declaration Workflow', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockNavigationListeners.clear();
     globalThis.__declarationReduceMotion = false;
     mockRouteParams = { params: {} };
     setLocale('fr');
@@ -132,6 +164,7 @@ describe('AES Guardian Phase 2E.1.3: Batch 3 Guided Declaration Workflow', () =>
           <DeclarationFormScreen />
         </ThemeProvider>,
       );
+      expect(component.UNSAFE_queryAllByType(StatusBar)).toHaveLength(0);
 
       fireEvent.press(component.getByTestId('theme-light'));
       expect(StyleSheet.flatten(component.getByTestId('aes-declaration-form-screen').props.style).backgroundColor)
@@ -173,6 +206,27 @@ describe('AES Guardian Phase 2E.1.3: Batch 3 Guided Declaration Workflow', () =>
       expect(getByTestId('declaration-next-step-button')).toBeTruthy();
       expect(getByTestId('declaration-department-code-field-optional')).toBeTruthy();
       expect(getByTestId('declaration-notes-field-optional')).toBeTruthy();
+    });
+
+    it('keeps the wizard keyboard-aware and dismisses the keyboard on form drag', () => {
+      const component = render(
+        <ThemeProvider>
+          <DeclarationFormScreen />
+        </ThemeProvider>,
+      );
+      const keyboardAvoidingView = component.UNSAFE_getByType(KeyboardAvoidingView);
+      const scrollView = component.UNSAFE_getByType(ScrollView);
+      const dismissKeyboard = jest.spyOn(Keyboard, 'dismiss');
+
+      expect(keyboardAvoidingView.props.behavior).toBe(
+        Platform.OS === 'ios' ? 'padding' : 'height',
+      );
+      expect(scrollView.props.keyboardShouldPersistTaps).toBe('handled');
+      expect(scrollView.props.keyboardDismissMode).toBe('on-drag');
+      act(() => scrollView.props.onScrollBeginDrag());
+      expect(dismissKeyboard).toHaveBeenCalledTimes(1);
+
+      dismissKeyboard.mockRestore();
     });
 
     it('allows the declaration action row to wrap on narrow screens', async () => {
@@ -240,7 +294,7 @@ describe('AES Guardian Phase 2E.1.3: Batch 3 Guided Declaration Workflow', () =>
       });
     });
 
-    it('keeps the declaration open on Step 1 when Android hardware back has an invalid date', async () => {
+    it('allows clean Step 1 back exit when Android hardware back has an invalid date', async () => {
       let hardwareBackHandler: (() => boolean | null | undefined) | undefined;
       const remove = jest.fn();
       const listenerSpy = jest.spyOn(BackHandler, 'addEventListener').mockImplementation(
@@ -263,11 +317,39 @@ describe('AES Guardian Phase 2E.1.3: Batch 3 Guided Declaration Workflow', () =>
       });
 
       expect(hardwareBackHandler?.()).toBe(true);
-      expect(screen.getByTestId('declaration-step-1')).toBeTruthy();
-      expect(screen.getByText(t('validation.incidentDateRequired', 'fr'))).toBeTruthy();
-      expect(mockGoBack).not.toHaveBeenCalled();
+      await waitFor(() => {
+        expect(mockGoBack).toHaveBeenCalled();
+      });
 
       listenerSpy.mockRestore();
+    });
+
+    it('supports Step 5 section edit and return-to-review', async () => {
+      const component = render(
+        <ThemeProvider>
+          <DeclarationFormScreen />
+        </ThemeProvider>,
+      );
+      await waitFor(() => expect(component.getByTestId('declaration-step-1')).toBeTruthy());
+
+      for (let step = 1; step < 5; step += 1) {
+        await act(async () => {
+          fireEvent.press(component.getByTestId('declaration-next-step-button'));
+        });
+      }
+      expect(component.getByTestId('declaration-step-5')).toBeTruthy();
+
+      fireEvent.press(component.getByTestId('declaration-summary-edit-step-1'));
+      expect(component.getByTestId('declaration-step-1')).toBeTruthy();
+      expect(component.getByText('Retour au récapitulatif')).toBeTruthy();
+      expect(component.getByTestId('declaration-next-step-button')).toBeTruthy();
+
+      await act(async () => {
+        fireEvent.press(component.getByTestId('declaration-next-step-button'));
+      });
+      await waitFor(() => {
+        expect(component.getByTestId('declaration-step-5')).toBeTruthy();
+      });
     });
 
     it('protects rapid next-step presses from duplicate transitions', async () => {
@@ -427,6 +509,45 @@ describe('AES Guardian Phase 2E.1.3: Batch 3 Guided Declaration Workflow', () =>
       });
     });
 
+    it('prevents duplicate declaration drafts from rapid repeated save presses', async () => {
+      const db = getDatabase();
+      const createDraft = db.createDraft.bind(db);
+      let releaseCreate!: () => void;
+      let signalCreateStarted!: () => void;
+      const createGate = new Promise<void>(resolve => { releaseCreate = resolve; });
+      const createStarted = new Promise<void>(resolve => { signalCreateStarted = resolve; });
+      const createSpy = jest.spyOn(db, 'createDraft').mockImplementation(async (draft, userId) => {
+        signalCreateStarted();
+        await createGate;
+        return createDraft(draft, userId);
+      });
+
+      const { getByTestId } = render(
+        <ThemeProvider>
+          <DeclarationFormScreen />
+        </ThemeProvider>
+      );
+      await waitFor(() => {
+        expect(getByTestId('declaration-incident-date-input').props.value).toBeTruthy();
+      });
+      fireEvent.changeText(getByTestId('declaration-department-code-input'), 'EMERG-09');
+
+      await act(async () => {
+        fireEvent.press(getByTestId('declaration-save-draft-button'));
+        fireEvent.press(getByTestId('declaration-save-draft-button'));
+      });
+      await createStarted;
+      expect(createSpy).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        releaseCreate();
+      });
+      await waitFor(async () => {
+        const drafts = await db.getDeclarations({ requestingUserId: 1 });
+        expect(drafts.filter(draft => draft.department_code === 'EMERG-09')).toHaveLength(1);
+      });
+    });
+
     it('auto-saves draft to SQLite database on step transition', async () => {
       const screen = render(
         <ThemeProvider>
@@ -563,6 +684,8 @@ describe('AES Guardian Phase 2E.1.3: Batch 3 Guided Declaration Workflow', () =>
           })
         );
       });
+      expect(triggerTactileFeedback).toHaveBeenCalledTimes(1);
+      expect(triggerTactileFeedback).toHaveBeenCalledWith('importantAction');
     });
 
     it('renders cleanly in English and Arabic without raw localization keys', () => {
@@ -662,6 +785,91 @@ describe('AES Guardian Phase 2E.1.3: Batch 3 Guided Declaration Workflow', () =>
       expect(getByTestId('declaration-department-code-input').props.value).toBe('ICU-12');
     });
 
+    it('keeps the declaration open when saving fails during back navigation', async () => {
+      const alertSpy = jest.spyOn(Alert, 'alert');
+      const db = getDatabase();
+      jest.spyOn(db, 'createDraft').mockRejectedValueOnce(new Error('SQLite write fault'));
+
+      const { getByTestId } = render(
+        <ThemeProvider>
+          <DeclarationFormScreen />
+        </ThemeProvider>
+      );
+
+      await waitFor(() => {
+        expect(getByTestId('declaration-incident-date-input').props.value).toBeTruthy();
+      });
+      fireEvent.changeText(getByTestId('declaration-department-code-input'), 'EMERG-09');
+
+      await act(async () => {
+        fireEvent.press(getByTestId('declaration-back-button'));
+      });
+
+      expect(alertSpy).toHaveBeenCalledWith(
+        'Échec de l\'enregistrement',
+        'Impossible d\'enregistrer le brouillon localement. Vos modifications restent conservées à l\'écran.'
+      );
+      expect(mockGoBack).not.toHaveBeenCalled();
+      expect(getByTestId('declaration-department-code-input').props.value).toBe('EMERG-09');
+    });
+
+    it('prevents external route removal when the declaration draft cannot be saved', async () => {
+      const alertSpy = jest.spyOn(Alert, 'alert');
+      jest.spyOn(getDatabase(), 'createDraft').mockRejectedValueOnce(new Error('SQLite write fault'));
+      const { getByTestId } = render(
+        <ThemeProvider>
+          <DeclarationFormScreen />
+        </ThemeProvider>
+      );
+      await waitFor(() => {
+        expect(getByTestId('declaration-incident-date-input').props.value).toBeTruthy();
+      });
+      fireEvent.changeText(getByTestId('declaration-department-code-input'), 'EMERG-10');
+      const event = { preventDefault: jest.fn(), data: { action: { type: 'GO_BACK' } } };
+
+      act(() => {
+        mockNavigationListeners.get('beforeRemove')?.forEach(listener => listener(event));
+      });
+
+      await waitFor(() => {
+        expect(alertSpy).toHaveBeenCalledWith(
+          'Échec de l\'enregistrement',
+          'Impossible d\'enregistrer le brouillon localement. Vos modifications restent conservées à l\'écran.'
+        );
+      });
+      expect(event.preventDefault).toHaveBeenCalled();
+      expect(mockDispatch).not.toHaveBeenCalled();
+      expect(getByTestId('declaration-department-code-input').props.value).toBe('EMERG-10');
+    });
+
+    it('saves the declaration draft before dispatching external route removal', async () => {
+      const db = getDatabase();
+      const { getByTestId } = render(
+        <ThemeProvider>
+          <DeclarationFormScreen />
+        </ThemeProvider>
+      );
+      await waitFor(() => {
+        expect(getByTestId('declaration-incident-date-input').props.value).toBeTruthy();
+      });
+      fireEvent.changeText(getByTestId('declaration-department-code-input'), 'EMERG-11');
+      const action = { type: 'GO_BACK' };
+      const event = { preventDefault: jest.fn(), data: { action } };
+
+      act(() => {
+        mockNavigationListeners.get('beforeRemove')?.forEach(listener => listener(event));
+      });
+
+      await waitFor(async () => {
+        const drafts = await db.getDeclarations({ requestingUserId: 1 });
+        expect(drafts.filter(draft => draft.department_code === 'EMERG-11')).toEqual([
+          expect.objectContaining({ department_code: 'EMERG-11', status: 'draft' }),
+        ]);
+        expect(mockDispatch).toHaveBeenCalledWith(action);
+      });
+      expect(event.preventDefault).toHaveBeenCalled();
+    });
+
     it('preserves form values and allows successful retry after a failed save operation', async () => {
       const alertSpy = jest.spyOn(Alert, 'alert');
       const db = getDatabase();
@@ -741,6 +949,7 @@ describe('AES Guardian Phase 2E.1.3: Batch 3 Guided Declaration Workflow', () =>
       // Must display error alert and NOT navigate
       expect(alertSpy).toHaveBeenCalledWith('Échec de la soumission', expect.any(String));
       expect(mockReplace).not.toHaveBeenCalled();
+      expect(triggerTactileFeedback).not.toHaveBeenCalled();
 
       // Remains on Step 5 with values intact
       expect(getByTestId('declaration-step-5')).toBeTruthy();
@@ -895,6 +1104,214 @@ describe('AES Guardian Phase 2E.1.3: Batch 3 Guided Declaration Workflow', () =>
 
       setLocale('fr');
     });
+
+    it('keeps local-only offline phrasing without claiming remote sync across FR, EN, and AR', () => {
+      expect(t('form.autoSaved', 'fr')).toBe('Brouillon local');
+      expect(t('form.autoSaved', 'en')).toBe('Saved locally');
+      expect(t('form.autoSaved', 'ar')).toBe('محفوظ محلياً');
+
+      expect(t('form.autoSaved', 'fr').toLowerCase()).not.toContain('synchronis');
+      expect(t('form.autoSaved', 'en').toLowerCase()).not.toContain('sync');
+      expect(t('form.autoSaved', 'ar')).not.toContain('مزامن');
+
+      expect(t('correction.successMessage', 'fr')).toContain('localement');
+      expect(t('correction.successMessage', 'en')).toContain('locally');
+      expect(t('correction.successMessage', 'ar')).toContain('محلياً');
+    });
+
+    it('shows recoverable load error when opening an existing draft fails and recovers on retry', async () => {
+      const db = getDatabase();
+      const draftId = await db.createDraft(
+        {
+          declared_by_user_id: 1,
+          incident_date: '2026-04-10',
+          incident_type: 'percutaneous_exposure',
+          department_code: 'RELOAD-01',
+        },
+        1
+      );
+      mockRouteParams = { params: { declarationId: draftId } };
+      const getSpy = jest
+        .spyOn(db, 'getDeclarationById')
+        .mockRejectedValueOnce(new Error('SQLite load fault'));
+
+      const component = render(
+        <ThemeProvider>
+          <DeclarationFormScreen />
+        </ThemeProvider>
+      );
+
+      await waitFor(() => {
+        expect(component.getByTestId('declaration-form-load-error')).toBeTruthy();
+      });
+      expect(component.queryByTestId('declaration-step-1')).toBeNull();
+      expect(component.getByText(t('declaration.loadErrorDetail', 'fr'))).toBeTruthy();
+
+      getSpy.mockRestore();
+      await act(async () => {
+        fireEvent.press(component.getByTestId('declaration-form-retry-load'));
+      });
+
+      await waitFor(() => {
+        expect(component.getByTestId('declaration-step-1')).toBeTruthy();
+        expect(component.getByTestId('declaration-department-code-input').props.value).toBe('RELOAD-01');
+      });
+    });
+
+    it('distinguishes pre-submit draft save failure from submission failure, preserves data, and retries cleanly', async () => {
+      const db = getDatabase();
+      const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+      const component = render(
+        <ThemeProvider>
+          <DeclarationFormScreen />
+        </ThemeProvider>
+      );
+
+      fireEvent.changeText(component.getByTestId('declaration-department-code-input'), 'STAGE-A');
+
+      // Advance to Step 5 cleanly
+      for (let i = 0; i < 4; i++) {
+        await act(async () => {
+          fireEvent.press(component.getByTestId('declaration-next-step-button'));
+        });
+      }
+      fireEvent.press(component.getByTestId('declaration-attestation-checkbox'));
+
+      // 1. Pre-submit updateDraft fails
+      const updateSpy = jest
+        .spyOn(db, 'updateDraft')
+        .mockRejectedValueOnce(new Error('SQLite pre-submit fault'));
+
+      await act(async () => {
+        fireEvent.press(component.getByTestId('declaration-submit-button'));
+      });
+
+      await waitFor(() => {
+        expect(component.getByTestId('declaration-operation-error')).toBeTruthy();
+      });
+      expect(alertSpy).toHaveBeenCalledWith(
+        t('error.submitFailed', 'fr'),
+        t('form.submitDraftBeforeError', 'fr')
+      );
+      expect(component.getByText(t('form.submitDraftBeforeError', 'fr'))).toBeTruthy();
+      expect(triggerTactileFeedback).not.toHaveBeenCalled();
+      expect(mockReplace).not.toHaveBeenCalled();
+      expect(component.getByTestId('declaration-step-5')).toBeTruthy();
+
+      // 2. Draft stage recovers on retry, then final submitDeclaration fails
+      updateSpy.mockRestore();
+      const submitSpy = jest
+        .spyOn(db, 'submitDeclaration')
+        .mockRejectedValueOnce(new Error('SQLite commit fault'));
+
+      await act(async () => {
+        fireEvent.press(component.getByTestId('declaration-submit-button'));
+      });
+
+      await waitFor(() => {
+        expect(alertSpy).toHaveBeenCalledWith(
+          t('error.submitFailed', 'fr'),
+          t('form.submitPersistenceError', 'fr')
+        );
+      });
+      expect(component.getByText(t('form.submitPersistenceError', 'fr'))).toBeTruthy();
+      expect(triggerTactileFeedback).not.toHaveBeenCalled();
+      expect(mockReplace).not.toHaveBeenCalled();
+      expect(component.getByText('STAGE-A')).toBeTruthy();
+
+      // 3. Final retry commits cleanly once with single declaration record
+      submitSpy.mockRestore();
+      await act(async () => {
+        fireEvent.press(component.getByTestId('declaration-submit-button'));
+      });
+
+      await waitFor(() => {
+        expect(mockReplace).toHaveBeenCalledWith(
+          'submissionConfirmation',
+          expect.objectContaining({
+            referenceNumber: expect.stringMatching(/^AES-/),
+          })
+        );
+      });
+      expect(triggerTactileFeedback).toHaveBeenCalledTimes(1);
+      expect(triggerTactileFeedback).toHaveBeenCalledWith('importantAction');
+      const allDecls = await db.getDeclarations({ requestingUserId: 1 });
+      const stageDecls = allDecls.filter(d => d.department_code === 'STAGE-A');
+      expect(stageDecls).toHaveLength(1);
+      expect(stageDecls[0].status).toBe('submitted');
+      alertSpy.mockRestore();
+    });
+
+    it('keeps submission confirmed when post-commit audit logging fails and aligns Arabic error banner RTL', async () => {
+      const db = getDatabase();
+      const auditSpy = jest
+        .spyOn(db, 'logAuditEvent')
+        .mockRejectedValue(new Error('Audit trail warning'));
+      const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+
+      const firstRender = render(
+        <ThemeProvider>
+          <DeclarationFormScreen />
+        </ThemeProvider>
+      );
+
+      for (let i = 0; i < 4; i++) {
+        await act(async () => {
+          fireEvent.press(firstRender.getByTestId('declaration-next-step-button'));
+        });
+      }
+      fireEvent.press(firstRender.getByTestId('declaration-attestation-checkbox'));
+      await act(async () => {
+        fireEvent.press(firstRender.getByTestId('declaration-submit-button'));
+      });
+
+      await waitFor(() => {
+        expect(mockReplace).toHaveBeenCalledWith(
+          'submissionConfirmation',
+          expect.objectContaining({ referenceNumber: expect.stringMatching(/^AES-/) })
+        );
+      });
+      expect(firstRender.queryByTestId('declaration-operation-error')).toBeNull();
+      expect(triggerTactileFeedback).toHaveBeenCalledWith('importantAction');
+      firstRender.unmount();
+
+      // Arabic RTL persistence failure banner check
+      setLocale('ar');
+      jest.clearAllMocks();
+      const submitSpy = jest
+        .spyOn(db, 'submitDeclaration')
+        .mockRejectedValueOnce(new Error('SQLite commit error'));
+
+      const arRender = render(
+        <ThemeProvider>
+          <DeclarationFormScreen />
+        </ThemeProvider>
+      );
+      for (let i = 0; i < 4; i++) {
+        await act(async () => {
+          fireEvent.press(arRender.getByTestId('declaration-next-step-button'));
+        });
+      }
+      fireEvent.press(arRender.getByTestId('declaration-attestation-checkbox'));
+      await act(async () => {
+        fireEvent.press(arRender.getByTestId('declaration-submit-button'));
+      });
+
+      await waitFor(() => {
+        expect(arRender.getByTestId('declaration-operation-error')).toBeTruthy();
+      });
+      const arErrorText = arRender.getByText(t('form.submitPersistenceError', 'ar'));
+      const flattenedArError = StyleSheet.flatten(arErrorText.props.style);
+      expect(flattenedArError).toMatchObject({
+        textAlign: 'right',
+        writingDirection: 'rtl',
+      });
+      expect(flattenedArError.letterSpacing ?? 0).toBe(0);
+
+      auditSpy.mockRestore();
+      submitSpy.mockRestore();
+      alertSpy.mockRestore();
+    });
   });
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -909,10 +1326,11 @@ describe('AES Guardian Phase 2E.1.3: Batch 3 Guided Declaration Workflow', () =>
           <SubmissionConfirmationScreen />
         </ThemeProvider>
       );
-      expect(component.getByText('Enregistré localement')).toBeTruthy();
-      expect(component.getByText(/Aucune transmission à un service RH/)).toBeTruthy();
-      expect(component.queryByText('AES-2026-999')).toBeNull();
-      expect(component.getByTestId('incident-confirmation-care')).toBeTruthy();
+      expect(component.getByText('Déclaration soumise')).toBeTruthy();
+      expect(component.getByText(/pas envoyé automatiquement|pas envoyée automatiquement/)).toBeTruthy();
+      expect(component.getByText(/AES-2026-999/)).toBeTruthy();
+      expect(component.getByTestId('confirmation-open-case')).toBeTruthy();
+      expect(component.getByTestId('confirmation-return-home')).toBeTruthy();
     });
 
     it('keeps the confirmation checkmark static and visible when reduced motion is enabled', () => {
@@ -939,7 +1357,7 @@ describe('AES Guardian Phase 2E.1.3: Batch 3 Guided Declaration Workflow', () =>
       expect(queryByText('Référence indisponible')).toBeNull();
     });
 
-    it('navigates to care orientation when pressing the next-step action', () => {
+    it('navigates to the declaration list from the declaration track action', () => {
       mockRouteParams = { params: { referenceNumber: 'AES-2026-001' } };
 
       const { getByTestId } = render(
@@ -948,8 +1366,8 @@ describe('AES Guardian Phase 2E.1.3: Batch 3 Guided Declaration Workflow', () =>
         </ThemeProvider>
       );
 
-      fireEvent.press(getByTestId('incident-confirmation-care'));
-      expect(mockNavigate).toHaveBeenCalledWith('personalCare');
+      fireEvent.press(getByTestId('confirmation-open-case'));
+      expect(mockNavigate).toHaveBeenCalledWith('declarations');
     });
 
     it('renders localized confirmation in English and Arabic without raw keys', () => {
@@ -962,8 +1380,8 @@ describe('AES Guardian Phase 2E.1.3: Batch 3 Guided Declaration Workflow', () =>
           <SubmissionConfirmationScreen />
         </ThemeProvider>
       );
-      expect(enComp.getByText('Saved locally')).toBeTruthy();
-      expect(enComp.getByText('My care')).toBeTruthy();
+      expect(enComp.getByText('Declaration Submitted')).toBeTruthy();
+      expect(enComp.getByText('Open Declaration')).toBeTruthy();
       enComp.unmount();
 
       // Arabic
@@ -973,8 +1391,8 @@ describe('AES Guardian Phase 2E.1.3: Batch 3 Guided Declaration Workflow', () =>
           <SubmissionConfirmationScreen />
         </ThemeProvider>
       );
-      expect(arComp.getByText('حُفظت محلياً')).toBeTruthy();
-      expect(arComp.getByText('رعايتي')).toBeTruthy();
+      expect(arComp.getByText('تم تقديم التصريح')).toBeTruthy();
+      expect(arComp.getByText('فتح التصريح')).toBeTruthy();
       arComp.unmount();
 
       setLocale('fr');

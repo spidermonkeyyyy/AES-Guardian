@@ -1,4 +1,4 @@
-import type { AesGuardianDatabase } from '../../../core/database/AesGuardianDatabase';
+import type { ApplicationDatabase } from '../../../core';
 import type { InAppNotification, NotificationEventType } from '../../../core/database/types';
 import type { AuthContext, ProductRole } from '../../../core/auth/boundaries';
 import { getProductRole } from '../../../core/auth/boundaries';
@@ -6,13 +6,10 @@ import type { RootStackParamList } from '../../../navigation/routes';
 
 export type NotificationDestinationRoute =
   | 'clinicianCareDetail'
+  | 'nurseIncidentDetail'
   | 'personalCare'
-  | 'adminReviewAction'
-  | 'declarationDetails'
-  | 'correctionResponse'
   | 'ohCoordinationDetail'
-  | 'declarationCoordinationStatus'
-  | 'preventionActionDetail';
+  | 'declarationDetails';
 
 export type NotificationNavigationSuccess =
   | {
@@ -27,8 +24,8 @@ export type NotificationNavigationSuccess =
     }
   | {
       status: 'success';
-      route: 'adminReviewAction';
-      params: RootStackParamList['adminReviewAction'];
+      route: 'nurseIncidentDetail';
+      params: RootStackParamList['nurseIncidentDetail'];
     }
   | {
       status: 'success';
@@ -37,24 +34,9 @@ export type NotificationNavigationSuccess =
     }
   | {
       status: 'success';
-      route: 'correctionResponse';
-      params: RootStackParamList['correctionResponse'];
-    }
-  | {
-      status: 'success';
       route: 'ohCoordinationDetail';
       params: RootStackParamList['ohCoordinationDetail'];
     }
-  | {
-      status: 'success';
-      route: 'declarationCoordinationStatus';
-      params: RootStackParamList['declarationCoordinationStatus'];
-    }
-  | {
-      status: 'success';
-      route: 'preventionActionDetail';
-      params: RootStackParamList['preventionActionDetail'];
-    };
 
 export interface NotificationNavigationUnauthorized {
   status: 'unauthorized';
@@ -94,7 +76,7 @@ function success<R extends NotificationDestinationRoute>(
 export async function resolveNotificationNavigation(
   notification: InAppNotification,
   authContext: AuthContext,
-  db: AesGuardianDatabase,
+  db: ApplicationDatabase,
 ): Promise<NotificationNavigationResult> {
   if (
     !authContext?.isAuthenticated ||
@@ -179,7 +161,7 @@ export async function resolveNotificationNavigation(
 export async function resolveFollowUpReminderNavigation(
   reminderId: number,
   authContext: AuthContext,
-  db: AesGuardianDatabase,
+  db: ApplicationDatabase,
 ): Promise<NotificationNavigationResult> {
   if (
     !authContext?.isAuthenticated ||
@@ -203,5 +185,7 @@ export async function resolveFollowUpReminderNavigation(
   }
   const reminder = await db.getFollowUpReminderById(reminderId, authContext.userId);
   if (!reminder) return { status: 'not_found', reason: 'Reminder is unavailable.' };
-  return success('personalCare', undefined);
+  const incidentId = await db.getNurseIncidentIdByFollowUpReminder(reminderId, authContext.userId);
+  if (!incidentId) return { status: 'not_found', reason: 'Reminder care target is unavailable.' };
+  return success('nurseIncidentDetail', { incidentId });
 }

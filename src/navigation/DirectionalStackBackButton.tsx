@@ -1,8 +1,9 @@
 import AppText from '../components/AppText';
 import React from 'react';
-import { TouchableOpacity, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { AppIcon } from '../components/AppIcon';
+import { SanadPressable } from '../components/SanadPressable';
 import { aesRadii } from '../theme/tokens';
 import {
   getLayoutTextAlign,
@@ -18,28 +19,20 @@ const STACK_TITLE_KEYS: Partial<Record<string, TranslationKey>> = {
   declarations: 'list.title',
   newDeclaration: 'form.title.new',
   declarationDetails: 'details.title',
-  adminReviewQueue: 'reviewQueue.title',
-  adminReviewAction: 'review.title',
-  correctionResponse: 'correction.screenTitle',
   ohCoordinationQueue: 'oh.queue.title',
   ohCoordinationDetail: 'oh.detail.title',
-  createCoordination: 'oh.create.title',
   recordFollowUpEvent: 'oh.event.title',
-  declarationCoordinationStatus: 'oh.decl.coordinationStatus',
-  surveillanceDashboard: 'surveillance.nav.title',
-  preventionOverview: 'prevention.nav.title',
-  preventionRegister: 'prevention.register.title',
-  preventionCreate: 'prevention.create.title',
-  preventionActionDetail: 'prevention.detail.title',
-  academyGlossary: 'academy.glossary',
-  academyMissions: 'academy.missions.title',
+  academyGlossary: 'academy.glossary.title',
   academySearch: 'academy.search.title',
-  helpGlossary: 'helpGlossary.title',
+  academyReferences: 'academy.references.title',
   aesGuardianProfile: 'profile.title',
   notificationCentre: 'notificationCentre.title',
   urgentFirstAid: 'nurse.urgent.title',
   personalCare: 'nurse.care.title',
+  nurseIncidentDetail: 'nurse.care.recorded',
+  nurseIncidentList: 'nurse.care.recordsTitle',
   clinicianCareQueue: 'nurse.clinician.title',
+  clinicianCarePlanDetail: 'care.clinician.detailTitle',
   clinicianCareDetail: 'oh.detail.title',
 };
 
@@ -72,12 +65,15 @@ export const DirectionalStackBackButton: React.FC<DirectionalStackBackButtonProp
   }
 
   return (
-    <TouchableOpacity
+    <SanadPressable
       style={styles.button}
       onPress={() => navigation.goBack()}
       accessibilityRole="button"
       accessibilityLabel={t('navigation.back', locale)}
       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+      rippleBorderless
+      rippleRadius={24}
+      pressedOpacity={0.78}
       testID={`stack-back-${side}`}
     >
       <AppIcon
@@ -85,7 +81,7 @@ export const DirectionalStackBackButton: React.FC<DirectionalStackBackButtonProp
         size={22}
         color={colors.foreground}
       />
-    </TouchableOpacity>
+    </SanadPressable>
   );
 };
 
@@ -100,6 +96,7 @@ export const DirectionalStackHeaderTitle: React.FC<DirectionalStackHeaderTitlePr
   return (
     <AppText
       numberOfLines={1}
+      maxFontSizeMultiplier={1.35}
       style={[
         styles.title,
         {

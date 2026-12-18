@@ -1,6 +1,10 @@
 import React from 'react';
-import { render, waitFor } from '@testing-library/react-native';
+import { act, render, waitFor } from '@testing-library/react-native';
+import * as ReactNative from 'react-native';
+import { StatusBar } from 'react-native';
 import App from './App';
+import { initializeDatabase } from './src/core';
+import { appNavigationRef } from './src/navigation/AppNavigator';
 
 jest.mock('react-native-safe-area-context', () => {
   const ReactRuntime = require('react');
@@ -69,7 +73,6 @@ jest.mock('./src/features/aes-guardian', () => {
     'DeclarationFormScreen',
     'DeclarationListScreen',
     'DemoAccountPickerScreen',
-    'HelpGlossaryScreen',
     'LanguageSelectionScreen',
     'NotificationCentreScreen',
     'NurseIncidentCaptureScreen',
@@ -88,13 +91,14 @@ jest.mock('./src/features/aes-guardian', () => {
     'SubmissionConfirmationScreen',
     'SurveillanceDashboardScreen',
     'UrgentFirstAidScreen',
-    'AcademyLandingScreen',
+    'AcademyFavoritesScreen',
+    'AcademyLandingWithFavoritesScreen',
     'AcademyModuleScreen',
-    'AcademyLessonReaderScreen',
-    'AcademyGlossaryScreen',
+    'AcademyLessonWithFavoriteScreen',
+    'AcademyGlossaryWithFavoriteScreen',
     'AcademyProgressScreen',
-    'AcademyMissionsScreen',
     'AcademySearchScreen',
+    'AcademyReferencesScreen',
   ].forEach((name) => {
     exports[name] = StubScreen;
   });
@@ -102,16 +106,80 @@ jest.mock('./src/features/aes-guardian', () => {
   return exports;
 });
 
+jest.mock('./src/navigation/AesGuardianTabNavigator', () => {
+  const ReactRuntime = require('react');
+  const { View } = require('react-native');
+  return {
+    AesGuardianTabNavigator: () => ReactRuntime.createElement(View),
+  };
+});
+
 describe('Application startup entry', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.mocked(initializeDatabase).mockImplementation(() => new Promise(() => {}));
+  });
+
   it('renders the canonical SANAD welcome while SQLite initializes', async () => {
-    const { getByText, getByRole, getByTestId } = render(<App />);
+    const { getByText, getByTestId } = render(<App />);
 
     await waitFor(() => {
       expect(getByTestId('aes-splash-screen')).toBeTruthy();
     });
+    expect(getByTestId('keyboard-provider')).toBeTruthy();
     expect(getByText('SANAD')).toBeTruthy();
     expect(getByText('Déclarer. Suivre. Prévenir.')).toBeTruthy();
-    expect(getByRole('button').props.accessibilityState.disabled).toBe(true);
+    expect(getByTestId('aes-splash-enter-button').props.accessibilityState.disabled).toBe(true);
     expect(getByTestId('welcome-db-loading')).toBeTruthy();
+  });
+
+  it.each([
+    ['light', 'dark-content'],
+    ['dark', 'light-content'],
+  ] as const)('keeps one theme-aware status bar through %s-theme routes', async (scheme, routeBarStyle) => {
+    jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue(scheme);
+    jest.mocked(initializeDatabase).mockImplementation(() => Promise.resolve());
+    const component = render(<App />);
+    const expectBarStyle = async (style: 'light-content' | 'dark-content') => {
+      await waitFor(() => {
+        expect(component.UNSAFE_getAllByType(StatusBar)).toHaveLength(1);
+        expect(component.UNSAFE_getAllByType(StatusBar)[0].props.barStyle).toBe(style);
+      });
+    };
+
+    await waitFor(() => expect(appNavigationRef.isReady()).toBe(true));
+    await expectBarStyle(routeBarStyle);
+
+    await act(async () => appNavigationRef.navigate('aesAccess'));
+    await waitFor(() => expect(appNavigationRef.getCurrentRoute()?.name).toBe('aesAccess'));
+    await expectBarStyle(routeBarStyle);
+
+    await act(async () => appNavigationRef.navigate('aesGuardianWorkspace'));
+    await waitFor(() => expect(appNavigationRef.getCurrentRoute()?.name).toBe('aesGuardianWorkspace'));
+    await expectBarStyle(routeBarStyle);
+
+    await act(async () => appNavigationRef.navigate('incidentCapture'));
+    await waitFor(() => expect(appNavigationRef.getCurrentRoute()?.name).toBe('incidentCapture'));
+    await expectBarStyle(routeBarStyle);
+
+    await act(async () => appNavigationRef.navigate('newDeclaration'));
+    await waitFor(() => expect(appNavigationRef.getCurrentRoute()?.name).toBe('newDeclaration'));
+    await expectBarStyle(routeBarStyle);
+
+    await act(async () => appNavigationRef.goBack());
+    await waitFor(() => expect(appNavigationRef.getCurrentRoute()?.name).toBe('incidentCapture'));
+    await expectBarStyle(routeBarStyle);
+
+    await act(async () => appNavigationRef.goBack());
+    await waitFor(() => expect(appNavigationRef.getCurrentRoute()?.name).toBe('aesGuardianWorkspace'));
+    await expectBarStyle(routeBarStyle);
+
+    await act(async () => appNavigationRef.goBack());
+    await waitFor(() => expect(appNavigationRef.getCurrentRoute()?.name).toBe('aesAccess'));
+    await expectBarStyle(routeBarStyle);
+
+    await act(async () => appNavigationRef.goBack());
+    await waitFor(() => expect(appNavigationRef.getCurrentRoute()?.name).toBe('aesSplash'));
+    await expectBarStyle(routeBarStyle);
   });
 });

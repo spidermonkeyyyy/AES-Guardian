@@ -17,7 +17,6 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   ScrollView,
-  TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
   Alert,
@@ -37,8 +36,9 @@ import {
 } from '../../../core';
 import { t, useLocale, type SupportedLocale, type TranslationKey } from '../../../localization';
 import { resolveDemoNarrative } from '../../../localization/demoNarratives';
-import { AesScreenContainer, AesScreenHeader, AesStatusBadge } from '../components';
+import { AesButton, AesScreenContainer, AesScreenHeader, AesStatusBadge } from '../components';
 
+import { SanadPressable } from '../../../components/SanadPressable';
 import AppText from '../../../components/AppText';
 import { useAesThemePalette, type AesThemePalette } from '../../../theme/useAesThemePalette';
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -136,8 +136,11 @@ export const DeclarationDetailsScreen: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabKey>('summary');
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const isMountedRef = useRef(true);
+  const localeRef = useRef(locale);
+  localeRef.current = locale;
   const requestVersionRef = useRef(0);
   const activeScopeRef = useRef({
     declarationId,
@@ -200,6 +203,7 @@ export const DeclarationDetailsScreen: React.FC = () => {
         setLoading(true);
       }
       setNotFound(false);
+      setLoadError(null);
 
       try {
         const db = getDatabase();
@@ -271,7 +275,11 @@ export const DeclarationDetailsScreen: React.FC = () => {
         setLoadedScope(requestedScope);
       } catch {
         if (isCurrentRequest()) {
-          Alert.alert(t('error.generic'), t('error.loadFailed'));
+          const message = t('declaration.loadErrorDetail', localeRef.current);
+          if (!options.background || !hasCurrentDataRef.current) {
+            setLoadError(message);
+          }
+          Alert.alert(t('declaration.loadErrorTitle', localeRef.current), message);
         }
       } finally {
         if (isCurrentRequest()) {
@@ -290,6 +298,7 @@ export const DeclarationDetailsScreen: React.FC = () => {
     setOhCoordination(null);
     setLoadedScope(null);
     setNotFound(false);
+    setLoadError(null);
     setActiveTab('summary');
     setLoading(Boolean(isPermitted && isAuthenticated && userId));
     if (isFocused) {
@@ -309,6 +318,14 @@ export const DeclarationDetailsScreen: React.FC = () => {
     wasFocusedRef.current = isFocused;
   }, [isFocused, loadData]);
 
+  const handleBack = useCallback(() => {
+    if (typeof navigation.canGoBack === 'function' && !navigation.canGoBack()) {
+      navigation.navigate('declarations');
+      return;
+    }
+    navigation.goBack();
+  }, [navigation]);
+
   // ─── Restricted ───────────────────────────────────────────────────────────
 
   if (!isPermitted) {
@@ -316,7 +333,7 @@ export const DeclarationDetailsScreen: React.FC = () => {
       <AesScreenContainer>
         <AesScreenHeader
           title={t('details.restrictedAccess')}
-          onBack={() => navigation.goBack()}
+          onBack={handleBack}
         />
         <View style={styles.centeredState}>
           <AppText style={[styles.stateText, { color: aesThemeColors.textSecondary }]}>
@@ -336,9 +353,47 @@ export const DeclarationDetailsScreen: React.FC = () => {
   if (loading || hasStaleState) {
     return (
       <AesScreenContainer>
-        <AesScreenHeader title="" onBack={() => navigation.goBack()} />
+        <AesScreenHeader title="" onBack={handleBack} />
         <View style={styles.centeredState}>
           <ActivityIndicator color={aesThemeColors.accentGreen} />
+        </View>
+      </AesScreenContainer>
+    );
+  }
+
+  // ─── Load Error ───────────────────────────────────────────────────────────
+
+  if (loadError && !declaration) {
+    const rtl = locale === 'ar';
+    return (
+      <AesScreenContainer testID="declaration-details-load-error">
+        <AesScreenHeader
+          title={t('declaration.loadErrorTitle', locale)}
+          onBack={handleBack}
+        />
+        <View style={styles.centeredState}>
+          <AppText
+            accessibilityRole="alert"
+            style={[
+              styles.stateText,
+              {
+                color: aesThemeColors.banners.error.text,
+                textAlign: rtl ? 'right' : 'center',
+                writingDirection: rtl ? 'rtl' : 'ltr',
+              },
+            ]}
+          >
+            {loadError}
+          </AppText>
+          <View style={styles.actionRow}>
+            <AesButton
+              title={t('app.retry', locale)}
+              onPress={() => { void loadData({ background: false }); }}
+              variant="primary"
+              fullWidth={false}
+              testID="declaration-details-retry"
+            />
+          </View>
         </View>
       </AesScreenContainer>
     );
@@ -351,7 +406,7 @@ export const DeclarationDetailsScreen: React.FC = () => {
       <AesScreenContainer>
         <AesScreenHeader
           title={t('details.notFound')}
-          onBack={() => navigation.goBack()}
+          onBack={handleBack}
         />
         <View style={styles.centeredState}>
           <AppText style={[styles.stateText, { color: aesThemeColors.textSecondary }]}>
@@ -364,20 +419,6 @@ export const DeclarationDetailsScreen: React.FC = () => {
 
   // ─── Derived state ────────────────────────────────────────────────────────
 
-  // Find pending correction review for exposed_professional
-  const pendingCorrectionReview = reviewHistory.find(
-    (r) => r.outcome === 'correction_requested' && !r.response,
-  );
-
-  const canCorrect =
-    role === 'exposed_professional' &&
-    declaration.status === 'correction_requested' &&
-    pendingCorrectionReview != null &&
-    canRespondToCorrection(activeContext);
-
-  const canAdminReview =
-    role === 'admin_reviewer' &&
-    ['submitted', 'under_review', 'resubmitted'].includes(declaration.status);
 
   // ─── Tab content renderers ────────────────────────────────────────────────
 
@@ -419,58 +460,20 @@ export const DeclarationDetailsScreen: React.FC = () => {
         ) : null}
       </View>
 
-      {/* Correction pending banner */}
-      {canCorrect && pendingCorrectionReview ? (
-        <View
-          style={[
-            styles.banner,
-            { backgroundColor: aesThemeColors.banners.warning.bg, borderColor: aesThemeColors.banners.warning.border },
-          ]}
-        >
-          <AppText style={[styles.sectionLabel, { color: aesThemeColors.banners.warning.text }]}>
-            {t('details.pendingCorrectionTitle')}
-          </AppText>
-          {pendingCorrectionReview.correction_reason ? (
-            <AppText style={[styles.bannerText, { color: aesThemeColors.banners.warning.text }]}>
-              {resolveDemoNarrative(
-                declaration.reference_number,
-                'correction_reason',
-                pendingCorrectionReview.correction_reason,
-                locale,
-              )}
-            </AppText>
-          ) : (
-            <AppText style={[styles.bannerText, { color: aesThemeColors.banners.warning.text }]}>
-              {t('details.correctionPending')}
-            </AppText>
-          )}
-          <TouchableOpacity
-            onPress={() =>
-              navigation.navigate('correctionResponse', {
-                declarationId: declaration.id,
-                reviewId: pendingCorrectionReview.id,
-              })
-            }
-            style={styles.actionButton}
-            accessibilityRole="button"
-            testID="respond-correction-button"
-          >
-            <AppText style={styles.actionButtonText}>{t('details.respondToCorrection')}</AppText>
-          </TouchableOpacity>
-        </View>
-      ) : null}
-
       {/* Draft edit action */}
       {role === 'exposed_professional' && declaration.status === 'draft' ? (
         <View style={styles.actionRow}>
-          <TouchableOpacity
+          <SanadPressable
             onPress={() => navigation.navigate('newDeclaration', { declarationId: declaration.id })}
+            rippleTone="inverse"
+            clipRipple
+            pressedOpacity={0.86}
             style={styles.actionButton}
             accessibilityRole="button"
             testID="edit-draft-button"
           >
             <AppText style={styles.actionButtonText}>{t('details.editDraft')}</AppText>
-          </TouchableOpacity>
+          </SanadPressable>
         </View>
       ) : null}
     </ScrollView>
@@ -582,7 +585,22 @@ export const DeclarationDetailsScreen: React.FC = () => {
         {/* Review history */}
         {reviewHistory.length > 0 ? (
           <>
-            <AppText style={[styles.sectionLabel, { color: aesThemeColors.textPrimary }]}>
+            <AppText
+              style={[
+                styles.sectionLabel,
+                {
+                  color: aesThemeColors.textPrimary,
+                  ...(locale === 'ar'
+                    ? {
+                      letterSpacing: 0,
+                      textTransform: 'none',
+                      textAlign: 'right',
+                      writingDirection: 'rtl',
+                    }
+                    : { writingDirection: 'ltr' }),
+                },
+              ]}
+            >
               {t('details.reviewHistory')}
             </AppText>
             {reviewHistory.map((review, idx) => {
@@ -651,6 +669,9 @@ export const DeclarationDetailsScreen: React.FC = () => {
                         {
                           color: aesThemeColors.textSecondary,
                           textAlign: locale === 'ar' ? 'right' : 'left',
+                          ...(locale === 'ar'
+                            ? { fontStyle: 'normal', writingDirection: 'rtl' }
+                            : { writingDirection: 'ltr' }),
                         },
                       ]}
                     >
@@ -701,52 +722,6 @@ export const DeclarationDetailsScreen: React.FC = () => {
           </>
         ) : null}
 
-        {/* Admin reviewer actions */}
-        {canAdminReview ? (
-          <View style={styles.actionRow}>
-            <TouchableOpacity
-              onPress={() =>
-                navigation.navigate('adminReviewAction', { declarationId: declaration.id })
-              }
-              style={styles.actionButton}
-              accessibilityRole="button"
-              testID="admin-review-action-button"
-            >
-              <AppText style={styles.actionButtonText}>{t('details.reviewAction')}</AppText>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() =>
-                navigation.navigate('createCoordination', { declarationId: declaration.id })
-              }
-              style={styles.actionButtonSecondary}
-              accessibilityRole="button"
-              testID="create-coordination-button"
-            >
-              <AppText style={[styles.actionButtonText, { color: aesThemeColors.textPrimary }]}>
-                {t('details.createCoordination')}
-              </AppText>
-            </TouchableOpacity>
-          </View>
-        ) : null}
-
-        {/* Exposed professional correction response */}
-        {canCorrect && pendingCorrectionReview ? (
-          <View style={styles.actionRow}>
-            <TouchableOpacity
-              onPress={() =>
-                navigation.navigate('correctionResponse', {
-                  declarationId: declaration.id,
-                  reviewId: pendingCorrectionReview.id,
-                })
-              }
-              style={styles.actionButton}
-              accessibilityRole="button"
-              testID="correction-response-button-status"
-            >
-              <AppText style={styles.actionButtonText}>{t('details.respondToCorrection')}</AppText>
-            </TouchableOpacity>
-          </View>
-        ) : null}
       </View>
     </ScrollView>
   );
@@ -808,7 +783,22 @@ export const DeclarationDetailsScreen: React.FC = () => {
     return (
       <ScrollView style={styles.tabContent} contentContainerStyle={styles.tabContentPadding}>
         <View style={styles.sectionCard}>
-          <AppText style={[styles.sectionLabel, { color: aesThemeColors.textPrimary }]}>
+          <AppText
+            style={[
+              styles.sectionLabel,
+              {
+                color: aesThemeColors.textPrimary,
+                ...(locale === 'ar'
+                  ? {
+                    letterSpacing: 0,
+                    textTransform: 'none',
+                    textAlign: 'right',
+                    writingDirection: 'rtl',
+                  }
+                  : { writingDirection: 'ltr' }),
+              },
+            ]}
+          >
             {t('details.followup.adminSummary')}
           </AppText>
           <View
@@ -881,7 +871,7 @@ export const DeclarationDetailsScreen: React.FC = () => {
     <AesScreenContainer>
       <AesScreenHeader
         title={declaration.reference_number || t('list.refUnavailable')}
-        onBack={() => navigation.goBack()}
+        onBack={handleBack}
       />
 
       {/* Tab bar — 5 tabs only, no Timeline tab */}
@@ -898,9 +888,11 @@ export const DeclarationDetailsScreen: React.FC = () => {
         {TAB_KEYS.map((tabKey) => {
           const isActive = activeTab === tabKey;
           return (
-            <TouchableOpacity
+            <SanadPressable
               key={tabKey}
               onPress={() => setActiveTab(tabKey)}
+              rippleTone="surface"
+              pressedOpacity={0.8}
               style={[
                 styles.tabItem,
                 isActive && {
@@ -923,7 +915,7 @@ export const DeclarationDetailsScreen: React.FC = () => {
               >
                 {t(TAB_LABEL_KEYS[tabKey] as any)}
               </AppText>
-            </TouchableOpacity>
+            </SanadPressable>
           );
         })}
       </ScrollView>
@@ -1079,12 +1071,16 @@ const createStyles = (aesThemeColors: AesThemePalette) => StyleSheet.create({
   },
   actionButton: {
     backgroundColor: aesThemeColors.primaryAction,
+    minHeight: 48,
+    justifyContent: 'center',
     padding: aesSpacing.md,
     borderRadius: aesRadii.pill,
     alignItems: 'center',
   },
   actionButtonSecondary: {
     backgroundColor: aesThemeColors.secondaryAction,
+    minHeight: 48,
+    justifyContent: 'center',
     padding: aesSpacing.md,
     borderRadius: aesRadii.pill,
     alignItems: 'center',

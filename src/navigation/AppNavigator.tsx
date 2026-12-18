@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View } from 'react-native';
+import { AppState, NativeModules, StatusBar, View } from 'react-native';
 import {
   DefaultTheme,
   DarkTheme,
@@ -15,35 +15,41 @@ import {
   DeclarationDetailsScreen,
   DeclarationFormScreen,
   DeclarationListScreen,
-  HelpGlossaryScreen,
   LanguageSelectionScreen,
   NotificationCentreScreen,
   NurseIncidentCaptureScreen,
+  NurseIncidentDetailScreen,
+  NurseCareHubScreen,
   OhCoordinationDetailScreen,
   OhCoordinationQueueScreen,
   OhFollowUpEventScreen,
   PersonalCareScreen,
+  ConsultationPreparationScreen,
   ClinicianCarePlanQueueScreen,
   ClinicianCarePlanDetailScreen,
   PrototypeDisclaimerScreen,
   SplashScreen as AesSplashScreen,
   SubmissionConfirmationScreen,
   UrgentFirstAidScreen,
-  AcademyLandingScreen,
   AcademyModuleScreen,
-  AcademyLessonReaderScreen,
-  AcademyGlossaryScreen,
+  AcademyFavoritesScreen,
+  AcademyLandingWithFavoritesScreen,
+  AcademyLessonWithFavoriteScreen,
+  AcademyGlossaryWithFavoriteScreen,
   AcademyProgressScreen,
-  AcademyMissionsScreen,
   AcademySearchScreen,
+  AcademyReferencesScreen,
   DemoAccountPickerScreen,
 } from '../features/aes-guardian';
 import {
   canAccessClinicianCare,
   canAccessNurseWorkspace,
+  getDatabase,
   useAcademyAccessStore,
   useDemoRoleStore,
 } from '../core';
+import { AcademyRevisionScreen } from '../features/academy/screens/AcademyRevisionScreen';
+import { AcademyPracticeScreen } from '../features/academy/screens/AcademyPracticeScreen';
 import AppText from '../components/AppText';
 import {
   DirectionalStackBackButton,
@@ -55,9 +61,23 @@ import { RootStackParamList } from './routes';
 import { t, useLocale } from '../localization';
 import { AesGuardianTabNavigator } from './AesGuardianTabNavigator';
 import { findFirstDisallowedGuestRoute } from './academy-access';
+import { useLocalNotificationStore } from '../notifications/localNotifications';
+import { useAcademySessionStore } from '../features/academy/session';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 export const appNavigationRef = createNavigationContainerRef<RootStackParamList>();
+
+const AppStatusBar: React.FC = () => {
+  const { colors, isDark } = useTheme();
+
+  return (
+    <StatusBar
+      barStyle={isDark ? 'light-content' : 'dark-content'}
+      backgroundColor={colors.background}
+      animated
+    />
+  );
+};
 
 export function getStackTransitionOptions(
   reduceMotion: boolean,
@@ -104,6 +124,90 @@ export default function AppNavigator({
     appNavigationRef.resetRoot({ index: 0, routes: [{ name: 'academy' }] });
   }, [isGuest]);
 
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (appState) => {
+      if (appState === 'active') {
+        useAcademySessionStore.getState().markActive();
+      } else if (appState === 'background' || appState === 'inactive') {
+        useAcademySessionStore.getState().markBackground();
+      }
+    });
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
+    void useLocalNotificationStore.getState().initialize()
+      .then(() => useLocalNotificationStore.getState().reconcile(activeContext));
+  }, [activeContext.role, activeContext.userId]);
+
+  useEffect(() => {
+    const module = NativeModules.SanadLocalNotifications as {
+      getLaunchPayload?: () => Promise<{ incidentId: number; milestoneId: number } | null>;
+      clearLaunchPayload?: () => Promise<void>;
+    } | undefined;
+    const getLaunchPayload = module?.getLaunchPayload;
+    if (!getLaunchPayload || !appNavigationRef.isReady()) return;
+    let active = true;
+    void getLaunchPayload()
+      .then(async (payload) => {
+        if (!active || !payload) return;
+        const current = useDemoRoleStore.getState().activeContext;
+        if (
+          current.isAuthenticated &&
+          current.role === 'exposed_professional' &&
+          typeof current.userId === 'number'
+        ) {
+          const incident = await getDatabase().getNurseIncidentById(payload.incidentId, current.userId);
+          if (incident?.status === 'recorded' && appNavigationRef.isReady()) {
+            appNavigationRef.navigate('nurseIncidentDetail', { incidentId: payload.incidentId });
+          }
+        }
+        await module.clearLaunchPayload?.();
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [activeContext.role, activeContext.userId, demoRoleSelected]);
+
+  useEffect(() => {
+    const module = NativeModules.SanadLocalNotifications as {
+      getLaunchPayload?: () => Promise<{ incidentId: number; milestoneId: number } | null>;
+      clearLaunchPayload?: () => Promise<void>;
+    } | undefined;
+    const getLaunchPayload = module?.getLaunchPayload;
+    if (!getLaunchPayload) return;
+    let processing = false;
+    const handlePayload = async () => {
+      if (processing) return;
+      processing = true;
+      try {
+        const payload = await getLaunchPayload();
+        if (!payload) return;
+        const current = useDemoRoleStore.getState().activeContext;
+        if (
+          current.isAuthenticated &&
+          current.role === 'exposed_professional' &&
+          typeof current.userId === 'number'
+        ) {
+          const incident = await getDatabase().getNurseIncidentById(payload.incidentId, current.userId);
+          if (incident?.status === 'recorded' && appNavigationRef.isReady()) {
+            appNavigationRef.navigate('nurseIncidentDetail', { incidentId: payload.incidentId });
+          }
+        }
+        await module.clearLaunchPayload?.();
+      } catch {
+        await module.clearLaunchPayload?.();
+      } finally {
+        processing = false;
+      }
+    };
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void handlePayload();
+    });
+    return () => subscription.remove();
+  }, []);
+
   const enforceGuestNavigationBoundary = (state: unknown) => {
     if (!isGuest || !state || typeof state !== 'object') return;
     if (findFirstDisallowedGuestRoute(state as { routes?: Array<{ name: string; state?: unknown }> })) {
@@ -122,33 +226,35 @@ export default function AppNavigator({
         }
       }}
     >
-      <Stack.Navigator
-        initialRouteName="aesSplash"
-        screenOptions={({ route }) => ({
-          ...getStackTransitionOptions(reduceMotion),
-          headerShown: true,
-          headerBackVisible: false,
-          headerTitleAlign: 'center',
-          headerStyle: { backgroundColor: colors.card },
-          headerTintColor: colors.foreground,
-          headerTitle: ({ children }) => (
-            <DirectionalStackHeaderTitle>
-              {getLocalizedStackTitle(route.name, children ?? route.name, locale)}
-            </DirectionalStackHeaderTitle>
-          ),
-          headerLeft: () => getDirectionalStackBackSide(locale) === 'left'
-            ? <DirectionalStackBackButton side="left" />
-            : null,
-          headerRight: () => getDirectionalStackBackSide(locale) === 'right'
-            ? <DirectionalStackBackButton side="right" />
-            : null,
-          headerTitleStyle: { color: colors.foreground },
-          contentStyle: {
-            backgroundColor: colors.background,
-            direction: locale === 'ar' ? 'rtl' : 'ltr',
-          },
-        })}
-      >
+      <>
+        <AppStatusBar />
+        <Stack.Navigator
+          initialRouteName="aesSplash"
+          screenOptions={({ route }) => ({
+            ...getStackTransitionOptions(reduceMotion),
+            headerShown: true,
+            headerBackVisible: false,
+            headerTitleAlign: 'center',
+            headerStyle: { backgroundColor: colors.card },
+            headerTintColor: colors.foreground,
+            headerTitle: ({ children }) => (
+              <DirectionalStackHeaderTitle>
+                {getLocalizedStackTitle(route.name, children ?? route.name, locale)}
+              </DirectionalStackHeaderTitle>
+            ),
+            headerLeft: () => getDirectionalStackBackSide(locale) === 'left'
+              ? <DirectionalStackBackButton side="left" />
+              : null,
+            headerRight: () => getDirectionalStackBackSide(locale) === 'right'
+              ? <DirectionalStackBackButton side="right" />
+              : null,
+            headerTitleStyle: { color: colors.foreground },
+            contentStyle: {
+              backgroundColor: colors.background,
+              direction: locale === 'ar' ? 'rtl' : 'ltr',
+            },
+          })}
+        >
         <Stack.Screen name="aesSplash" options={{ headerShown: false }}>
           {() => (
             <AesSplashScreen
@@ -162,18 +268,16 @@ export default function AppNavigator({
         <Stack.Screen name="aesLanguageSelect" component={LanguageSelectionScreen} options={{ headerShown: false }} />
         <Stack.Screen name="aesDisclaimer" component={PrototypeDisclaimerScreen} options={{ headerShown: false }} />
         <Stack.Screen name="aesDemoPicker" component={DemoAccountPickerScreen} options={{ headerShown: false }} />
-        <Stack.Screen name="academy" component={AcademyLandingScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="academy" component={AcademyLandingWithFavoritesScreen} options={{ headerShown: false }} />
         <Stack.Screen name="academyModule" component={AcademyModuleScreen} options={{ headerShown: false }} />
-        <Stack.Screen name="academyLesson" component={AcademyLessonReaderScreen} options={{ headerShown: false }} />
-        <Stack.Screen name="academyGlossary" component={AcademyGlossaryScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="academyLesson" component={AcademyLessonWithFavoriteScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="academyGlossary" component={AcademyGlossaryWithFavoriteScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="academyFavorites" component={AcademyFavoritesScreen} options={{ headerShown: false }} />
         <Stack.Screen name="academyProgress" component={AcademyProgressScreen} options={{ headerShown: false }} />
-        <Stack.Screen name="academyMissions" component={AcademyMissionsScreen} options={{ headerShown: false }} />
         <Stack.Screen name="academySearch" component={AcademySearchScreen} options={{ headerShown: false }} />
-        <Stack.Screen
-          name="helpGlossary"
-          component={HelpGlossaryScreen}
-          options={{ headerShown: false }}
-        />
+        <Stack.Screen name="academyReferences" component={AcademyReferencesScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="academyRevision" component={AcademyRevisionScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="academyPractice" component={AcademyPracticeScreen} options={{ headerShown: false }} />
         <Stack.Screen
           name="aesGuardianWorkspace"
           component={AesGuardianTabNavigator}
@@ -181,14 +285,28 @@ export default function AppNavigator({
         />
         {nurseMode ? (
           <>
-            <Stack.Screen name="declarations" component={DeclarationListScreen} />
+            <Stack.Screen
+              name="declarations"
+              component={DeclarationListScreen}
+              options={{ headerShown: false }}
+            />
             <Stack.Screen
               name="newDeclaration"
               component={DeclarationFormScreen}
               options={{ headerShown: false }}
             />
-            <Stack.Screen name="declarationDetails" component={DeclarationDetailsScreen} />
+            <Stack.Screen
+              name="declarationDetails"
+              component={DeclarationDetailsScreen}
+              options={{ headerShown: false }}
+            />
             <Stack.Screen name="submissionConfirmation" component={SubmissionConfirmationScreen} options={{ headerShown: false }} />
+            <Stack.Screen
+              name="nurseIncidentDetail"
+              component={NurseIncidentDetailRoute}
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen name="nurseIncidentList" component={NurseIncidentListRoute} />
             <Stack.Screen name="aesGuardianProfile" component={AesGuardianProfileScreen} />
           </>
         ) : null}
@@ -206,15 +324,19 @@ export default function AppNavigator({
           </>
         ) : null}
         <Stack.Screen name="urgentFirstAid" options={{ headerShown: false }}>
-          {() => isGuest ? <RestrictedRoleRoute /> : <UrgentFirstAidScreen />}
+          {() => <NurseUrgentFirstAidRoute />}
         </Stack.Screen>
         <Stack.Screen name="personalCare" options={{ headerShown: false }}>
-          {() => isGuest ? <RestrictedRoleRoute /> : <PersonalCareScreen />}
+          {() => <NursePersonalCareRoute />}
+        </Stack.Screen>
+        <Stack.Screen name="consultationPreparation" options={{ headerShown: false }}>
+          {() => <ConsultationPreparationRoute />}
         </Stack.Screen>
         <Stack.Screen name="incidentCapture" options={{ headerShown: false }}>
-          {() => isGuest ? <RestrictedRoleRoute /> : <NurseIncidentCaptureScreen />}
+          {() => <NurseIncidentCaptureRoute />}
         </Stack.Screen>
-      </Stack.Navigator>
+        </Stack.Navigator>
+      </>
     </NavigationContainer>
   );
 }
@@ -230,6 +352,20 @@ const LegacyClinicianCareDetailRoute: React.FC = () => {
   const { activeContext } = useDemoRoleStore();
   return canAccessClinicianCare(activeContext)
     ? <OhCoordinationDetailScreen />
+    : <RestrictedRoleRoute />;
+};
+
+const NurseIncidentDetailRoute: React.FC = () => {
+  const { activeContext } = useDemoRoleStore();
+  return canAccessNurseWorkspace(activeContext)
+    ? <NurseIncidentDetailScreen />
+    : <RestrictedRoleRoute />;
+};
+
+const NurseIncidentListRoute: React.FC = () => {
+  const { activeContext } = useDemoRoleStore();
+  return canAccessNurseWorkspace(activeContext)
+    ? <NurseCareHubScreen />
     : <RestrictedRoleRoute />;
 };
 
@@ -254,11 +390,42 @@ const ClinicianFollowUpRoute: React.FC = () => {
     : <RestrictedRoleRoute />;
 };
 
+const NurseUrgentFirstAidRoute: React.FC = () => {
+  const { activeContext } = useDemoRoleStore();
+  return canAccessNurseWorkspace(activeContext)
+    ? <UrgentFirstAidScreen />
+    : <RestrictedRoleRoute />;
+};
+
+const NursePersonalCareRoute: React.FC = () => {
+  const { activeContext } = useDemoRoleStore();
+  return canAccessNurseWorkspace(activeContext)
+    ? <PersonalCareScreen />
+    : <RestrictedRoleRoute />;
+};
+
+const ConsultationPreparationRoute: React.FC = () => {
+  const { activeContext } = useDemoRoleStore();
+  return canAccessNurseWorkspace(activeContext)
+    ? <ConsultationPreparationScreen />
+    : <RestrictedRoleRoute />;
+};
+
+const NurseIncidentCaptureRoute: React.FC = () => {
+  const { activeContext } = useDemoRoleStore();
+  return canAccessNurseWorkspace(activeContext)
+    ? <NurseIncidentCaptureScreen />
+    : <RestrictedRoleRoute />;
+};
+
 const RestrictedRoleRoute: React.FC = () => {
   const { colors } = useTheme();
   const locale = useLocale();
   return (
-    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: colors.background }}>
+    <View
+      style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: colors.background }}
+      testID="restricted-role-route"
+    >
       <AppText accessibilityRole="alert" style={{ color: colors.foreground, textAlign: 'center' }}>
         {t('role.accessDenied', locale)}
       </AppText>

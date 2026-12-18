@@ -6,10 +6,12 @@ export type PublicAcademyRoute =
   | 'academyModule'
   | 'academyLesson'
   | 'academyGlossary'
+  | 'academyFavorites'
   | 'academyProgress'
-  | 'academyMissions'
   | 'academySearch'
-  | 'helpGlossary';
+  | 'academyReferences'
+  | 'academyRevision'
+  | 'academyPractice';
 export type PublicAccessRoute =
   | 'aesSplash'
   | 'aesAccess'
@@ -37,33 +39,28 @@ export const ROUTE_ACCESS_INVENTORY: Record<keyof RootStackParamList, RouteAcces
   academyModule: 'PUBLIC_ACADEMY',
   academyLesson: 'PUBLIC_ACADEMY',
   academyGlossary: 'PUBLIC_ACADEMY',
+  academyFavorites: 'PUBLIC_ACADEMY',
   academyProgress: 'PUBLIC_ACADEMY',
-  academyMissions: 'PUBLIC_ACADEMY',
   academySearch: 'PUBLIC_ACADEMY',
+  academyReferences: 'PUBLIC_ACADEMY',
+  academyRevision: 'PUBLIC_ACADEMY',
+  academyPractice: 'PUBLIC_ACADEMY',
   aesGuardianWorkspace: 'CLINICAL_SHARED',
   declarations: 'CLINICAL_NURSE',
   newDeclaration: 'CLINICAL_NURSE',
   declarationDetails: 'CLINICAL_NURSE',
   submissionConfirmation: 'CLINICAL_NURSE',
-  adminReviewQueue: 'CLINICAL_ADMIN_REVIEWER',
-  adminReviewAction: 'CLINICAL_ADMIN_REVIEWER',
-  correctionResponse: 'CLINICAL_NURSE',
   ohCoordinationQueue: 'CLINICAL_PHYSICIAN',
   ohCoordinationDetail: 'CLINICAL_PHYSICIAN',
-  createCoordination: 'CLINICAL_ADMIN_REVIEWER',
   recordFollowUpEvent: 'CLINICAL_PHYSICIAN',
-  declarationCoordinationStatus: 'CLINICAL_NURSE',
-  surveillanceDashboard: 'CLINICAL_QUALITY',
-  preventionOverview: 'CLINICAL_QUALITY',
-  preventionRegister: 'CLINICAL_QUALITY',
-  preventionCreate: 'CLINICAL_QUALITY',
-  preventionActionDetail: 'CLINICAL_QUALITY',
-  helpGlossary: 'PUBLIC_ACADEMY',
   aesGuardianProfile: 'CLINICAL_SHARED',
   notificationCentre: 'CLINICAL_SHARED',
   urgentFirstAid: 'CLINICAL_NURSE',
   incidentCapture: 'CLINICAL_NURSE',
   personalCare: 'CLINICAL_NURSE',
+  consultationPreparation: 'CLINICAL_NURSE',
+  nurseIncidentDetail: 'CLINICAL_NURSE',
+  nurseIncidentList: 'CLINICAL_NURSE',
   clinicianCareQueue: 'CLINICAL_PHYSICIAN',
   clinicianCareDetail: 'CLINICAL_PHYSICIAN',
   clinicianCarePlanDetail: 'CLINICAL_PHYSICIAN',

@@ -92,7 +92,7 @@ describe('theme-aware presentation components', () => {
       expect.arrayContaining([expect.objectContaining({ backgroundColor: '#3e4a3d' })]),
     );
     expect(getByTestId('green-action').props.style).toEqual(
-      expect.objectContaining({ backgroundColor: '#81C784' }),
+      expect.arrayContaining([expect.objectContaining({ backgroundColor: '#81C784' })]),
     );
   });
 

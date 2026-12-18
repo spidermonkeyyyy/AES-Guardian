@@ -15,8 +15,9 @@
 
 import {
   initializeDatabase,
+  getDatabaseForTesting,
   resetDatabaseForTesting,
-  AesGuardianDatabase,
+  type ApplicationDatabase,
   seedDemoScenarioIfEmpty,
 } from '../../../core/database';
 import {
@@ -35,7 +36,7 @@ import { t } from '../../../localization';
 const { clearAllMockStores } = require('../../../../__mocks__/@op-engineering/op-sqlite');
 
 describe('Phase 2C.7 — End-to-End Workflow Integration & Demonstration Readiness', () => {
-  let db: AesGuardianDatabase;
+  let db: ApplicationDatabase;
   let exposedUserId: number;
   let adminUserId: number;
   let ohUserId: number;
@@ -204,12 +205,12 @@ describe('Phase 2C.7 — End-to-End Workflow Integration & Demonstration Readine
 
   describe('Idempotent Demonstration Scenario Seeder', () => {
     test('seeds 4 declarations and 5 CAPA records on initialization', async () => {
-      const declCount = await db.query<{ count: number }>(
+      const declCount = await getDatabaseForTesting().query<{ count: number }>(
         `SELECT COUNT(*) as count FROM aes_declarations`,
       );
       expect(declCount.rows[0].count).toBe(4);
 
-      const capaCount = await db.query<{ count: number }>(
+      const capaCount = await getDatabaseForTesting().query<{ count: number }>(
         `SELECT COUNT(*) as count FROM prevention_actions`,
       );
       expect(capaCount.rows[0].count).toBe(5);
@@ -221,34 +222,34 @@ describe('Phase 2C.7 — End-to-End Workflow Integration & Demonstration Readine
       expect(result.declarationsCount).toBe(4);
       expect(result.preventionActionsCount).toBe(5);
 
-      const declCount = await db.query<{ count: number }>(
+      const declCount = await getDatabaseForTesting().query<{ count: number }>(
         `SELECT COUNT(*) as count FROM aes_declarations`,
       );
       expect(declCount.rows[0].count).toBe(4);
 
-      const capaCount = await db.query<{ count: number }>(
+      const capaCount = await getDatabaseForTesting().query<{ count: number }>(
         `SELECT COUNT(*) as count FROM prevention_actions`,
       );
       expect(capaCount.rows[0].count).toBe(5);
     });
 
     test('seeded declarations have correct lifecycle stages', async () => {
-      const demo1 = await db.get(
+      const demo1 = await getDatabaseForTesting().get(
         `SELECT status FROM aes_declarations WHERE reference_number = 'AES-2026-DEMO-01'`,
       );
       expect(demo1.status).toBe('submitted');
 
-      const demo2 = await db.get(
+      const demo2 = await getDatabaseForTesting().get(
         `SELECT status FROM aes_declarations WHERE reference_number = 'AES-2026-DEMO-02'`,
       );
       expect(demo2.status).toBe('correction_requested');
 
-      const demo3 = await db.get(
+      const demo3 = await getDatabaseForTesting().get(
         `SELECT status FROM aes_declarations WHERE reference_number = 'AES-2026-DEMO-03'`,
       );
       expect(demo3.status).toBe('under_review');
 
-      const demo4 = await db.get(
+      const demo4 = await getDatabaseForTesting().get(
         `SELECT status FROM aes_declarations WHERE reference_number = 'AES-2026-DEMO-04'`,
       );
       expect(demo4.status).toBe('closed');

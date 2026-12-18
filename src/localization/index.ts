@@ -12,10 +12,89 @@
  */
 
 import { useState, useEffect } from 'react';
+import { I18nManager } from 'react-native';
 
 export type SupportedLocale = 'fr' | 'en' | 'ar';
 export const SUPPORTED_LOCALES: SupportedLocale[] = ['fr', 'en', 'ar'];
+export const RELEASE_LOCALES: SupportedLocale[] = ['fr', 'ar'];
+export const DEFERRED_LOCALES: SupportedLocale[] = ['en'];
 export const DEFAULT_LOCALE: SupportedLocale = 'fr';
+
+export type TranslationCategory = 'navigation' | 'interface' | 'academy' | 'clinical' | 'safety';
+
+const NAVIGATION_TRANSLATION_PREFIXES = [
+  'navigation.',
+  'nav.',
+  'app.back',
+  'onboarding.lang.',
+  'onboarding.continue',
+  'list.',
+  'details.',
+  'form.',
+  'confirm.',
+  'review',
+  'correction.',
+  'oh.',
+  'care.',
+  'nurse.home.',
+  'nurse.report.',
+  'nurse.education.',
+  'nurse.care.',
+  'profile.',
+  'workspace.',
+  'notification.',
+] as const;
+
+const CLINICAL_TRANSLATION_PREFIXES = [
+  'nurse.urgent.',
+  'nurse.care.',
+  'care.orientation.',
+  'care.followup.',
+  'care.j0.',
+  'care.reminder.',
+  'incident.exposure.',
+  'incident.',
+  'oh.disclaimer.clinical',
+  'oh.reason.',
+  'glossary.term',
+] as const;
+
+const SAFETY_TRANSLATION_PREFIXES = [
+  'nurse.urgent.',
+  'oh.disclaimer.clinical',
+  'onboarding.disclaimer.',
+] as const;
+
+export const CLINICAL_TRANSLATION_REVIEW_FLAGS: Record<string, {
+  status: 'draft_pending_bilingual_clinical_review';
+  reason: string;
+}> = {
+  'nurse.urgent.doNotSqueeze': {
+    status: 'draft_pending_bilingual_clinical_review',
+    reason: 'Wound-squeezing instruction corrected for Arabic without clinical publication approval.',
+  },
+  'incident.exposure.percutaneous': {
+    status: 'draft_pending_bilingual_clinical_review',
+    reason: 'Percutaneous terminology corrected to عن طريق الجلد without clinical publication approval.',
+  },
+  'glossary.term8.term': {
+    status: 'draft_pending_bilingual_clinical_review',
+    reason: 'Serological terminology draft correction: الفحص المصلي requires bilingual and clinical review.',
+  },
+};
+
+export function getUnavailableTranslation(locale: SupportedLocale): string {
+  if (locale === 'ar') return 'المحتوى غير متاح باللغة المحددة.';
+  return 'Contenu indisponible dans la langue sélectionnée.';
+}
+
+export function classifyTranslationKey(key: TranslationKey): TranslationCategory {
+  if (key.startsWith('academy.')) return 'academy';
+  if (SAFETY_TRANSLATION_PREFIXES.some((prefix) => key.startsWith(prefix))) return 'safety';
+  if (CLINICAL_TRANSLATION_PREFIXES.some((prefix) => key.startsWith(prefix))) return 'clinical';
+  if (NAVIGATION_TRANSLATION_PREFIXES.some((prefix) => key.startsWith(prefix))) return 'navigation';
+  return 'interface';
+}
 
 export function isRTL(locale: SupportedLocale): boolean {
   return locale === 'ar';
@@ -86,6 +165,7 @@ export type TranslationKey =
   | 'app.loading'
   | 'app.back'
   | 'app.ok'
+  | 'app.retry'
   | 'toast.close'
   | 'toast.draftSaved'
   | 'toast.coordinationCreated'
@@ -93,6 +173,12 @@ export type TranslationKey =
   | 'toast.notificationsRead'
   | 'toast.notificationsReadFailed'
   | 'app.offline'
+  | 'keyboard.previous'
+  | 'keyboard.next'
+  | 'keyboard.done'
+  | 'keyboard.previousHint'
+  | 'keyboard.nextHint'
+  | 'keyboard.doneHint'
   | 'db.initializing'
   | 'db.ready'
   | 'db.error'
@@ -123,8 +209,6 @@ export type TranslationKey =
   | 'form.incidentType.percutaneous.desc'
   | 'form.incidentType.mucocutaneous'
   | 'form.incidentType.mucocutaneous.desc'
-  | 'form.incidentType.sexual_assault'
-  | 'form.incidentType.sexual_assault.desc'
   | 'form.incidentType.other'
   | 'form.incidentType.other.desc'
   | 'form.circumstances'
@@ -165,9 +249,20 @@ export type TranslationKey =
   | 'form.step5.subtitle'
   | 'form.step.next'
   | 'form.step.prev'
+  | 'form.returnToReview'
+  | 'action.edit'
+  | 'draft.reentry'
   | 'form.autoSaved'
   | 'form.autoSaveFailed'
   | 'form.saveDraftError'
+  | 'form.authorizationErrorTitle'
+  | 'form.submitDraftBeforeError'
+  | 'form.submitPersistenceError'
+  | 'form.submitAlreadyRecorded'
+  | 'declaration.loadErrorTitle'
+  | 'declaration.loadErrorDetail'
+  | 'form.invalidExitTitle'
+  | 'form.invalidExitMessage'
   | 'form.summary.title'
   | 'form.departmentCode.notSpecified'
   | 'form.attestation.label'
@@ -209,6 +304,11 @@ export type TranslationKey =
   | 'confirm.message'
   | 'confirm.disclaimer'
   | 'confirm.backToList'
+  | 'confirm.openDeclaration'
+  | 'confirm.openIncident'
+  | 'confirm.returnHome'
+  | 'confirm.unavailableTitle'
+  | 'confirm.unavailable'
   // Errors
   | 'error.generic'
   | 'error.saveFailed'
@@ -283,6 +383,10 @@ export type TranslationKey =
   | 'correction.successMessage'
   | 'correction.unauthorized'
   | 'correction.errorRequired'
+  | 'correction.validationTitle'
+  | 'correction.loadErrorDetail'
+  | 'correction.saveErrorDetail'
+  | 'correction.alreadyResponded'
   | 'review.declarantResponseHeader'
   | 'review.rereviewButton'
   | 'reviewAction.declarationSummaryTitle'
@@ -622,21 +726,24 @@ export type TranslationKey =
   | 'workspace.activeRoleIndicator'
 
   // ─── Phase 2D.1: Help Centre & Glossary ───
-  | 'helpGlossary.title'
-  | 'helpGlossary.subtitle'
-  | 'helpGlossary.tabHelp'
-  | 'helpGlossary.tabGlossary'
-  | 'helpGlossary.disclaimer'
-  | 'helpGlossary.searchPlaceholder'
-  | 'helpGlossary.clearSearch'
-  | 'helpGlossary.categoryAll'
-  | 'helpGlossary.categoryExposure'
-  | 'helpGlossary.categoryDeclaration'
-  | 'helpGlossary.categoryAdmin'
-  | 'helpGlossary.categoryOH'
-  | 'helpGlossary.categoryQuality'
-  | 'helpGlossary.emptySearch'
-  | 'helpGlossary.backToWorkspace'
+  | 'help.link.newReport'
+  | 'help.link.myIncidents'
+  | 'help.link.myCare'
+  | 'help.link.clinicianPlans'
+  | 'help.link.academy'
+  | 'help.link.search'
+  | 'help.link.glossary'
+  | 'help.link.practice'
+  | 'help.link.favorites'
+  | 'academy.favorites.title'
+  | 'academy.favorites.back'
+  | 'academy.favorites.sessionNotice'
+  | 'academy.favorites.emptyTitle'
+  | 'academy.favorites.emptyDescription'
+  | 'academy.favorites.add'
+  | 'academy.favorites.remove'
+  | 'academy.favorites.glossary'
+  | 'academy.favorites.homeShortcut'
 
   // Help Sections (1 to 8)
   | 'help.section1.title'
@@ -807,6 +914,14 @@ export type TranslationKey =
   // 11. capa_finalized
   | 'notification.capaFinalized.title'
   | 'notification.capaFinalized.message'
+  | 'notification.localSettingsTitle'
+  | 'notification.localSettingsDescription'
+  | 'notification.localSettingsHint'
+  | 'notification.localEnabled'
+  | 'notification.localDisabled'
+  | 'notification.openSystemSettings'
+  | 'notification.permissionUnavailable'
+  | 'notification.localReminderNeutral'
 
   // ─── Phase 2D.2G: Notification Centre UI ───
   | 'notificationCentre.title'
@@ -849,6 +964,17 @@ export type TranslationKey =
   | 'academy.title'
   | 'academy.description'
   | 'academy.independentNotice'
+  | 'academy.practice.title'
+  | 'academy.practice.subtitle'
+  | 'academy.practice.questionPosition'
+  | 'academy.practice.next'
+  | 'academy.practice.finish'
+  | 'academy.practice.leave'
+  | 'academy.practice.restart'
+  | 'academy.practice.emptyTitle'
+  | 'academy.practice.emptyBody'
+  | 'academy.practice.finishedTitle'
+  | 'academy.practice.finishedBody'
   | 'academy.module.understand'
   | 'academy.module.respond'
   | 'academy.module.consult'
@@ -856,6 +982,7 @@ export type TranslationKey =
   | 'academy.module.prevent'
   | 'academy.unavailable'
   | 'academy.glossary'
+  | 'academy.glossary.title'
   | 'academy.glossary.searchLabel'
   | 'academy.glossary.searchPlaceholder'
   | 'academy.glossary.clearSearch'
@@ -864,6 +991,29 @@ export type TranslationKey =
   | 'academy.glossary.openTerm'
   | 'academy.glossary.unavailable'
   | 'academy.glossary.aliases'
+  | 'academy.glossary.abbreviations'
+  | 'academy.glossary.sources'
+  | 'academy.glossary.relatedLessons'
+  | 'academy.lesson.glossaryTerms'
+  | 'academy.glossary.visual.title'
+  | 'academy.glossary.visualUnavailable'
+  | 'academy.educationalAnimation.title'
+  | 'academy.educationalAnimation.description'
+  | 'academy.educationalAnimation.visualUnavailable'
+  | 'academy.educationalAnimation.unavailable'
+  | 'academy.educationalAnimation.step'
+  | 'academy.educationalAnimation.previous'
+  | 'academy.educationalAnimation.next'
+  | 'academy.educationalAnimation.play'
+  | 'academy.educationalAnimation.pause'
+  | 'academy.educationalAnimation.resume'
+  | 'academy.educationalAnimation.replay'
+  | 'academy.educationalAnimation.reducedMotion'
+  | 'academy.educationalAnimation.manualPacing'
+  | 'academy.glossary.visual.ppe'
+  | 'academy.glossary.visual.sharps'
+  | 'academy.glossary.visual.routes'
+  | 'academy.glossary.visual.hygiene'
   | 'academy.reference.type'
   | 'academy.reference.type.guideline'
   | 'academy.reference.type.systematicReview'
@@ -878,6 +1028,36 @@ export type TranslationKey =
   | 'academy.reference.externalOffline'
   | 'academy.reference.externalError'
   | 'academy.reference.localArtifact'
+  | 'academy.reference.provenance'
+  | 'academy.reference.provenance.tunisianLaw'
+  | 'academy.reference.provenance.tunisianOfficialGuidance'
+  | 'academy.reference.provenance.internationalStandard'
+  | 'academy.reference.provenance.internationalOfficialGuidance'
+  | 'academy.reference.provenance.peerReviewedResearch'
+  | 'academy.reference.provenance.professionalRecommendation'
+  | 'academy.reference.provenance.institutionalProcedure'
+  | 'academy.reference.provenance.educationalReference'
+  | 'academy.reference.provenance.unverified'
+  | 'academy.reference.jurisdiction'
+  | 'academy.reference.retrievalStatus'
+  | 'academy.reference.retrieval.archivedLocalArtifact'
+  | 'academy.reference.retrieval.verifiedMetadataOnline'
+  | 'academy.reference.retrieval.reportedUrlOnly'
+  | 'academy.reference.retrieval.unverified'
+  | 'academy.reference.retrievedAt'
+  | 'academy.reference.undatedPrimaryArtifact'
+  | 'academy.reference.discrepancyUnresolved'
+  | 'academy.reference.discrepancyTension'
+  | 'academy.reference.recordedValues'
+  | 'academy.reference.requiredEvidence'
+  | 'academy.references.title'
+  | 'academy.references.subtitle'
+  | 'academy.references.boundaryNotice'
+  | 'academy.references.emptyTitle'
+  | 'academy.references.emptyBody'
+  | 'academy.references.filterAll'
+  | 'academy.references.relatedLessons'
+  | 'academy.references.claimLocators'
   | 'academy.progress.title'
   | 'academy.progress.empty'
   | 'academy.progress.privacyNotice'
@@ -887,36 +1067,30 @@ export type TranslationKey =
   | 'academy.progress.lessonNotStarted'
   | 'academy.progress.lessonInProgress'
   | 'academy.progress.lessonCompleted'
+  | 'academy.progress.lessonNeedsReview'
+  | 'academy.progress.lessonUngradedExplored'
+  | 'academy.progress.verifiedCardTitle'
+  | 'academy.progress.verifiedCardLabel'
+  | 'academy.progress.verifiedCardSubLabel'
+  | 'academy.progress.breakdownSummary'
   | 'academy.progress.activityNotStarted'
   | 'academy.progress.activityAttempted'
   | 'academy.progress.activityCompleted'
+  | 'academy.progress.activityCorrect'
+  | 'academy.progress.activityIncorrect'
+  | 'academy.progress.activityUngraded'
   | 'academy.progress.activityLabel'
+  | 'academy.progress.firstAttempt'
+  | 'academy.progress.retriesCount'
+  | 'academy.progress.hintViewed'
+  | 'academy.progress.outcomeCorrect'
+  | 'academy.progress.outcomeIncorrect'
+  | 'academy.progress.outcomeUngraded'
   | 'academy.progress.reset'
   | 'academy.progress.resetTitle'
   | 'academy.progress.resetBody'
   | 'academy.progress.resetConfirm'
   | 'academy.progress.cancel'
-  | 'academy.missions.title'
-  | 'academy.missions.sessionNotice'
-  | 'academy.missions.emptyTitle'
-  | 'academy.missions.emptyBody'
-  | 'academy.missions.notStarted'
-  | 'academy.missions.inProgress'
-  | 'academy.missions.completed'
-  | 'academy.missions.open'
-  | 'academy.missions.suggestionsTitle'
-  | 'academy.missions.suggestionsNote'
-  | 'academy.missions.openSuggestion'
-  | 'academy.missions.optionalResource'
-  | 'academy.missions.progressLink'
-  | 'academy.mission.module.title'
-  | 'academy.mission.module.purpose'
-  | 'academy.mission.lesson.title'
-  | 'academy.mission.lesson.purpose'
-  | 'academy.mission.activity.title'
-  | 'academy.mission.activity.purpose'
-  | 'academy.mission.scenario.title'
-  | 'academy.mission.scenario.purpose'
   | 'academy.search.title'
   | 'academy.search.inputLabel'
   | 'academy.search.placeholder'
@@ -924,11 +1098,14 @@ export type TranslationKey =
   | 'academy.search.prompt'
   | 'academy.search.noResults'
   | 'academy.search.noPublishedContent'
+  | 'academy.search.filter.all'
+  | 'academy.search.noCategoryPublished'
+  | 'academy.search.noCategoryResults'
+  | 'academy.search.categoryPrompt'
   | 'academy.search.type.module'
   | 'academy.search.type.lesson'
   | 'academy.search.type.glossary'
   | 'academy.search.type.reference'
-  | 'academy.search.type.mission'
   | 'academy.backToAccess'
   | 'academy.empty.title'
   | 'academy.empty.body'
@@ -938,6 +1115,65 @@ export type TranslationKey =
   | 'academy.module.notFound'
   | 'academy.lesson.open'
   | 'academy.lesson.notFound'
+  | 'academy.lesson.completed'
+  | 'academy.module.objectives'
+  | 'academy.objective.notStarted'
+  | 'academy.objective.inProgress'
+  | 'academy.objective.completed'
+  | 'academy.objective.correctResponseObserved'
+  | 'academy.objective.dueForRevision'
+  | 'academy.preview.open'
+  | 'academy.preview.exit'
+  | 'academy.preview.label'
+  | 'academy.preview.banner'
+  | 'academy.dashboard.title'
+  | 'academy.dashboard.lessons'
+  | 'academy.dashboard.objectivesLatestResponseCorrect'
+  | 'academy.dashboard.continue'
+  | 'academy.dashboard.revisionDue'
+  | 'academy.supplementary.title'
+  | 'academy.supplementary.description'
+  | 'academy.landing.curriculumTitle'
+  | 'academy.landing.toolsTitle'
+  | 'academy.landing.toolsPreparingNote'
+  | 'academy.landing.start'
+  | 'academy.landing.corePendingNote'
+  | 'academy.landing.allCompletedNote'
+  | 'academy.landing.openPracticeAction'
+  | 'academy.module.startLesson'
+  | 'academy.module.continueLesson'
+  | 'academy.module.completedSummary'
+  | 'academy.lesson.completedSummary'
+  | 'academy.lesson.completedHint'
+  | 'academy.lesson.nextLesson'
+  | 'academy.lesson.backToModule'
+  | 'academy.lesson.backToRevision'
+  | 'academy.lesson.backToAcademy'
+  | 'academy.lesson.estimatedRead'
+  | 'academy.section.label.warning'
+  | 'academy.section.label.summary'
+  | 'academy.section.label.reflection'
+  | 'academy.section.label.source'
+  | 'academy.session.reset'
+  | 'academy.session.back'
+  | 'academy.session.forward'
+  | 'academy.session.orientation'
+  | 'academy.glossary.viewFullTerm'
+  | 'academy.revision.title'
+  | 'academy.revision.subtitle'
+  | 'academy.revision.explanation'
+  | 'academy.revision.emptyTitle'
+  | 'academy.revision.emptyBody'
+  | 'academy.revision.unavailable'
+  | 'academy.revision.reasonIncorrect'
+  | 'academy.revision.reasonWeak'
+  | 'academy.revision.reasonScheduled'
+  | 'academy.revision.dueNow'
+  | 'academy.revision.scheduled'
+  | 'academy.revision.open'
+  | 'academy.revision.upcomingTitle'
+  | 'academy.revision.upcomingBody'
+  | 'academy.revision.reviewEarly'
   | 'academy.loading'
   | 'academy.loadError'
   | 'academy.retry'
@@ -946,8 +1182,19 @@ export type TranslationKey =
   | 'academy.activitiesUnavailable'
   | 'academy.activity.submit'
   | 'academy.activity.retry'
+  | 'academy.activity.showHint'
+  | 'academy.activity.hideHint'
+  | 'academy.activity.hintLabel'
   | 'academy.activity.correct'
   | 'academy.activity.incorrect'
+  | 'academy.activity.expectedAnswer'
+  | 'academy.feedback.answerSpecific'
+  | 'academy.feedback.outcome'
+  | 'academy.feedback.rationale'
+  | 'academy.feedback.answerExplanation'
+  | 'academy.feedback.takeaway'
+  | 'academy.feedback.boundary'
+  | 'academy.feedback.nextStep'
   | 'academy.activity.multiSelectHint'
   | 'academy.activity.selectExactly'
   | 'academy.activity.selectRange'
@@ -958,12 +1205,24 @@ export type TranslationKey =
   | 'academy.activity.matchingReuseAllowed'
   | 'academy.activity.unavailable'
   | 'academy.activity.scenarioUnavailable'
+  | 'academy.constructedRecall.responseLabel'
+  | 'academy.constructedRecall.placeholder'
+  | 'academy.constructedRecall.privacy'
+  | 'academy.constructedRecall.reveal'
+  | 'academy.constructedRecall.modelAnswer'
+  | 'academy.constructedRecall.retry'
   | 'academy.scenario.instructions'
   | 'academy.scenario.step'
   | 'academy.scenario.confirm'
   | 'academy.scenario.complete'
   | 'academy.scenario.review'
   | 'academy.reader.disclaimer'
+  | 'academy.orchestrator.title'
+  | 'academy.orchestrator.reason.next'
+  | 'academy.orchestrator.reason.incorrect'
+  | 'academy.orchestrator.reason.hint'
+  | 'academy.orchestrator.reason.ungraded'
+  | 'academy.orchestrator.reason.revision'
   | 'academy.section.imageUnavailable'
   | 'academy.section.objectiveUnavailable'
   | 'academy.section.contentUnavailable'
@@ -1042,18 +1301,45 @@ export type TranslationKey =
   | 'profile.nurse.privacyTitle'
   | 'profile.nurse.privacy'
   | 'nurse.profile.theme'
+  | 'theme.appearance'
+  | 'biometric.settingsTitle'
+  | 'biometric.settingsDescription'
+  | 'biometric.settingsHint'
+  | 'biometric.unavailableHint'
+  | 'biometric.enabled'
+  | 'biometric.disabled'
+  | 'biometric.unavailable'
+  | 'biometric.unavailableDescription'
+  | 'biometric.promptTitle'
+  | 'biometric.promptSubtitle'
+  | 'biometric.cancel'
+  | 'biometric.lockTitle'
+  | 'biometric.lockBody'
+  | 'biometric.cancelled'
+  | 'biometric.failed'
+  | 'biometric.lockout'
+  | 'biometric.retry'
+  | 'biometric.disableAndContinue'
+  | 'theme.system'
   | 'nurse.profile.prototype'
   | 'nurse.home.title'
   | 'nurse.home.subtitle'
   | 'nurse.home.urgentTitle'
   | 'nurse.home.urgentDescription'
   | 'nurse.home.quickAccess'
+  | 'nurse.home.academySection'
   | 'nurse.home.disclaimer'
+  | 'nurse.home.newReport'
+  | 'nurse.home.newReportDescription'
+  | 'nurse.home.myIncidents'
+  | 'nurse.home.myIncidentsDescription'
   | 'nurse.education.title'
   | 'nurse.education.description'
   | 'nurse.education.reviewNotice'
   | 'nurse.education.glossaryTitle'
   | 'nurse.education.glossaryDescription'
+  | 'nurse.education.academyTitle'
+  | 'nurse.education.academyDescription'
   | 'nurse.report.title'
   | 'nurse.report.description'
   | 'nurse.report.captureTitle'
@@ -1066,9 +1352,53 @@ export type TranslationKey =
   | 'nurse.care.empty'
   | 'nurse.care.recorded'
   | 'nurse.care.savedLocally'
+  | 'nurse.care.draftAction'
+  | 'pdf.export.action'
+  | 'pdf.export.generating'
+  | 'pdf.export.openingShare'
+  | 'pdf.export.success'
+  | 'pdf.export.error'
+  | 'pdf.export.unavailable'
+  | 'care.followup.assigned'
+  | 'care.followup.assignedAction'
+  | 'care.followup.noPlanAction'
+  | 'care.plan.confirmTitle'
+  | 'care.plan.confirmMessage'
   | 'care.orientation.heading'
   | 'care.orientation.body'
   | 'care.orientation.inPersonOnly'
+  | 'pillarB.title'
+  | 'pillarB.purpose'
+  | 'pillarB.notClinicalDecision'
+  | 'pillarB.reviewTitle'
+  | 'pillarB.exposureType'
+  | 'pillarB.exposureDate'
+  | 'pillarB.bodyFluid'
+  | 'pillarB.unknown'
+  | 'pillarB.uncertain'
+  | 'pillarB.accept'
+  | 'pillarB.decline'
+  | 'pillarB.accepted'
+  | 'pillarB.declineComplete'
+  | 'pillarB.unavailable'
+  | 'pillarB.openPreparation'
+  | 'pillarB.questionsTitle'
+  | 'pillarB.questionPlaceholder'
+  | 'pillarB.addQuestion'
+  | 'pillarB.userProvided'
+  | 'pillarB.clinicianTitle'
+  | 'pillarB.clinicianDisclaimer'
+  | 'pillarB.clinicianProvided'
+  | 'pillarB.attributionPlaceholder'
+  | 'pillarB.instructionPlaceholder'
+  | 'pillarB.addInstruction'
+  | 'pillarB.reset'
+  | 'pillarB.leave'
+  | 'pillarB.percutaneous'
+  | 'pillarB.mucocutaneous'
+  | 'pillarB.otherExposure'
+  | 'pillarB.blood'
+  | 'pillarB.potentialFluid'
   | 'care.consultation.heading'
   | 'care.consultation.pending'
   | 'care.consultation.yes'
@@ -1085,6 +1415,33 @@ export type TranslationKey =
   | 'care.followup.noPlan'
   | 'care.followup.loadError'
   | 'care.followup.saved'
+  | 'care.followup.summaryTitle'
+  | 'care.followup.timelineTitle'
+  | 'care.followup.completedCount'
+  | 'care.followup.dueCount'
+  | 'care.followup.upcomingCount'
+  | 'care.followup.pendingCount'
+  | 'care.followup.noMilestones'
+  | 'care.followup.dateUnknown'
+  | 'care.followup.nextStep'
+  | 'care.followup.onDate'
+  | 'care.followup.overdue'
+  | 'care.followup.dateConfirm'
+  | 'care.followup.noRemainingStep'
+  | 'care.dashboard.title'
+  | 'care.dashboard.description'
+  | 'care.dashboard.assignedPlans'
+  | 'care.dashboard.attentionPlans'
+  | 'care.dashboard.dueMilestones'
+  | 'care.dashboard.upcomingMilestones'
+  | 'care.dashboard.completedMilestones'
+  | 'care.dashboard.pendingPlans'
+  | 'care.dashboard.relevantPlans'
+  | 'care.dashboard.openPlan'
+  | 'care.dashboard.nextMilestone'
+  | 'care.dashboard.noNextMilestone'
+  | 'care.dashboard.empty'
+  | 'care.dashboard.unavailable'
   | 'care.milestone.J0'
   | 'care.milestone.J15'
   | 'care.milestone.M1_5'
@@ -1098,11 +1455,17 @@ export type TranslationKey =
   | 'care.reminder.due_today'
   | 'care.reminder.overdue'
   | 'care.reminder.backgroundNotice'
+  | 'care.guidance.approved'
+  | 'care.guidance.awaitingApproval'
+  | 'care.guidance.unavailable'
+  | 'care.guidance.noSchedule'
   | 'care.clinician.queueTitle'
   | 'care.clinician.unassignedTitle'
   | 'care.clinician.empty'
   | 'care.clinician.assign'
+  | 'care.clinician.viewIncident'
   | 'care.clinician.detailTitle'
+  | 'care.clinician.incidentReference'
   | 'care.clinician.activateJ15'
   | 'care.clinician.disableJ15'
   | 'care.clinician.privateNote'
@@ -1130,7 +1493,10 @@ export type TranslationKey =
   | 'incident.disclaimer'
   | 'incident.privacyNotice'
   | 'incident.date'
+  | 'incident.dateLabel'
   | 'incident.time'
+  | 'incident.timeLabel'
+  | 'incident.timePlaceholder'
   | 'incident.localTimePolicy'
   | 'incident.invalidDate'
   | 'incident.invalidTime'
@@ -1155,6 +1521,20 @@ export type TranslationKey =
   | 'incident.activity.deviceDisposal'
   | 'incident.activity.cleaning'
   | 'incident.sourceContext'
+  | 'incident.bodyFluid'
+  | 'incident.bodyFluid.blood'
+  | 'incident.bodyFluid.potentiallyInfectious'
+  | 'incident.bodyFluid.unknown'
+  | 'incident.pepNote'
+  | 'incident.pepNotePlaceholder'
+  | 'incident.personalLifecycle'
+  | 'incident.personalLifecycle.draft'
+  | 'incident.personalLifecycle.recorded'
+  | 'incident.personalLifecycle.under_follow_up'
+  | 'incident.personalLifecycle.closed'
+  | 'incident.edit.action'
+  | 'incident.edit.description'
+  | 'incident.closedEditBlocked'
   | 'incident.source.notRecorded'
   | 'incident.source.unknown'
   | 'incident.source.contextOnly'
@@ -1166,10 +1546,48 @@ export type TranslationKey =
   | 'incident.draftSaved'
   | 'incident.draft'
   | 'incident.saveError'
+  | 'incident.restoreError'
+  | 'incident.recordErrorDetail'
+  | 'incident.draftFlushFailed'
   | 'incident.save'
   | 'incident.care'
   | 'incident.savedLocally'
   | 'incident.confirmation'
+  | 'incident.handoff.title'
+  | 'incident.handoff.description'
+  | 'incident.handoff.confirmTitle'
+  | 'incident.handoff.confirmMessage'
+  | 'incident.handoff.accept'
+  | 'incident.handoff.decline'
+  | 'incident.handoff.accepted'
+  | 'incident.handoff.unavailable'
+  | 'incident.delete.action'
+  | 'incident.delete.description'
+  | 'incident.delete.confirmTitle'
+  | 'incident.delete.confirmMessage'
+  | 'incident.delete.confirmButton'
+  | 'incident.delete.error'
+  | 'incident.datePrecision'
+  | 'incident.datePrecision.exact'
+  | 'incident.datePrecision.approximate'
+  | 'incident.datePrecision.unknown'
+  | 'incident.dateStart'
+  | 'incident.dateEnd'
+  | 'incident.dateUnknownRecorded'
+  | 'incident.timePrecision'
+  | 'incident.timePrecision.exact'
+  | 'incident.timePrecision.approximate'
+  | 'incident.timePrecision.unknown'
+  | 'incident.timeStart'
+  | 'incident.timeEnd'
+  | 'incident.timeUnknownRecorded'
+  | 'incident.circumstancesCertainty'
+  | 'incident.circumstancesCertainty.known'
+  | 'incident.circumstancesCertainty.partial'
+  | 'incident.circumstancesCertainty.unknown'
+  | 'incident.validationSummary'
+  | 'incident.dateRangeInvalid'
+  | 'incident.timeRangeInvalid'
   | 'incident.unavailableTitle'
   | 'incident.unavailable'
   | 'nurse.clinician.title'
@@ -1205,18 +1623,45 @@ const fr: TranslationMap = {
   'profile.nurse.privacyTitle': 'Confidentialité et données locales',
   'profile.nurse.privacy': 'Les dossiers personnels sont limités au contexte de démonstration local. Ne saisissez aucune donnée réelle dans ce prototype.',
   'nurse.profile.theme': 'Thème',
+  'theme.appearance': 'Apparence',
+  'theme.system': 'Système',
+  'biometric.settingsTitle': 'Authentification biométrique',
+  'biometric.settingsDescription': 'Utilisez l’identification native de cet appareil pour verrouiller SANAD à la reprise. Cette option est désactivée par défaut et dépend du matériel et de l’inscription configurés sur l’appareil.',
+  'biometric.settingsHint': 'Activer ou désactiver le verrouillage biométrique',
+  'biometric.unavailableHint': 'L’authentification native n’est pas disponible sur cet appareil',
+  'biometric.enabled': 'Activée',
+  'biometric.disabled': 'Désactivée',
+  'biometric.unavailable': 'Non disponible',
+  'biometric.unavailableDescription': 'Le verrouillage biométrique ne peut pas être activé : aucun matériel compatible ou aucune méthode biométrique inscrite n’est disponible.',
+  'biometric.promptTitle': 'Déverrouiller SANAD',
+  'biometric.promptSubtitle': 'Utilisez l’authentification native de cet appareil.',
+  'biometric.cancel': 'Annuler',
+  'biometric.lockTitle': 'SANAD est verrouillée',
+  'biometric.lockBody': 'Authentifiez-vous avec le système de l’appareil pour continuer.',
+  'biometric.cancelled': 'Authentification annulée. Vous pouvez réessayer ou désactiver le verrouillage.',
+  'biometric.failed': 'Authentification non reconnue. Réessayez ou désactivez le verrouillage.',
+  'biometric.lockout': 'La méthode native est temporairement verrouillée. Réessayez plus tard ou désactivez le verrouillage.',
+  'biometric.retry': 'Réessayer',
+  'biometric.disableAndContinue': 'Désactiver et continuer',
   'nurse.profile.prototype': 'SANAD est un prototype académique hors ligne. Il ne remplace pas une consultation médicale et ne fournit ni diagnostic ni prescription.',
   'nurse.home.title': 'Accueil SANAD',
   'nurse.home.subtitle': 'Conseils immédiats, ressources éducatives et suivi personnel.',
-  'nurse.home.urgentTitle': 'Exposition au sang ? Premiers gestes immédiats',
-  'nurse.home.urgentDescription': 'Accéder sans délai aux informations de sécurité et à l’orientation médicale.',
+  'nurse.home.urgentTitle': 'Exposition au sang ? Informations d’urgence',
+  'nurse.home.urgentDescription': 'Contenu en attente de validation médicale. Revoir l’orientation disponible.',
   'nurse.home.quickAccess': 'Accès rapide',
+  'nurse.home.academySection': 'Académie indépendante',
   'nurse.home.disclaimer': 'Les contenus cliniques sont soumis à validation médicale. SANAD ne pose pas de diagnostic et ne prescrit pas de traitement.',
+  'nurse.home.newReport': 'Nouveau rapport',
+  'nurse.home.newReportDescription': 'Ouvrir le formulaire de déclaration AES.',
+  'nurse.home.myIncidents': 'Mes incidents',
+  'nurse.home.myIncidentsDescription': 'Consulter les incidents enregistrés.',
   'nurse.education.title': 'Éducation AES',
-  'nurse.education.description': 'Ressources éducatives hors ligne et glossaire des expositions.',
+  'nurse.education.description': 'Choisissez entre les modules publics de l’Académie SANAD et le Centre d’aide pour les termes d’utilisation et de déclaration.',
   'nurse.education.reviewNotice': 'Les contenus cliniques et les modules de formation sont en cours de validation par un médecin référent.',
-  'nurse.education.glossaryTitle': 'Glossaire des expositions',
-  'nurse.education.glossaryDescription': 'Rechercher des termes éducatifs généraux.',
+  'nurse.education.glossaryTitle': 'Centre d’aide & définitions AES',
+  'nurse.education.glossaryDescription': 'Mode d’emploi hors ligne et repères terminologiques de déclaration (hors modules de cours).',
+  'nurse.education.academyTitle': 'Académie SANAD',
+  'nurse.education.academyDescription': 'Modules structurés, entraînement et recherche éducative hors ligne.',
   'nurse.report.title': 'Signaler un AES',
   'nurse.report.description': 'L’accès aux informations urgentes ne dépend pas de la saisie d’un formulaire.',
   'nurse.report.captureTitle': 'Enregistrer un événement',
@@ -1229,9 +1674,53 @@ const fr: TranslationMap = {
   'nurse.care.empty': 'Aucun événement enregistré pour le moment.',
   'nurse.care.recorded': 'Événement personnel',
   'nurse.care.savedLocally': 'Enregistré localement',
+  'nurse.care.draftAction': 'Reprendre dans la capture',
+  'pdf.export.action': 'Exporter le résumé PDF',
+  'pdf.export.generating': 'Génération locale du PDF...',
+  'pdf.export.openingShare': 'Le PDF est prêt. Feuille de partage ouverte.',
+  'pdf.export.success': 'PDF généré localement.',
+  'pdf.export.error': 'Impossible de générer ou partager le PDF.',
+  'pdf.export.unavailable': 'Le partage PDF n’est pas disponible sur cet appareil.',
+  'care.followup.assigned': 'Un plan de suivi est assigné.',
+  'care.followup.assignedAction': 'Voir le suivi disponible.',
+  'care.followup.noPlanAction': 'Voir les informations de prise en charge disponibles.',
+  'care.plan.confirmTitle': 'Créer le plan de suivi ?',
+  'care.plan.confirmMessage': 'Le plan sera associé localement à cet incident synthétique.',
   'care.orientation.heading': 'Orientation médicale',
   'care.orientation.body': 'Contactez le médecin du travail ou le référent médical désigné pour une évaluation en personne.',
   'care.orientation.inPersonOnly': 'SANAD ne propose ni téléconsultation, ni choix automatique de traitement, ni interprétation clinique.',
+  'pillarB.title': 'Préparer ma consultation',
+  'pillarB.purpose': 'Préparez les informations utiles pour une consultation professionnelle, sans vous substituer au clinicien.',
+  'pillarB.notClinicalDecision': 'SANAD organise votre préparation. Il ne pose aucun diagnostic, ne calcule aucun risque et ne choisit aucun traitement.',
+  'pillarB.reviewTitle': 'Informations transférées depuis mon exposition',
+  'pillarB.exposureType': 'Type d’exposition',
+  'pillarB.exposureDate': 'Date ou période',
+  'pillarB.bodyFluid': 'Liquide corporel',
+  'pillarB.unknown': 'Inconnu',
+  'pillarB.uncertain': 'Incertain',
+  'pillarB.accept': 'Accepter le transfert',
+  'pillarB.decline': 'Refuser le transfert',
+  'pillarB.accepted': 'Transfert accepté après votre confirmation.',
+  'pillarB.declineComplete': 'Transfert refusé. Aucun élément n’a été transféré.',
+  'pillarB.unavailable': 'Les informations de préparation ne sont pas disponibles. Laissez ce contenu vide plutôt que d’inventer une réponse.',
+  'pillarB.openPreparation': 'Préparer une consultation',
+  'pillarB.questionsTitle': 'Mes questions pour le clinicien',
+  'pillarB.questionPlaceholder': 'Question que je souhaite poser',
+  'pillarB.addQuestion': 'Ajouter la question',
+  'pillarB.userProvided': 'Votre information',
+  'pillarB.clinicianTitle': 'Instructions fournies par le clinicien',
+  'pillarB.clinicianDisclaimer': 'Ajoutez uniquement une information reçue explicitement du clinicien et attribuez-en la source.',
+  'pillarB.clinicianProvided': 'Information du clinicien',
+  'pillarB.attributionPlaceholder': 'Professionnel ou service ayant fourni l’information',
+  'pillarB.instructionPlaceholder': 'Texte exactement reçu',
+  'pillarB.addInstruction': 'Ajouter l’information',
+  'pillarB.reset': 'Réinitialiser',
+  'pillarB.leave': 'Quitter',
+  'pillarB.percutaneous': 'Percutanée',
+  'pillarB.mucocutaneous': 'Muco-cutanée',
+  'pillarB.otherExposure': 'Autre',
+  'pillarB.blood': 'Sang',
+  'pillarB.potentialFluid': 'Liquide potentiellement infectieux',
   'care.consultation.heading': 'La consultation médicale a-t-elle eu lieu ?',
   'care.consultation.pending': 'En attente',
   'care.consultation.yes': 'Oui',
@@ -1248,6 +1737,33 @@ const fr: TranslationMap = {
   'care.followup.noPlan': 'Aucun plan de suivi n’a été attribué. Contactez votre référent médical en personne.',
   'care.followup.loadError': 'Impossible de charger le suivi local. Réessayez.',
   'care.followup.saved': 'Votre statut a été enregistré localement.',
+  'care.followup.summaryTitle': 'Résumé graphique du suivi',
+  'care.followup.timelineTitle': 'Chronologie du plan de suivi',
+  'care.followup.completedCount': 'Effectués',
+  'care.followup.dueCount': 'À échéance',
+  'care.followup.upcomingCount': 'À venir',
+  'care.followup.pendingCount': 'En attente',
+  'care.followup.noMilestones': 'Aucune échéance de suivi n’est définie dans ce plan.',
+  'care.followup.dateUnknown': 'Date non renseignée',
+  'care.followup.nextStep': 'Prochaine étape planifiée :',
+  'care.followup.onDate': 'prévue le',
+  'care.followup.overdue': 'à vérifier / échue depuis le',
+  'care.followup.dateConfirm': '— date à confirmer par le clinicien',
+  'care.followup.noRemainingStep': 'Aucune étape restante planifiée.',
+  'care.dashboard.title': 'Vue d’ensemble du suivi',
+  'care.dashboard.description': 'Les plans qui vous sont attribués.',
+  'care.dashboard.assignedPlans': 'Plans attribués',
+  'care.dashboard.attentionPlans': 'Plans à examiner',
+  'care.dashboard.dueMilestones': 'Échéances arrivées',
+  'care.dashboard.upcomingMilestones': 'Échéances à venir',
+  'care.dashboard.completedMilestones': 'Étapes effectuées',
+  'care.dashboard.pendingPlans': 'Plans incomplets',
+  'care.dashboard.relevantPlans': 'Plans à examiner',
+  'care.dashboard.openPlan': 'Ouvrir le plan',
+  'care.dashboard.nextMilestone': 'Prochaine étape',
+  'care.dashboard.noNextMilestone': 'Aucune prochaine étape définie',
+  'care.dashboard.empty': 'Aucun plan de suivi ne vous est attribué.',
+  'care.dashboard.unavailable': 'Impossible de charger le tableau de suivi local.',
   'care.milestone.J0': 'J0 — statut de référence',
   'care.milestone.J15': 'J15 — suivi conditionnel',
   'care.milestone.M1_5': 'M1,5 — suivi',
@@ -1260,12 +1776,18 @@ const fr: TranslationMap = {
   'care.reminder.upcoming_soon': 'Un élément de suivi approche.',
   'care.reminder.due_today': 'Un élément de suivi est prévu aujourd’hui.',
   'care.reminder.overdue': 'Un élément de suivi prévu est en retard. Contactez votre référent médical.',
-  'care.reminder.backgroundNotice': 'Les rappels sont affichés dans l’application à son ouverture ou à sa reprise. Aucune alarme système en arrière-plan n’est configurée.',
-  'care.clinician.queueTitle': 'Suivi clinique attribué',
-  'care.clinician.unassignedTitle': 'Événements enregistrés à orienter',
+  'care.reminder.backgroundNotice': 'Les rappels de suivi clinique sont indisponibles tant qu’un protocole approuvé n’a pas été vérifié.',
+  'care.guidance.approved': 'Un protocole approuvé a été vérifié. Aucun nouveau calendrier clinique n’est enregistré dans cette version.',
+  'care.guidance.awaitingApproval': 'Le protocole est en attente d’approbation. Aucun plan, calendrier ou rappel clinique ne peut être activé.',
+  'care.guidance.unavailable': 'Les recommandations cliniques approuvées sont indisponibles. Aucune recommandation ni aucun calendrier ne sera affiché.',
+  'care.guidance.noSchedule': 'Ce dossier ne contient pas de calendrier clinique approuvé disponible.',
+  'care.clinician.queueTitle': 'Dossiers cliniques enregistrés (consultation uniquement)',
+  'care.clinician.unassignedTitle': 'Événements enregistrés',
   'care.clinician.empty': 'Aucun suivi attribué ou événement en attente.',
   'care.clinician.assign': 'Créer un plan de suivi',
+  'care.clinician.viewIncident': 'Consulter l’événement',
   'care.clinician.detailTitle': 'Plan de prise en charge',
+  'care.clinician.incidentReference': 'Référence locale de l’événement',
   'care.clinician.activateJ15': 'Activer J15 selon le protocole approuvé',
   'care.clinician.disableJ15': 'Désactiver J15',
   'care.clinician.privateNote': 'Note clinique confidentielle — visible uniquement dans le mode médecin autorisé.',
@@ -1293,7 +1815,10 @@ const fr: TranslationMap = {
   'incident.disclaimer': 'SANAD ne prescrit pas, n’évalue pas le risque clinique et ne remplace pas une évaluation médicale immédiate.',
   'incident.privacyNotice': 'N’inscrivez aucun nom, date de naissance, numéro CIN, téléphone ou numéro de dossier hospitalier, ni aucune autre donnée permettant d’identifier une personne.',
   'incident.date': 'Date exacte de l’exposition',
+  'incident.dateLabel': 'Date de l’exposition',
   'incident.time': 'Heure exacte de l’exposition (HH:MM)',
+  'incident.timeLabel': 'Heure de l’exposition',
+  'incident.timePlaceholder': 'HH:MM',
   'incident.localTimePolicy': 'La date et l’heure sont conservées telles que saisies, avec le fuseau horaire local et son décalage. Aucun changement de jour UTC n’est appliqué.',
   'incident.invalidDate': 'Saisissez une date valide au format AAAA-MM-JJ.',
   'incident.invalidTime': 'Saisissez une heure valide au format HH:MM (24 heures).',
@@ -1318,6 +1843,20 @@ const fr: TranslationMap = {
   'incident.activity.deviceDisposal': 'Élimination du dispositif',
   'incident.activity.cleaning': 'Nettoyage',
   'incident.sourceContext': 'Contexte source non identifiant',
+  'incident.bodyFluid': 'Liquide corporel',
+  'incident.bodyFluid.blood': 'Sang',
+  'incident.bodyFluid.potentiallyInfectious': 'Liquide biologique potentiellement infectieux',
+  'incident.bodyFluid.unknown': 'Inconnu',
+  'incident.pepNote': 'Note personnelle sur la prophylaxie post-exposition',
+  'incident.pepNotePlaceholder': 'Votre note personnelle, sans interprétation clinique',
+  'incident.personalLifecycle': 'État personnel',
+  'incident.personalLifecycle.draft': 'Brouillon',
+  'incident.personalLifecycle.recorded': 'Enregistré',
+  'incident.personalLifecycle.under_follow_up': 'Sous suivi',
+  'incident.personalLifecycle.closed': 'Clôturé',
+  'incident.edit.action': 'Modifier le dossier personnel',
+  'incident.edit.description': 'Revoir les champs autorisés de ce dossier.',
+  'incident.closedEditBlocked': 'Ce dossier clôturé est archivé et ne peut plus être modifié.',
   'incident.source.notRecorded': 'Non renseigné',
   'incident.source.unknown': 'Inconnu',
   'incident.source.contextOnly': 'Contexte général uniquement',
@@ -1329,10 +1868,48 @@ const fr: TranslationMap = {
   'incident.draftSaved': 'Brouillon enregistré localement.',
   'incident.draft': 'Brouillon local',
   'incident.saveError': 'Enregistrement impossible. Vérifiez votre contexte et réessayez.',
+  'incident.restoreError': 'Impossible de charger votre brouillon local pour le moment. Réessayez avant de poursuivre la saisie.',
+  'incident.recordErrorDetail': 'L’incident n’a pas pu être enregistré comme dossier final local. Vos informations saisies restent conservées à l’écran ; vous pouvez réessayer.',
+  'incident.draftFlushFailed': 'Impossible d’enregistrer les modifications du brouillon localement avant de quitter. Vos informations restent affichées à l’écran ; réessayez ou restez sur cette page.',
   'incident.save': 'Enregistrer l’incident',
   'incident.care': 'Ma prise en charge',
   'incident.savedLocally': 'Enregistré localement',
+  'incident.datePrecision': 'Précision de la date',
+  'incident.datePrecision.exact': 'Exacte',
+  'incident.datePrecision.approximate': 'Approximative',
+  'incident.datePrecision.unknown': 'Inconnue',
+  'incident.dateStart': 'Date de début',
+  'incident.dateEnd': 'Date de fin',
+  'incident.dateUnknownRecorded': 'Date non renseignée — enregistrée comme inconnue',
+  'incident.timePrecision': 'Précision de l’heure',
+  'incident.timePrecision.exact': 'Exacte',
+  'incident.timePrecision.approximate': 'Approximative',
+  'incident.timePrecision.unknown': 'Inconnue',
+  'incident.timeStart': 'Heure de début',
+  'incident.timeEnd': 'Heure de fin',
+  'incident.timeUnknownRecorded': 'Heure non renseignée — enregistrée comme inconnue',
+  'incident.circumstancesCertainty': 'Connaissance des circonstances',
+  'incident.circumstancesCertainty.known': 'Connues',
+  'incident.circumstancesCertainty.partial': 'Partiellement connues',
+  'incident.circumstancesCertainty.unknown': 'Inconnues',
+  'incident.validationSummary': 'Vérifiez les champs indiqués avant de poursuivre.',
+  'incident.dateRangeInvalid': 'La date de fin doit être postérieure ou égale à la date de début.',
+  'incident.timeRangeInvalid': 'L’heure de fin doit être cohérente avec l’heure de début.',
   'incident.confirmation': 'Votre enregistrement personnel est stocké sur cet appareil. Aucune transmission à un service RH n’a lieu.',
+  'incident.handoff.title': 'Transfert vers le suivi',
+  'incident.handoff.description': 'Partager uniquement les trois données approuvées après votre confirmation.',
+  'incident.handoff.confirmTitle': 'Confirmer le transfert vers le suivi',
+  'incident.handoff.confirmMessage': 'Seuls le type d’exposition, la date et la catégorie de liquide corporel seront transmis.',
+  'incident.handoff.accept': 'Accepter',
+  'incident.handoff.decline': 'Refuser',
+  'incident.handoff.accepted': 'Transfert confirmé.',
+  'incident.handoff.unavailable': 'Le transfert n’a pas pu être créé.',
+  'incident.delete.action': 'Supprimer définitivement',
+  'incident.delete.description': 'Supprimer votre dossier personnel après avertissement.',
+  'incident.delete.confirmTitle': 'Supprimer définitivement ce dossier ?',
+  'incident.delete.confirmMessage': 'Cette action supprime le dossier personnel. Elle ne supprime pas automatiquement les informations cliniques indépendantes.',
+  'incident.delete.confirmButton': 'Supprimer',
+  'incident.delete.error': 'La suppression n’a pas pu être effectuée.',
   'incident.unavailableTitle': 'Enregistrement indisponible',
   'incident.unavailable': 'Cet enregistrement est introuvable ou inaccessible dans le contexte actuel. Retournez à vos éléments personnels ou réessayez.',
   'nurse.clinician.title': 'Mode Santé au Travail',
@@ -1373,6 +1950,7 @@ const fr: TranslationMap = {
   'db.ready': 'Base de données prête',
   'db.error': 'Erreur de base de données',
   'db.retry': 'Réessayer',
+  'app.retry': 'Réessayer',
 
   'nav.declarations': 'Déclarations AES',
   'nav.newDeclaration': 'Nouvelle déclaration',
@@ -1392,15 +1970,13 @@ const fr: TranslationMap = {
   'form.title.edit': 'Modifier le brouillon',
   'form.unauthorized': "Cette étape est réservée au professionnel ayant déclaré l'incident.",
   'form.incidentDate': 'Date et heure de l\'incident',
-  'form.incidentDate.placeholder': 'YYYY-MM-DD',
+  'form.incidentDate.placeholder': 'AAAA-MM-JJ',
   'form.incidentType': 'Type d\'exposition',
   'form.incidentType.placeholder': 'Sélectionner le type d\'exposition',
   'form.incidentType.percutaneous': 'Accident percutané (piqûre / coupure)',
   'form.incidentType.percutaneous.desc': 'Piqûre d\'aiguille, coupure par bistouri ou effraction cutanée souillée',
   'form.incidentType.mucocutaneous': 'Projection muqueuse ou cutanée',
   'form.incidentType.mucocutaneous.desc': 'Projection de liquide biologique sur muqueuse (œil, bouche) ou peau lésée',
-  'form.incidentType.sexual_assault': 'Agression sexuelle',
-  'form.incidentType.sexual_assault.desc': 'Exposition particulière avec prise en charge d\'urgence spécifique',
   'form.incidentType.other': 'Autre (préciser dans les circonstances)',
   'form.incidentType.other.desc': 'Autre situation d\'exposition professionnelle accidentelle au sang',
   'form.circumstances': 'Circonstances de l\'incident',
@@ -1435,10 +2011,27 @@ const fr: TranslationMap = {
   'form.step5.subtitle': 'Vérifiez l\'exactitude des informations avant transmission administrative.',
   'form.step.next': 'Continuer',
   'form.step.prev': 'Précédent',
-  'form.autoSaved': 'Brouillon synchronisé',
+  'keyboard.previous': 'Précédent',
+  'keyboard.next': 'Suivant',
+  'keyboard.done': 'Terminé',
+  'keyboard.previousHint': 'Passe au champ précédent',
+  'keyboard.nextHint': 'Passe au champ suivant',
+  'keyboard.doneHint': 'Ferme le clavier',
+  'form.autoSaved': 'Brouillon local',
   'form.autoSaveFailed': 'Échec de sauvegarde',
   'form.saveDraftError': 'Impossible d\'enregistrer le brouillon localement. Vos modifications restent conservées à l\'écran.',
+  'form.authorizationErrorTitle': 'Action non autorisée',
+  'form.submitDraftBeforeError': 'Impossible d\'enregistrer le brouillon localement avant la soumission. Aucune soumission n\'a été effectuée et vos saisies restent conservées à l\'écran ; vous pouvez réessayer.',
+  'form.submitPersistenceError': 'La déclaration n\'a pas pu être enregistrée localement comme soumise. Vos saisies et votre brouillon restent conservés sur cet appareil ; vous pouvez réessayer.',
+  'form.submitAlreadyRecorded': 'Ce brouillon ne peut plus être modifié ou soumis (statut modifié ou dossier introuvable). Revenez à la liste pour vérifier son état avant toute nouvelle saisie.',
+  'declaration.loadErrorTitle': 'Chargement du dossier impossible',
+  'declaration.loadErrorDetail': 'Ce dossier n\'a pas pu être ouvert depuis la base locale. Vos données enregistrées n\'ont pas été modifiées. Réessayez ou revenez en arrière.',
+  'form.invalidExitTitle': 'Date à préciser',
+  'form.invalidExitMessage': 'Corrigez la date ou conservez les informations saisies avant de quitter.',
+  'draft.reentry': 'Brouillon repris — enregistré le',
   'form.summary.title': 'Synthèse de la Déclaration',
+  'form.returnToReview': 'Retour au récapitulatif',
+  'action.edit': 'Modifier',
   'form.departmentCode.notSpecified': 'Non précisé',
   'form.attestation.label': 'J\'atteste sur l\'honneur l\'exactitude des informations déclarées ci-dessus.',
   'form.attestation.subtitle': 'Cette attestation confirme l\'enregistrement local pour le suivi SST et administratif.',
@@ -1479,6 +2072,11 @@ const fr: TranslationMap = {
   'confirm.message': 'Votre déclaration a été soumise pour révision administrative. Conservez le numéro de référence pour le suivi.',
   'confirm.disclaimer': 'Note : cet enregistrement est local et n\'est pas envoyé automatiquement. Il n\'est pas juridiquement probant.',
   'confirm.backToList': 'Retour à mes déclarations',
+  'confirm.openDeclaration': 'Ouvrir la déclaration',
+  'confirm.openIncident': 'Ouvrir le dossier',
+  'confirm.returnHome': 'Retour à l’accueil',
+  'confirm.unavailableTitle': 'Déclaration indisponible',
+  'confirm.unavailable': 'Cette déclaration est introuvable ou inaccessible dans le contexte actuel.',
 
   'error.generic': 'Une erreur s\'est produite',
   'error.saveFailed': 'Échec de l\'enregistrement',
@@ -1552,9 +2150,13 @@ const fr: TranslationMap = {
   'correction.confirmTitle': 'Confirmer la transmission',
   'correction.confirmMessage': 'Voulez-vous transmettre cette réponse ? Votre déclaration sera transmise pour réexamen administratif.',
   'correction.successTitle': 'Réponse transmise',
-  'correction.successMessage': 'Votre réponse a été enregistrée avec succès et le dossier est de nouveau en attente de réexamen.',
+  'correction.successMessage': 'Votre réponse a été enregistrée localement et le dossier est de nouveau en attente de réexamen.',
   'correction.unauthorized': 'Seul le déclarant propriétaire de ce dossier peut y répondre.',
   'correction.errorRequired': 'Veuillez saisir votre réponse avant de transmettre.',
+  'correction.validationTitle': 'Réponse requise',
+  'correction.loadErrorDetail': 'La demande de correction n\'a pas pu être chargée localement. Réessayez ou revenez aux détails du dossier.',
+  'correction.saveErrorDetail': 'Votre réponse n\'a pas pu être enregistrée localement. Le texte saisi reste conservé à l\'écran ; la demande demeure en attente et vous pouvez réessayer.',
+  'correction.alreadyResponded': 'Une réponse a déjà été enregistrée localement pour cette demande ou son statut a changé. Revenez aux détails du dossier pour vérifier.',
   'review.declarantResponseHeader': 'Dernière réponse du déclarant :',
   'review.rereviewButton': 'Enregistrer le réexamen',
   'reviewAction.declarationSummaryTitle': 'Résumé de la déclaration (Lecture seule)',
@@ -1898,39 +2500,42 @@ const fr: TranslationMap = {
   'workspace.activeRoleIndicator': "Rôle Actif",
 
   // ─── Phase 2D.1: Help Centre & Glossary ───
-  'helpGlossary.title': "Centre d'Aide & Glossaire",
-  'helpGlossary.subtitle': "Ressources documentaires, définitions et repères pour la démonstration",
-  'helpGlossary.tabHelp': "Centre d'Aide",
-  'helpGlossary.tabGlossary': "Glossaire AES",
-  'helpGlossary.disclaimer': "Cette application est un prototype de démonstration académique utilisant exclusivement des données synthétiques. Elle ne remplace pas les protocoles institutionnels, l'avis des professionnels compétents ni les procédures officielles de prise en charge.",
-  'helpGlossary.searchPlaceholder': "Rechercher un terme ou une définition…",
-  'helpGlossary.clearSearch': "Effacer la recherche",
-  'helpGlossary.categoryAll': "Tous",
-  'helpGlossary.categoryExposure': "Exposition",
-  'helpGlossary.categoryDeclaration': "Déclaration",
-  'helpGlossary.categoryAdmin': "Administratif",
-  'helpGlossary.categoryOH': "Santé au Travail",
-  'helpGlossary.categoryQuality': "Qualité & CAPA",
-  'helpGlossary.emptySearch': "Aucun terme correspondant à votre recherche.",
-  'helpGlossary.backToWorkspace': "Retour à l'espace",
 
   // Help Sections (1 to 8)
-  'help.section1.title': "1. Présentation de SANAD",
-  'help.section1.content': "SANAD est une application mobile de démonstration dédiée à la déclaration, au suivi administratif, à la coordination de Santé au Travail et à la surveillance épidémiologique des Accidents d'Exposition au Sang (AES). Conçue dans le cadre d'un Projet de Fin d'Études (PFE), elle démontre un flux de travail continu et sécurisé opérant intégralement en mode hors-ligne avec SQLite natif.",
-  'help.section2.title': "2. Comprendre le parcours de déclaration",
-  'help.section2.content': "Le soignant victime d'une exposition (piqûre, coupure, projection de liquide biologique) initie immédiatement la déclaration. Le formulaire permet de consigner la date, le service et les circonstances sans divulguer d'informations nominatives de patients. Une fois transmise, la déclaration devient non modifiable et entre dans le circuit de validation.",
-  'help.section3.title': "3. Comprendre la revue administrative",
-  'help.section3.content': "L'administrateur RH ou le cadre examine la recevabilité de la déclaration. Trois décisions sont possibles : accuser réception formellement, attester de la transmission vers la Santé au Travail, ou demander un complément d'information au soignant. En cas de demande de correction, le déclarant peut apporter des précisions sans altérer les données initiales.",
-  'help.section4.title': "4. Comprendre la coordination de Santé au Travail",
-  'help.section4.content': "Le médecin ou infirmier de Santé au Travail assure l'accompagnement médico-professionnel du soignant exposé. Les jalons de suivi (contact établi, consultation spécialisée, surveillance sérologique de contrôle, clôture) sont enregistrés sous forme d'événements administratifs non cliniques afin de préserver le secret médical.",
-  'help.section5.title': "5. Comprendre la surveillance épidémiologique",
-  'help.section5.content': "Le responsable Qualité accède à des indicateurs statistiques entièrement dé-identifiés : fréquence mensuelle, répartition selon le type d'accident, services les plus exposés et taux de résolution des dossiers. Aucun accès aux données personnelles des soignants n'est possible depuis cet espace.",
-  'help.section6.title': "6. Comprendre la démarche CAPA (Prévention)",
-  'help.section6.content': "L'analyse des tendances épidémiologiques alimente le registre des actions correctives et préventives (CAPA). Chaque action cible un facteur contributif identifié (qualité du matériel, conformité aux procédures, élimination des déchets, formation) afin d'éviter la récurrence des incidents.",
-  'help.section7.title': "7. Comprendre les 5 rôles synthétiques",
-  'help.section7.content': "L'application applique un cloisonnement strict des habilitations : Professionnel Exposé (déclaration et ses propres dossiers), Administrateur RH (recevabilité et orientation), Santé au Travail (suivi médical réglementaire), Qualité (indicateurs agrégés et CAPA), et Administrateur Technique (maintenance locale sans accès aux données de santé).",
-  'help.section8.title': "8. Confidentialité et limites du prototype",
-  'help.section8.content': "Cette application est un environnement de simulation académique utilisant exclusivement des données synthétiques locales. Elle ne constitue pas un dispositif médical, ne formule aucun diagnostic et ne fournit aucune recommandation thérapeutique ou posologique.",
+  'help.link.newReport': "Créer un signalement",
+  'help.link.myIncidents': "Mes incidents",
+  'help.link.myCare': "Mes soins et suivis",
+  'help.link.clinicianPlans': "Plans et suivis à examiner",
+  'help.link.academy': "Ouvrir l'Académie",
+  'help.link.search': "Rechercher dans l'Académie",
+  'help.link.glossary': "Consulter le glossaire de l’Académie",
+  'help.link.practice': "Pratiquer dans l'Académie",
+  'help.link.favorites': "Mes favoris",
+  'academy.favorites.title': "Mes favoris",
+  'academy.favorites.back': "Retour à l'Académie",
+  'academy.favorites.sessionNotice': "Les favoris restent sur cet appareil pendant la session en cours. Ils sont effacés à la réinitialisation de la session ou au redémarrage de l'application.",
+  'academy.favorites.emptyTitle': "Aucun favori pour le moment",
+  'academy.favorites.emptyDescription': "Ajoutez une leçon publiée ou un terme publié depuis l'Académie pour la retrouver ici.",
+  'academy.favorites.add': "Ajouter aux favoris",
+  'academy.favorites.remove': "Retirer des favoris",
+  'academy.favorites.glossary': "Glossaire",
+  'academy.favorites.homeShortcut': "Mes favoris",
+  'help.section1.title': "1. SANAD en bref",
+  'help.section1.content': "SANAD accompagne les infirmiers et les cliniciens autour de trois espaces : déclaration d'un AES, soins et suivi associés, et Académie indépendante pour apprendre.",
+  'help.section2.title': "2. Créer un signalement",
+  'help.section2.content': "Depuis l'accueil, choisissez « Créer un signalement » et renseignez les informations demandées sur l'événement. Suivez également les procédures de déclaration de votre établissement.",
+  'help.section3.title': "3. Retrouver un incident",
+  'help.section3.content': "Ouvrez « Mes incidents » pour consulter les dossiers disponibles et leur état. Les écrans accessibles dépendent de votre rôle et des données présentes sur cet appareil.",
+  'help.section4.title': "4. Consulter les soins et suivis",
+  'help.section4.content': "Lorsqu'un plan défini par un clinicien est associé à un dossier, l'espace Soins affiche les éléments et jalons enregistrés ainsi que leur état. Les informations saisies par l'infirmier ne remplacent ni ne modifient les décisions cliniques.",
+  'help.section5.title': "5. Explorer l'Académie",
+  'help.section5.content': "L'Académie est indépendante des dossiers d'incident. Parcourez les contenus disponibles et utilisez le mode Pratique comme activité d'apprentissage distincte.",
+  'help.section6.title': "6. Recherche, glossaire et favoris",
+  'help.section6.content': "Utilisez la recherche de l'Académie et le glossaire pour retrouver du contenu. « Mes favoris » conserve les leçons et termes publiés pendant la session en cours.",
+  'help.section7.title': "7. Langue et apparence",
+  'help.section7.content': "Dans Profil, choisissez le français, l'anglais ou l'arabe, ainsi que l'apparence système, claire ou sombre. L'interface arabe s'affiche de droite à gauche.",
+  'help.section8.title': "8. Hors ligne, stockage et limites",
+  'help.section8.content': "Cette aide fonctionne hors ligne. Les dossiers de l'application sont conservés localement sur l'appareil : cela ne constitue pas une sauvegarde serveur. SANAD ne remplace pas les procédures de l'établissement, les déclarations légales, une évaluation médicale ni les décisions du clinicien.",
   'help.lifecycle.title': "Visualisation statique du parcours AES",
   'help.lifecycle.declaration': "Processus de déclaration AES",
   'help.lifecycle.conditionalBranch': "Branche conditionnelle",
@@ -1997,7 +2602,7 @@ const fr: TranslationMap = {
   'profile.languageSection': "Langue de l'Application",
   'profile.languageSelectorTitle': "Sélectionner la langue active :",
   'profile.navigationSection': "Documentation & Ressources",
-  'profile.helpCenterLink': "Centre d'Aide & Parcours",
+  'profile.helpCenterLink': "Aide et guide d'utilisation",
   'profile.glossaryLink': "Glossaire Terminologique AES",
   'profile.guidedTourLink': "Visite guidée et découverte",
   'profile.privacySection': "Confidentialité & Frontières Éthiques",
@@ -2072,6 +2677,14 @@ const fr: TranslationMap = {
   'notification.capaStatusChanged.message': "Le statut de l'action de prévention {reference} a été mis à jour.",
   'notification.capaFinalized.title': "Action de prévention finalisée",
   'notification.capaFinalized.message': "L'action de prévention {reference} a été finalisée dans le registre CAPA.",
+  'notification.localSettingsTitle': "Rappels locaux",
+  'notification.localSettingsDescription': "Les rappels cliniques sont indisponibles tant qu’un protocole approuvé n’a pas été vérifié.",
+  'notification.localSettingsHint': "Active ou désactive les rappels locaux sur cet appareil.",
+  'notification.localEnabled': "Rappels locaux activés",
+  'notification.localDisabled': "Rappels locaux désactivés",
+  'notification.openSystemSettings': "Ouvrir les réglages système",
+  'notification.permissionUnavailable': "Les notifications locales ne sont pas disponibles sur cet appareil ou dans cette version.",
+  'notification.localReminderNeutral': "Rappel local",
 
   // ─── Phase 2D.2G: Notification Centre UI ───
   'notificationCentre.title': "Centre de notifications",
@@ -2114,14 +2727,26 @@ const fr: TranslationMap = {
   'academy.title': 'Académie SANAD',
   'academy.description': 'Apprentissage indépendant sur les accidents d’exposition au sang.',
   'academy.independentNotice': 'L’Académie est accessible librement, sans déclaration AES, plan de suivi ou participation à une étude.',
+  'academy.practice.title': 'Mode pratique',
+  'academy.practice.subtitle': 'Revoir les questions publiées sans évaluation ni pression.',
+  'academy.practice.questionPosition': 'Question {current} sur {total}',
+  'academy.practice.next': 'Question suivante',
+  'academy.practice.finish': 'Terminer la pratique',
+  'academy.practice.leave': 'Quitter la pratique',
+  'academy.practice.restart': 'Recommencer une session',
+  'academy.practice.emptyTitle': 'Aucune question publiée disponible',
+  'academy.practice.emptyBody': 'Le mode pratique attend des questions publiées, complètes et liées à une leçon accessible.',
+  'academy.practice.finishedTitle': 'Session de pratique terminée',
+  'academy.practice.finishedBody': 'Vous pouvez recommencer sans que cette participation modifie votre progression des leçons.',
   'academy.module.understand': 'Comprendre les AES',
   'academy.module.respond': 'Réagir immédiatement',
   'academy.module.consult': 'Consulter sans délai',
   'academy.module.followup': 'Comprendre le suivi',
   'academy.module.prevent': 'Prévenir les AES',
   'academy.unavailable': 'En préparation',
-  'academy.glossary': 'Ouvrir le glossaire',
-  'academy.glossary.searchLabel': 'Rechercher dans le glossaire',
+  'academy.glossary': 'Consulter le glossaire de l’Académie',
+  'academy.glossary.title': 'Glossaire de l’Académie',
+  'academy.glossary.searchLabel': 'Rechercher dans le glossaire de l’Académie',
   'academy.glossary.searchPlaceholder': 'Rechercher un terme ou un alias',
   'academy.glossary.clearSearch': 'Effacer la recherche',
   'academy.glossary.empty': 'Aucun terme publié n’est disponible pour le moment.',
@@ -2129,6 +2754,29 @@ const fr: TranslationMap = {
   'academy.glossary.openTerm': 'Lire la définition',
   'academy.glossary.unavailable': 'Ce terme publié est indisponible dans la langue sélectionnée.',
   'academy.glossary.aliases': 'Autres termes',
+  'academy.glossary.abbreviations': 'Abréviations',
+  'academy.glossary.sources': 'Sources de référence',
+  'academy.glossary.relatedLessons': 'Leçons associées',
+  'academy.lesson.glossaryTerms': 'Termes clés liés à cette leçon',
+  'academy.glossary.visual.title': 'Illustration éducative',
+  'academy.glossary.visualUnavailable': 'Cette illustration n’est pas disponible.',
+  'academy.educationalAnimation.title': 'Séquence éducative',
+  'academy.educationalAnimation.description': 'Explorez chaque étape à votre rythme.',
+  'academy.educationalAnimation.visualUnavailable': 'Le visuel de cette étape n’est pas disponible.',
+  'academy.educationalAnimation.unavailable': 'Cette séquence éducative n’est pas disponible.',
+  'academy.educationalAnimation.step': 'Étape {current} sur {total}',
+  'academy.educationalAnimation.previous': 'Étape précédente',
+  'academy.educationalAnimation.next': 'Étape suivante',
+  'academy.educationalAnimation.play': 'Animer ce mouvement',
+  'academy.educationalAnimation.pause': 'Mettre en pause',
+  'academy.educationalAnimation.resume': 'Reprendre le mouvement',
+  'academy.educationalAnimation.replay': 'Rejouer depuis le début',
+  'academy.educationalAnimation.reducedMotion': 'Le mouvement est réduit. Utilisez les commandes étape par étape.',
+  'academy.educationalAnimation.manualPacing': 'La séquence ne passe pas automatiquement à l’étape suivante.',
+  'academy.glossary.visual.ppe': 'Équipement de protection individuelle',
+  'academy.glossary.visual.sharps': 'Conteneur pour objets tranchants',
+  'academy.glossary.visual.routes': 'Principales voies d’exposition',
+  'academy.glossary.visual.hygiene': 'Hygiène des mains',
   'academy.reference.type': 'Type de source',
   'academy.reference.type.guideline': 'Recommandation ou guide',
   'academy.reference.type.systematicReview': 'Revue systématique',
@@ -2143,57 +2791,84 @@ const fr: TranslationMap = {
   'academy.reference.externalOffline': 'Cette ressource externe nécessite une connexion Internet et ne sera pas téléchargée automatiquement.',
   'academy.reference.externalError': 'Impossible d’ouvrir cette ressource externe.',
   'academy.reference.localArtifact': 'Ressource locale mentionnée',
+  'academy.reference.provenance': 'Provenance',
+  'academy.reference.provenance.tunisianLaw': 'Législation tunisienne',
+  'academy.reference.provenance.tunisianOfficialGuidance': 'Référentiel officiel tunisien',
+  'academy.reference.provenance.internationalStandard': 'Norme internationale',
+  'academy.reference.provenance.internationalOfficialGuidance': 'Recommandation officielle internationale',
+  'academy.reference.provenance.peerReviewedResearch': 'Publication scientifique évaluée par les pairs',
+  'academy.reference.provenance.professionalRecommendation': 'Recommandation professionnelle',
+  'academy.reference.provenance.institutionalProcedure': 'Procédure institutionnelle',
+  'academy.reference.provenance.educationalReference': 'Référence pédagogique',
+  'academy.reference.provenance.unverified': 'Provenance non vérifiée',
+  'academy.reference.jurisdiction': 'Portée géographique / juridique',
+  'academy.reference.retrievalStatus': 'Statut de vérification',
+  'academy.reference.retrieval.archivedLocalArtifact': 'Copie locale archivée',
+  'academy.reference.retrieval.verifiedMetadataOnline': 'Métadonnées vérifiées en ligne',
+  'academy.reference.retrieval.reportedUrlOnly': 'URL signalée sans texte intégral archivé',
+  'academy.reference.retrieval.unverified': 'Non vérifiée',
+  'academy.reference.retrievedAt': 'Consulté le',
+  'academy.reference.undatedPrimaryArtifact': 'Date de publication absente sur le document source',
+  'academy.reference.discrepancyUnresolved': 'Conflit bibliographique non résolu',
+  'academy.reference.discrepancyTension': 'Note sur les métadonnées bibliographiques',
+  'academy.reference.recordedValues': 'Valeurs enregistrées',
+  'academy.reference.requiredEvidence': 'Vérification requise',
+  'academy.references.title': 'Sources et preuves',
+  'academy.references.subtitle': 'Provenance, contexte et limites des références publiées',
+  'academy.references.boundaryNotice': 'Centre documentaire en lecture seule. Seules les références liées au contenu éducatif publié sont affichées ici. La présence d’une source n’équivaut ni à une validation clinique ni à un protocole local tunisien ; les guides cliniques en attente de revue médicale restent non publiés.',
+  'academy.references.emptyTitle': 'Aucune référence publiée pour le moment',
+  'academy.references.emptyBody': 'Les sources apparaîtront ici lorsque les leçons publiées y feront référence.',
+  'academy.references.filterAll': 'Toutes',
+  'academy.references.relatedLessons': 'Leçons publiées associées',
+  'academy.references.claimLocators': 'Repères de traçabilité',
   'academy.progress.title': 'Ma progression d’apprentissage',
   'academy.progress.empty': 'Aucun module publié n’est disponible pour afficher la progression.',
-  'academy.progress.privacyNotice': 'Cette progression est temporaire, conservée uniquement en mémoire pendant l’utilisation actuelle de l’application et liée à aucun compte, rôle ou donnée de recherche. Effacez-la avant de partager cet appareil.',
+  'academy.progress.privacyNotice': 'Cette progression reste disponible pendant la session actuelle de l’application, y compris lorsque vous changez d’écran. Elle est conservée uniquement en mémoire, n’est pas enregistrée pour une session ultérieure et sera effacée si vous la réinitialisez. Elle n’est liée à aucun compte, rôle ou donnée de recherche.',
   'academy.progress.moduleViewed': 'Module consulté',
   'academy.progress.moduleNotViewed': 'Module non consulté',
-  'academy.progress.moduleCoverage': '{completed} leçons terminées sur {total}',
+  'academy.progress.moduleCoverage': '{completed} leçons avec toutes les interactions terminées sur {total}',
   'academy.progress.lessonNotStarted': 'Non commencée',
   'academy.progress.lessonInProgress': 'En cours',
-  'academy.progress.lessonCompleted': 'Terminée',
-  'academy.progress.activityNotStarted': 'Non envoyée',
-  'academy.progress.activityAttempted': 'Réponse envoyée',
-  'academy.progress.activityCompleted': 'Terminée',
+  'academy.progress.lessonCompleted': 'Toutes les interactions réussies',
+  'academy.progress.lessonNeedsReview': 'À revoir après tentative',
+  'academy.progress.lessonUngradedExplored': 'Participation explorée (sans notation)',
+  'academy.progress.verifiedCardTitle': 'Interactions validées dans cette session',
+  'academy.progress.verifiedCardLabel': 'Activités notées avec réponse correcte',
+  'academy.progress.verifiedCardSubLabel': 'Ne mesure ni compétence clinique ni certification',
+  'academy.progress.breakdownSummary': 'Réussites notées : {correct} · À revoir : {needsReview} · Explorées sans note : {ungraded}',
+  'academy.progress.activityNotStarted': 'Non commencée',
+  'academy.progress.activityAttempted': 'Tentative enregistrée',
+  'academy.progress.activityCompleted': 'Interaction terminée',
+  'academy.progress.activityCorrect': 'Interaction terminée · réponse correcte observée',
+  'academy.progress.activityIncorrect': 'Tentative enregistrée · à revoir (réponse incorrecte observée)',
+  'academy.progress.activityUngraded': 'Participation explorée · sans notation',
   'academy.progress.activityLabel': 'Activité {number}',
+  'academy.progress.firstAttempt': '1re tentative : {outcome}',
+  'academy.progress.retriesCount': 'Nouvelles tentatives : {count}',
+  'academy.progress.hintViewed': 'Indice facultatif consulté',
+  'academy.progress.outcomeCorrect': 'correcte',
+  'academy.progress.outcomeIncorrect': 'incorrecte',
+  'academy.progress.outcomeUngraded': 'sans notation',
   'academy.progress.reset': 'Effacer la progression de cette session',
   'academy.progress.resetTitle': 'Effacer la progression ?',
-  'academy.progress.resetBody': 'Les indicateurs d’apprentissage temporaires de cette session seront effacés.',
+  'academy.progress.resetBody': 'Tous les indicateurs d’apprentissage temporaires et rappels de révision de cette session de l’application seront effacés.',
   'academy.progress.resetConfirm': 'Effacer',
   'academy.progress.cancel': 'Annuler',
-  'academy.missions.title': 'Parcours d’apprentissage',
-  'academy.missions.sessionNotice': 'Ces missions suivent uniquement votre progression temporaire dans cette session. Elles ne mesurent ni la compétence clinique ni la certification.',
-  'academy.missions.emptyTitle': 'Aucune mission publiée pour le moment',
-  'academy.missions.emptyBody': 'Les missions apparaîtront lorsque des modules, leçons ou ressources éducatives auront été publiés dans votre langue.',
-  'academy.missions.notStarted': 'À découvrir',
-  'academy.missions.inProgress': 'En cours',
-  'academy.missions.completed': 'Terminée',
-  'academy.missions.open': 'Ouvrir la ressource',
-  'academy.missions.suggestionsTitle': 'Suggestions facultatives',
-  'academy.missions.suggestionsNote': 'Le glossaire est une ressource complémentaire et ne compte pas comme une mission terminée.',
-  'academy.missions.openSuggestion': 'Consulter le terme',
-  'academy.missions.optionalResource': 'Ressource facultative',
-  'academy.missions.progressLink': 'Voir ma progression',
-  'academy.mission.module.title': 'Participer au module : {resource}',
-  'academy.mission.module.purpose': 'Soumettre au moins une activité éducative publiée dans ce module.',
-  'academy.mission.lesson.title': 'Terminer une leçon : {resource}',
-  'academy.mission.lesson.purpose': 'Soumettre chaque activité éducative publiée de cette leçon. La justesse des réponses ne détermine pas la progression.',
-  'academy.mission.activity.title': 'Soumettre une activité : {resource}',
-  'academy.mission.activity.purpose': 'Soumettre cette activité éducative. La justesse de la réponse ne détermine pas la progression.',
-  'academy.mission.scenario.title': 'Explorer le scénario : {resource}',
-  'academy.mission.scenario.purpose': 'Suivre les choix jusqu’au débriefing final du scénario fictif.',
   'academy.search.title': 'Rechercher dans l’Académie',
   'academy.search.inputLabel': 'Rechercher des ressources éducatives',
   'academy.search.placeholder': 'Sujet, leçon, terme…',
   'academy.search.clear': 'Effacer la recherche',
-  'academy.search.prompt': 'Recherchez dans les modules, leçons, termes, références et missions publiés.',
+  'academy.search.prompt': 'Recherchez dans les modules, leçons, termes et références publiés.',
   'academy.search.noResults': 'Aucun résultat ne correspond à cette recherche.',
   'academy.search.noPublishedContent': 'Aucun contenu éducatif publié n’est disponible dans cette langue.',
+  'academy.search.filter.all': 'Tout',
+  'academy.search.noCategoryPublished': 'Aucun contenu publié dans la catégorie « {category} » pour le moment.',
+  'academy.search.noCategoryResults': 'Aucun résultat dans « {category} » pour cette recherche.',
+  'academy.search.categoryPrompt': 'Contenu publié dans « {category} » ({count}) :',
   'academy.search.type.module': 'Module',
   'academy.search.type.lesson': 'Leçon',
   'academy.search.type.glossary': 'Glossaire',
   'academy.search.type.reference': 'Référence',
-  'academy.search.type.mission': 'Mission',
   'academy.backToAccess': 'Retour à l’accès',
   'academy.empty.title': 'Les contenus de l’Académie sont en préparation',
   'academy.empty.body': 'Les modules d’apprentissage publiés apparaîtront ici lorsqu’ils seront prêts.',
@@ -2203,6 +2878,65 @@ const fr: TranslationMap = {
   'academy.module.notFound': 'Ce module publié est introuvable.',
   'academy.lesson.open': 'Ouvrir la leçon',
   'academy.lesson.notFound': 'Cette leçon publiée est introuvable.',
+  'academy.lesson.completed': 'Toutes les activités soumises',
+  'academy.module.objectives': 'Objectifs du module',
+  'academy.objective.notStarted': 'Non commencé',
+  'academy.objective.inProgress': 'En cours',
+  'academy.objective.completed': 'Terminé',
+  'academy.objective.correctResponseObserved': 'Dernière réponse correcte (observation provisoire)',
+  'academy.objective.dueForRevision': 'À réviser',
+  'academy.preview.open': 'Ouvrir l’aperçu synthétique',
+  'academy.preview.exit': 'Quitter l’aperçu',
+  'academy.preview.label': 'Aperçu synthétique',
+  'academy.preview.banner': 'Aperçu synthétique — ce parcours ne fait pas partie du catalogue publié.',
+  'academy.dashboard.title': 'Mon apprentissage',
+  'academy.dashboard.lessons': 'Leçons avec toutes les interactions terminées',
+  'academy.dashboard.objectivesLatestResponseCorrect': 'Objectifs dont la dernière réponse était correcte',
+  'academy.dashboard.continue': 'Continuer l’apprentissage',
+  'academy.dashboard.revisionDue': '{count} objectif(s) à réviser',
+  'academy.supplementary.title': 'Pratique complémentaire',
+  'academy.supplementary.description': 'Exercice facultatif de récupération active, séparé du programme principal.',
+  'academy.landing.curriculumTitle': 'Programme principal',
+  'academy.landing.toolsTitle': 'Outils d’apprentissage',
+  'academy.landing.toolsPreparingNote': 'Les autres outils apparaîtront ici dès que leurs contenus seront publiés.',
+  'academy.landing.start': 'Commencer l’apprentissage',
+  'academy.landing.corePendingNote': 'Les modules principaux sur les AES sont en attente de validation clinique et éditoriale ; les ressources publiées ci-dessous restent accessibles librement.',
+  'academy.landing.allCompletedNote': 'Toutes les ressources actuellement publiées ont été parcourues pour cette session.',
+  'academy.landing.openPracticeAction': 'S’entraîner sur les questions publiées',
+  'academy.module.startLesson': 'Commencer : {lesson}',
+  'academy.module.continueLesson': 'Poursuivre : {lesson}',
+  'academy.module.completedSummary': 'Toutes les leçons de ce module ont été parcourues pour cette session.',
+  'academy.lesson.completedSummary': 'Interactions terminées pour cette leçon dans cette session.',
+  'academy.lesson.completedHint': 'Vous pouvez passer à l’étape suivante ou revenir au catalogue.',
+  'academy.lesson.nextLesson': 'Leçon suivante : {lesson}',
+  'academy.lesson.backToModule': 'Retour au module',
+  'academy.lesson.backToRevision': 'Retour aux révisions',
+  'academy.lesson.backToAcademy': 'Retour à l’Académie',
+  'academy.lesson.estimatedRead': 'Environ {minutes} min',
+  'academy.section.label.warning': 'Point de vigilance',
+  'academy.section.label.summary': 'À retenir',
+  'academy.section.label.reflection': 'Prenez un instant',
+  'academy.section.label.source': 'Source et portée',
+  'academy.session.reset': 'Réinitialiser la session',
+  'academy.session.back': 'Étape précédente',
+  'academy.session.forward': 'Étape suivante',
+  'academy.session.orientation': 'Dans cette session',
+  'academy.glossary.viewFullTerm': 'Ouvrir la fiche complète',
+  'academy.revision.title': 'Révision',
+  'academy.revision.subtitle': 'Reprendre les objectifs qui ont besoin d’un rappel.',
+  'academy.revision.explanation': 'Ces rappels sont des invitations provisoires à revoir un objectif, fondées sur une réponse enregistrée ou un intervalle indicatif non validé. Ils ne signifient ni échec ni jugement sur vos capacités ou votre maîtrise ; une réponse enregistrée reste une observation, pas une preuve de maîtrise. La progression reste disponible pendant cette session de l’application, mais n’est pas enregistrée pour une session ultérieure.',
+  'academy.revision.emptyTitle': 'Aucune révision à faire',
+  'academy.revision.emptyBody': 'Aucun objectif ne nécessite actuellement une reprise.',
+  'academy.revision.unavailable': 'Aucune activité adaptée n’est disponible pour cet objectif.',
+  'academy.revision.reasonIncorrect': 'Une réponse précédente incorrecte peut rendre utile une nouvelle tentative ; cette invitation ne constitue pas un jugement.',
+  'academy.revision.reasonWeak': 'Une réponse incorrecte précédente peut justifier une nouvelle tentative.',
+  'academy.revision.reasonScheduled': 'Rappel provisoire selon un intervalle indicatif en mémoire de session (non conservé après fermeture et non validé pour mesurer la rétention).',
+  'academy.revision.dueNow': 'Vous pouvez reprendre cet objectif',
+  'academy.revision.scheduled': 'Prévue à une prochaine étape',
+  'academy.revision.open': 'Ouvrir l’activité de révision',
+  'academy.revision.upcomingTitle': 'Rappels provisoires dans cette session',
+  'academy.revision.upcomingBody': 'Ces repères indicatifs existent uniquement en mémoire pendant cette session (rien n’est conservé après fermeture de l’application). Vous pouvez revoir un objectif dès maintenant pour vous entraîner sans modifier la session.',
+  'academy.revision.reviewEarly': 'Revoir maintenant (hors échéance)',
   'academy.loading': 'Chargement du contenu de l’Académie…',
   'academy.loadError': 'Le contenu de l’Académie n’a pas pu être chargé. Réessayez.',
   'academy.retry': 'Réessayer',
@@ -2211,24 +2945,47 @@ const fr: TranslationMap = {
   'academy.activitiesUnavailable': 'Les activités de cette leçon ne sont pas encore disponibles.',
   'academy.activity.submit': 'Valider ma réponse',
   'academy.activity.retry': 'Réessayer',
+  'academy.activity.showHint': 'Afficher l’indice',
+  'academy.activity.hideHint': 'Masquer l’indice',
+  'academy.activity.hintLabel': 'Indice facultatif',
   'academy.activity.correct': 'Réponse correcte.',
   'academy.activity.incorrect': 'Cette réponse ne correspond pas à la réponse attendue.',
+  'academy.activity.expectedAnswer': 'Réponse attendue',
+  'academy.feedback.answerSpecific': 'Explication de ce choix',
+  'academy.feedback.outcome': 'Point clé',
+  'academy.feedback.rationale': 'Pourquoi',
+  'academy.feedback.answerExplanation': 'Pourquoi ce choix ne convient pas',
+  'academy.feedback.takeaway': 'À retenir',
+  'academy.feedback.boundary': 'Limite importante',
+  'academy.feedback.nextStep': 'Étape suivante',
   'academy.activity.multiSelectHint': 'Sélectionnez toutes les réponses qui conviennent.',
   'academy.activity.selectExactly': 'Sélectionnez exactement {count} réponses.',
   'academy.activity.selectRange': 'Sélectionnez entre {minimum} et {maximum} réponses.',
   'academy.activity.moveUp': 'Monter',
   'academy.activity.moveDown': 'Descendre',
   'academy.activity.matchWith': 'Associer',
-  'academy.activity.matchingOneToOne': 'Associez chaque élément de gauche à un élément distinct de droite.',
-  'academy.activity.matchingReuseAllowed': 'Associez chaque élément de gauche à un élément de droite ; un même élément de droite peut être réutilisé.',
+  'academy.activity.matchingOneToOne': 'Associez chaque élément à une réponse distincte.',
+  'academy.activity.matchingReuseAllowed': 'Associez chaque élément à la réponse adaptée ; une même réponse peut être réutilisée.',
   'academy.activity.unavailable': 'Cette activité publiée n’est pas disponible dans la langue sélectionnée.',
   'academy.activity.scenarioUnavailable': 'Les activités de scénario ne sont pas encore prises en charge.',
+  'academy.constructedRecall.responseLabel': 'Votre réponse, avec vos propres mots',
+  'academy.constructedRecall.placeholder': 'Écrivez quelques mots, ou affichez le modèle sans répondre.',
+  'academy.constructedRecall.privacy': 'Votre texte reste temporaire sur cet écran. Il n’est ni enregistré ni évalué.',
+  'academy.constructedRecall.reveal': 'Afficher la réponse modèle',
+  'academy.constructedRecall.modelAnswer': 'Réponse modèle',
+  'academy.constructedRecall.retry': 'Effacer et recommencer',
   'academy.scenario.instructions': 'Sélectionnez un choix, puis confirmez pour continuer.',
   'academy.scenario.step': 'Étape {step}',
   'academy.scenario.confirm': 'Confirmer le choix',
   'academy.scenario.complete': 'Scénario terminé.',
   'academy.scenario.review': 'Examiner le parcours',
   'academy.reader.disclaimer': 'Un contenu d’apprentissage ne certifie pas, à lui seul, une compétence clinique.',
+  'academy.orchestrator.title': 'Suggestion facultative de prochaine étape',
+  'academy.orchestrator.reason.next': 'Cette activité suit l’ordre pédagogique rédigé. Vous pouvez poursuivre la leçon autrement.',
+  'academy.orchestrator.reason.incorrect': 'Une réponse antérieure à cet objectif a été incorrecte. Cette activité liée offre une autre occasion de revoir le contenu ; ce n’est pas un jugement.',
+  'academy.orchestrator.reason.hint': 'Un indice facultatif a été consulté. Cette activité reste une possibilité de pratique ; l’usage d’un indice ne décrit pas votre niveau.',
+  'academy.orchestrator.reason.ungraded': 'L’interaction précédente était une participation non notée. Cette activité poursuit la séquence rédigée.',
+  'academy.orchestrator.reason.revision': 'Un rappel de révision provisoire est disponible pour cet objectif. Revoir cette activité est facultatif ; le calendrier n’est pas une mesure de rétention validée.',
   'academy.section.imageUnavailable': 'Cette image locale n’est pas disponible dans cette version.',
   'academy.section.objectiveUnavailable': 'Cet objectif publié est indisponible.',
   'academy.section.contentUnavailable': 'Ce contenu n’est pas disponible dans la langue sélectionnée.',
@@ -2322,18 +3079,45 @@ const en: TranslationMap = {
   'profile.nurse.privacyTitle': 'Privacy and local data',
   'profile.nurse.privacy': 'Personal records are limited to the local demonstration context. Do not enter real information in this prototype.',
   'nurse.profile.theme': 'Theme',
+  'theme.appearance': 'Appearance',
+  'theme.system': 'System',
+  'biometric.settingsTitle': 'Biometric authentication',
+  'biometric.settingsDescription': 'Use this device’s native authentication to lock SANAD when you return. This is off by default and depends on device hardware and enrolled authentication.',
+  'biometric.settingsHint': 'Enable or disable biometric lock',
+  'biometric.unavailableHint': 'Native authentication is unavailable on this device',
+  'biometric.enabled': 'Enabled',
+  'biometric.disabled': 'Disabled',
+  'biometric.unavailable': 'Unavailable',
+  'biometric.unavailableDescription': 'Biometric lock cannot be enabled because compatible hardware or an enrolled authentication method is unavailable.',
+  'biometric.promptTitle': 'Unlock SANAD',
+  'biometric.promptSubtitle': 'Use this device’s native authentication.',
+  'biometric.cancel': 'Cancel',
+  'biometric.lockTitle': 'SANAD is locked',
+  'biometric.lockBody': 'Authenticate with the device system to continue.',
+  'biometric.cancelled': 'Authentication cancelled. Retry or disable the lock.',
+  'biometric.failed': 'Authentication was not recognized. Retry or disable the lock.',
+  'biometric.lockout': 'The native method is temporarily locked. Retry later or disable the lock.',
+  'biometric.retry': 'Retry',
+  'biometric.disableAndContinue': 'Disable and continue',
   'nurse.profile.prototype': 'SANAD is an offline academic prototype. It does not replace medical consultation and provides no diagnosis or prescription.',
   'nurse.home.title': 'SANAD Home',
   'nurse.home.subtitle': 'Immediate guidance, learning resources, and personal follow-up.',
-  'nurse.home.urgentTitle': 'Blood exposure? Immediate first steps',
-  'nurse.home.urgentDescription': 'Open safety information and medical orientation without delay.',
+  'nurse.home.urgentTitle': 'Blood exposure? Urgent information',
+  'nurse.home.urgentDescription': 'Content pending medical approval. Review available orientation.',
   'nurse.home.quickAccess': 'Quick access',
+  'nurse.home.academySection': 'Independent Academy',
   'nurse.home.disclaimer': 'Clinical content requires medical approval. SANAD does not diagnose or prescribe treatment.',
+  'nurse.home.newReport': 'New report',
+  'nurse.home.newReportDescription': 'Open the AES declaration form.',
+  'nurse.home.myIncidents': 'My incidents',
+  'nurse.home.myIncidentsDescription': 'View recorded incidents.',
   'nurse.education.title': 'AES Education',
-  'nurse.education.description': 'Offline learning resources and an exposure glossary.',
+  'nurse.education.description': 'Choose between public SANAD Academy modules and the Help Centre for reporting and operational terms.',
   'nurse.education.reviewNotice': 'Clinical content and learning modules are awaiting review by a supervising physician.',
-  'nurse.education.glossaryTitle': 'Exposure glossary',
-  'nurse.education.glossaryDescription': 'Search general educational terms.',
+  'nurse.education.glossaryTitle': 'Help Centre & AES definitions',
+  'nurse.education.glossaryDescription': 'Offline app guide and operational reporting definitions (separate from Academy lessons).',
+  'nurse.education.academyTitle': 'SANAD Academy',
+  'nurse.education.academyDescription': 'Structured learning modules, practice, and offline educational search.',
   'nurse.report.title': 'Report an exposure',
   'nurse.report.description': 'Access to urgent information never depends on completing a form.',
   'nurse.report.captureTitle': 'Record an event',
@@ -2346,9 +3130,53 @@ const en: TranslationMap = {
   'nurse.care.empty': 'No events recorded yet.',
   'nurse.care.recorded': 'Personal event',
   'nurse.care.savedLocally': 'Saved locally',
+  'nurse.care.draftAction': 'Resume in capture',
+  'pdf.export.action': 'Export PDF summary',
+  'pdf.export.generating': 'Generating PDF locally...',
+  'pdf.export.openingShare': 'The PDF is ready. Share sheet opened.',
+  'pdf.export.success': 'PDF generated locally.',
+  'pdf.export.error': 'The PDF could not be generated or shared.',
+  'pdf.export.unavailable': 'PDF sharing is unavailable on this device.',
+  'care.followup.assigned': 'A follow-up plan is assigned.',
+  'care.followup.assignedAction': 'View available follow-up.',
+  'care.followup.noPlanAction': 'View available care information.',
+  'care.plan.confirmTitle': 'Create follow-up plan?',
+  'care.plan.confirmMessage': 'The plan will be associated locally with this synthetic incident.',
   'care.orientation.heading': 'Medical orientation',
   'care.orientation.body': 'Contact the occupational-health physician or designated medical referent for an in-person evaluation.',
   'care.orientation.inPersonOnly': 'SANAD does not provide teleconsultation, automated treatment selection, or clinical interpretation.',
+  'pillarB.title': 'Prepare my consultation',
+  'pillarB.purpose': 'Prepare useful information for professional consultation without replacing the clinician.',
+  'pillarB.notClinicalDecision': 'SANAD organizes preparation only. It does not diagnose, calculate risk, or select treatment.',
+  'pillarB.reviewTitle': 'Information transferred from my exposure',
+  'pillarB.exposureType': 'Exposure type',
+  'pillarB.exposureDate': 'Date or period',
+  'pillarB.bodyFluid': 'Body fluid',
+  'pillarB.unknown': 'Unknown',
+  'pillarB.uncertain': 'Uncertain',
+  'pillarB.accept': 'Accept transfer',
+  'pillarB.decline': 'Decline transfer',
+  'pillarB.accepted': 'Transfer accepted after your confirmation.',
+  'pillarB.declineComplete': 'Transfer declined. No information was transferred.',
+  'pillarB.unavailable': 'Preparation information is unavailable. Leave this empty rather than inventing an answer.',
+  'pillarB.openPreparation': 'Prepare a consultation',
+  'pillarB.questionsTitle': 'My questions for the clinician',
+  'pillarB.questionPlaceholder': 'Question I want to ask',
+  'pillarB.addQuestion': 'Add question',
+  'pillarB.userProvided': 'Your information',
+  'pillarB.clinicianTitle': 'Clinician-provided instructions',
+  'pillarB.clinicianDisclaimer': 'Add only information explicitly received from a clinician and attribute its source.',
+  'pillarB.clinicianProvided': 'Clinician information',
+  'pillarB.attributionPlaceholder': 'Professional or service that provided it',
+  'pillarB.instructionPlaceholder': 'Text exactly received',
+  'pillarB.addInstruction': 'Add information',
+  'pillarB.reset': 'Reset',
+  'pillarB.leave': 'Leave',
+  'pillarB.percutaneous': 'Percutaneous',
+  'pillarB.mucocutaneous': 'Mucocutaneous',
+  'pillarB.otherExposure': 'Other',
+  'pillarB.blood': 'Blood',
+  'pillarB.potentialFluid': 'Potentially infectious body fluid',
   'care.consultation.heading': 'Did the medical consultation take place?',
   'care.consultation.pending': 'Pending',
   'care.consultation.yes': 'Yes',
@@ -2365,6 +3193,33 @@ const en: TranslationMap = {
   'care.followup.noPlan': 'No follow-up plan has been assigned. Contact your medical referent in person.',
   'care.followup.loadError': 'Local follow-up could not be loaded. Please retry.',
   'care.followup.saved': 'Your status was saved locally.',
+  'care.followup.summaryTitle': 'Graphical follow-up summary',
+  'care.followup.timelineTitle': 'Follow-up plan timeline',
+  'care.followup.completedCount': 'Completed',
+  'care.followup.dueCount': 'Due',
+  'care.followup.upcomingCount': 'Upcoming',
+  'care.followup.pendingCount': 'Pending',
+  'care.followup.noMilestones': 'No follow-up date is defined in this plan.',
+  'care.followup.dateUnknown': 'Date not set',
+  'care.followup.nextStep': 'Next planned step:',
+  'care.followup.onDate': 'planned for',
+  'care.followup.overdue': 'due since',
+  'care.followup.dateConfirm': '— clinician confirmation of the date is pending',
+  'care.followup.noRemainingStep': 'No remaining planned step.',
+  'care.dashboard.title': 'Follow-up overview',
+  'care.dashboard.description': 'Care plans assigned to you.',
+  'care.dashboard.assignedPlans': 'Assigned plans',
+  'care.dashboard.attentionPlans': 'Plans requiring review',
+  'care.dashboard.dueMilestones': 'Due milestones',
+  'care.dashboard.upcomingMilestones': 'Upcoming milestones',
+  'care.dashboard.completedMilestones': 'Completed milestones',
+  'care.dashboard.pendingPlans': 'Incomplete plans',
+  'care.dashboard.relevantPlans': 'Plans to review',
+  'care.dashboard.openPlan': 'Open plan',
+  'care.dashboard.nextMilestone': 'Next milestone',
+  'care.dashboard.noNextMilestone': 'No next milestone is defined',
+  'care.dashboard.empty': 'No follow-up plan is assigned to you.',
+  'care.dashboard.unavailable': 'The local follow-up dashboard could not be loaded.',
   'care.milestone.J0': 'J0 — baseline status',
   'care.milestone.J15': 'J15 — conditional follow-up',
   'care.milestone.M1_5': 'M1.5 — follow-up',
@@ -2377,12 +3232,18 @@ const en: TranslationMap = {
   'care.reminder.upcoming_soon': 'A follow-up item is coming up.',
   'care.reminder.due_today': 'A follow-up item is due today.',
   'care.reminder.overdue': 'A planned follow-up item is overdue. Contact your medical referent.',
-  'care.reminder.backgroundNotice': 'Reminders appear in the app on launch or resume. No operating-system background alarm is configured.',
-  'care.clinician.queueTitle': 'Assigned clinical follow-up',
-  'care.clinician.unassignedTitle': 'Recorded events awaiting orientation',
+  'care.reminder.backgroundNotice': 'Clinical follow-up reminders are unavailable until an approved protocol has been verified.',
+  'care.guidance.approved': 'An approved protocol has been verified. This version does not persist new clinical schedules.',
+  'care.guidance.awaitingApproval': 'The protocol is awaiting approval. No clinical plan, schedule, or reminder can be activated.',
+  'care.guidance.unavailable': 'Approved clinical guidance is unavailable. No recommendation or schedule will be shown.',
+  'care.guidance.noSchedule': 'This record has no available approved clinical schedule.',
+  'care.clinician.queueTitle': 'Recorded clinical records (read-only)',
+  'care.clinician.unassignedTitle': 'Recorded events',
   'care.clinician.empty': 'No assigned follow-up or waiting events.',
   'care.clinician.assign': 'Create follow-up plan',
+  'care.clinician.viewIncident': 'View incident',
   'care.clinician.detailTitle': 'Care plan',
+  'care.clinician.incidentReference': 'Local event reference',
   'care.clinician.activateJ15': 'Activate J15 under the approved protocol',
   'care.clinician.disableJ15': 'Deactivate J15',
   'care.clinician.privateNote': 'Confidential clinical note — visible only in authorized clinician mode.',
@@ -2392,7 +3253,7 @@ const en: TranslationMap = {
   'nurse.urgent.title': 'Immediate first steps',
   'nurse.urgent.reviewPending': 'Content pending medical approval',
   'nurse.urgent.body': 'SANAD does not provide an autonomous clinical protocol.',
-  'nurse.urgent.doNotSqueeze': 'Warning: do not make the wound bleed.',
+  'nurse.urgent.doNotSqueeze': 'Warning: do not squeeze or make the wound bleed.',
   'nurse.urgent.pendingDisclaimer': 'SANAD does not prescribe, score clinical risk, or replace immediate medical evaluation. Timer and antiseptic settings await physician approval of the institutional protocol.',
   'nurse.urgent.wash': 'Wash thoroughly with soap and water.',
   'nurse.urgent.rinse': 'Rinse thoroughly.',
@@ -2410,7 +3271,10 @@ const en: TranslationMap = {
   'incident.disclaimer': 'SANAD does not prescribe, score clinical risk, or replace immediate medical evaluation.',
   'incident.privacyNotice': 'Do not enter names, dates of birth, national ID numbers, phone numbers, hospital record numbers, or any other information that could identify a person.',
   'incident.date': 'Exact exposure date',
+  'incident.dateLabel': 'Exposure date',
   'incident.time': 'Exact exposure time (HH:MM)',
+  'incident.timeLabel': 'Exposure time',
+  'incident.timePlaceholder': 'HH:MM',
   'incident.localTimePolicy': 'Date and time are stored exactly as entered, with the local time zone and offset. No UTC day shift is applied.',
   'incident.invalidDate': 'Enter a valid date in YYYY-MM-DD format.',
   'incident.invalidTime': 'Enter a valid time in 24-hour HH:MM format.',
@@ -2435,6 +3299,20 @@ const en: TranslationMap = {
   'incident.activity.deviceDisposal': 'Device disposal',
   'incident.activity.cleaning': 'Cleaning',
   'incident.sourceContext': 'Non-identifying source context',
+  'incident.bodyFluid': 'Body fluid',
+  'incident.bodyFluid.blood': 'Blood',
+  'incident.bodyFluid.potentiallyInfectious': 'Potentially infectious body fluid',
+  'incident.bodyFluid.unknown': 'Unknown',
+  'incident.pepNote': 'Personal post-exposure prophylaxis note',
+  'incident.pepNotePlaceholder': 'Your personal note, not clinical interpretation',
+  'incident.personalLifecycle': 'Personal status',
+  'incident.personalLifecycle.draft': 'Draft',
+  'incident.personalLifecycle.recorded': 'Recorded',
+  'incident.personalLifecycle.under_follow_up': 'Under follow-up',
+  'incident.personalLifecycle.closed': 'Closed',
+  'incident.edit.action': 'Edit personal record',
+  'incident.edit.description': 'Review the authorized fields in this record.',
+  'incident.closedEditBlocked': 'This closed record is archived and can no longer be edited.',
   'incident.source.notRecorded': 'Not recorded',
   'incident.source.unknown': 'Unknown',
   'incident.source.contextOnly': 'General context only',
@@ -2446,10 +3324,48 @@ const en: TranslationMap = {
   'incident.draftSaved': 'Draft saved locally.',
   'incident.draft': 'Local draft',
   'incident.saveError': 'Could not save. Check your context and try again.',
+  'incident.restoreError': 'Unable to load your local draft right now. Please retry before continuing entry.',
+  'incident.recordErrorDetail': 'The incident could not be saved as a final local record. Your entered details remain preserved on screen; you can try again.',
+  'incident.draftFlushFailed': 'Unable to save your draft changes locally before leaving. Your entered details remain on screen; please retry or stay on this screen.',
   'incident.save': 'Save incident',
   'incident.care': 'My care',
   'incident.savedLocally': 'Saved locally',
+  'incident.datePrecision': 'Date precision',
+  'incident.datePrecision.exact': 'Exact',
+  'incident.datePrecision.approximate': 'Approximate',
+  'incident.datePrecision.unknown': 'Unknown',
+  'incident.dateStart': 'Start date',
+  'incident.dateEnd': 'End date',
+  'incident.dateUnknownRecorded': 'Date not specified — recorded as unknown',
+  'incident.timePrecision': 'Time precision',
+  'incident.timePrecision.exact': 'Exact',
+  'incident.timePrecision.approximate': 'Approximate',
+  'incident.timePrecision.unknown': 'Unknown',
+  'incident.timeStart': 'Start time',
+  'incident.timeEnd': 'End time',
+  'incident.timeUnknownRecorded': 'Time not specified — recorded as unknown',
+  'incident.circumstancesCertainty': 'Circumstances knowledge',
+  'incident.circumstancesCertainty.known': 'Known',
+  'incident.circumstancesCertainty.partial': 'Partly known',
+  'incident.circumstancesCertainty.unknown': 'Unknown',
+  'incident.validationSummary': 'Review the highlighted fields before continuing.',
+  'incident.dateRangeInvalid': 'The end date must be equal to or later than the start date.',
+  'incident.timeRangeInvalid': 'The end time must be coherent with the start time.',
   'incident.confirmation': 'Your personal record is stored on this device. No HR transmission takes place.',
+  'incident.handoff.title': 'Transfer to follow-up',
+  'incident.handoff.description': 'Share only the three approved fields after your confirmation.',
+  'incident.handoff.confirmTitle': 'Confirm follow-up handoff',
+  'incident.handoff.confirmMessage': 'Only exposure type, exposure date, and body-fluid category will be passed.',
+  'incident.handoff.accept': 'Accept',
+  'incident.handoff.decline': 'Decline',
+  'incident.handoff.accepted': 'Handoff confirmed.',
+  'incident.handoff.unavailable': 'The handoff could not be created.',
+  'incident.delete.action': 'Delete permanently',
+  'incident.delete.description': 'Delete your personal record after warning.',
+  'incident.delete.confirmTitle': 'Permanently delete this record?',
+  'incident.delete.confirmMessage': 'This deletes the personal record. It does not automatically delete independent clinician information.',
+  'incident.delete.confirmButton': 'Delete',
+  'incident.delete.error': 'The record could not be deleted.',
   'incident.unavailableTitle': 'Record unavailable',
   'incident.unavailable': 'This record cannot be found or accessed in the current context. Return to your personal records or try again.',
   'nurse.clinician.title': 'Occupational Health Mode',
@@ -2490,6 +3406,7 @@ const en: TranslationMap = {
   'db.ready': 'Database ready',
   'db.error': 'Database error',
   'db.retry': 'Retry',
+  'app.retry': 'Retry',
 
   'nav.declarations': 'AES Declarations',
   'nav.newDeclaration': 'New Declaration',
@@ -2516,8 +3433,6 @@ const en: TranslationMap = {
   'form.incidentType.percutaneous.desc': 'Needlestick injury, surgical blade cut, or contaminated cutaneous puncture',
   'form.incidentType.mucocutaneous': 'Mucocutaneous or cutaneous splash',
   'form.incidentType.mucocutaneous.desc': 'Splash of biological fluid onto mucous membrane (eye, mouth) or non-intact skin',
-  'form.incidentType.sexual_assault': 'Sexual assault',
-  'form.incidentType.sexual_assault.desc': 'Specific exposure circumstance requiring dedicated emergency protocol',
   'form.incidentType.other': 'Other (describe in circumstances)',
   'form.incidentType.other.desc': 'Other accidental occupational blood or bodily fluid exposure event',
   'form.circumstances': 'Circumstances of the Incident',
@@ -2552,10 +3467,27 @@ const en: TranslationMap = {
   'form.step5.subtitle': 'Review information accuracy before administrative transmission.',
   'form.step.next': 'Continue',
   'form.step.prev': 'Previous',
-  'form.autoSaved': 'Draft synced',
+  'keyboard.previous': 'Previous',
+  'keyboard.next': 'Next',
+  'keyboard.done': 'Done',
+  'keyboard.previousHint': 'Moves focus to the previous field',
+  'keyboard.nextHint': 'Moves focus to the next field',
+  'keyboard.doneHint': 'Closes the keyboard',
+  'form.autoSaved': 'Saved locally',
   'form.autoSaveFailed': 'Save failed',
   'form.saveDraftError': 'Unable to save draft locally. Your changes remain preserved on screen.',
+  'form.authorizationErrorTitle': 'Action unavailable',
+  'form.submitDraftBeforeError': 'Unable to save your local draft before submitting. No submission occurred and your entries remain on screen; you can try again.',
+  'form.submitPersistenceError': 'The declaration could not be recorded locally as submitted. Your entries and draft remain preserved on this device; you can safely try again.',
+  'form.submitAlreadyRecorded': 'This draft can no longer be edited or submitted (its status changed or it is unavailable). Return to the list to verify its status before entering a new one.',
+  'declaration.loadErrorTitle': 'Unable to load record',
+  'declaration.loadErrorDetail': 'This record could not be opened from the local database. Your saved data was not modified. Retry or go back.',
+  'form.invalidExitTitle': 'Date needs correction',
+  'form.invalidExitMessage': 'Correct the date or keep the entered information before leaving.',
+  'draft.reentry': 'Draft resumed — saved on',
   'form.summary.title': 'Declaration Summary',
+  'form.returnToReview': 'Return to Summary',
+  'action.edit': 'Edit',
   'form.departmentCode.notSpecified': 'Not specified',
   'form.attestation.label': 'I certify on my honor the accuracy of the information provided above.',
   'form.attestation.subtitle': 'This attestation confirms local recording for OHS and administrative follow-up.',
@@ -2596,6 +3528,11 @@ const en: TranslationMap = {
   'confirm.message': 'Your declaration has been submitted for administrative review. Keep the reference number for follow-up.',
   'confirm.disclaimer': 'Note: this record is local and is not automatically transmitted. It is not a legally binding document.',
   'confirm.backToList': 'Back to My Declarations',
+  'confirm.openDeclaration': 'Open Declaration',
+  'confirm.openIncident': 'Open Saved Record',
+  'confirm.returnHome': 'Return Home',
+  'confirm.unavailableTitle': 'Declaration unavailable',
+  'confirm.unavailable': 'This declaration cannot be found or accessed in the current context.',
 
   'error.generic': 'An error occurred',
   'error.saveFailed': 'Save failed',
@@ -2669,9 +3606,13 @@ const en: TranslationMap = {
   'correction.confirmTitle': 'Confirm Submission',
   'correction.confirmMessage': 'Do you want to submit this response? Your declaration will be submitted for administrative re-review.',
   'correction.successTitle': 'Response Submitted',
-  'correction.successMessage': 'Your response has been successfully recorded and the case is awaiting re-review.',
+  'correction.successMessage': 'Your response has been saved locally and the case is awaiting re-review.',
   'correction.unauthorized': 'Only the declaring professional who owns this declaration may respond.',
   'correction.errorRequired': 'Please enter your response before submitting.',
+  'correction.validationTitle': 'Response required',
+  'correction.loadErrorDetail': 'The correction request could not be loaded locally. Retry or return to declaration details.',
+  'correction.saveErrorDetail': 'Your response could not be saved locally. Your typed text remains preserved on screen; the request stays pending and you can try again.',
+  'correction.alreadyResponded': 'A response was already recorded locally for this request or its status changed. Return to declaration details to verify.',
   'review.declarantResponseHeader': 'Declarant Response:',
   'review.rereviewButton': 'Record Re-Review',
   'reviewAction.declarationSummaryTitle': 'Declaration Summary (Read-Only)',
@@ -3015,39 +3956,42 @@ const en: TranslationMap = {
   'workspace.activeRoleIndicator': "Active Role",
 
   // ─── Phase 2D.1: Help Centre & Glossary ───
-  'helpGlossary.title': "Help Centre & Glossary",
-  'helpGlossary.subtitle': "Documentation, terminology, and reference guides for the demonstration",
-  'helpGlossary.tabHelp': "Help Centre",
-  'helpGlossary.tabGlossary': "AES Glossary",
-  'helpGlossary.disclaimer': "This application is an academic demonstration prototype using synthetic data exclusively. It does not replace institutional protocols, professional medical advice, or official care procedures.",
-  'helpGlossary.searchPlaceholder': "Search for a term or definition…",
-  'helpGlossary.clearSearch': "Clear search",
-  'helpGlossary.categoryAll': "All",
-  'helpGlossary.categoryExposure': "Exposure",
-  'helpGlossary.categoryDeclaration': "Declaration",
-  'helpGlossary.categoryAdmin': "Administrative",
-  'helpGlossary.categoryOH': "Occupational Health",
-  'helpGlossary.categoryQuality': "Quality & CAPA",
-  'helpGlossary.emptySearch': "No terms matched your search.",
-  'helpGlossary.backToWorkspace': "Back to Workspace",
 
   // Help Sections (1 to 8)
-  'help.section1.title': "1. About SANAD",
-  'help.section1.content': "SANAD is a mobile demonstration application for reporting and administratively monitoring occupational Accidents d'Exposition au Sang (AES), coordinating occupational health, and supporting epidemiological surveillance. Designed for an academic graduation project (PFE), it demonstrates a complete, secure workflow operating fully offline via native SQLite.",
-  'help.section2.title': "2. Understanding the Declaration Workflow",
-  'help.section2.content': "When a healthcare worker suffers an occupational exposure (needlestick, cut, splash), they immediately submit a digital declaration. The form records the timestamp, department, and factual circumstances without containing patient identifiers. Once submitted, the declaration can no longer be edited and enters the administrative verification queue.",
-  'help.section3.title': "3. Understanding Administrative Review",
-  'help.section3.content': "The HR administrator or nurse supervisor inspects incoming declarations for compliance. Three outcomes are supported: formal acknowledgment, verification of transmission to Occupational Health, or requesting clarification from the declarant. In case of correction, the declarant can submit a response without altering the original record.",
-  'help.section4.title': "4. Understanding Occupational-Health Coordination",
-  'help.section4.content': "The Occupational Health service ensures medical-occupational follow-up for the exposed worker. Follow-up milestones (contact attempt, consultation, serology monitoring, completion) are tracked as neutral administrative events without exposing private clinical narratives or diagnoses to the wider hospital.",
-  'help.section5.title': "5. Understanding Epidemiological Surveillance",
-  'help.section5.content': "The Quality Manager accesses de-identified statistical indicators: monthly incident counts, exposure type breakdowns, high-risk departments, and resolution rates. No access to individual healthcare worker identities is permitted within this view.",
-  'help.section6.title': "6. Understanding CAPA Prevention Management",
-  'help.section6.content': "Identified risk patterns feed into the Corrective and Preventive Action (CAPA) register. Each action targets a verified contributing factor (safety equipment, procedure compliance, waste disposal containers, training) to eliminate root causes and prevent recurrence.",
-  'help.section7.title': "7. Understanding the 5 Synthetic Roles",
-  'help.section7.content': "The application strictly compartmentalizes permissions: Exposed Professional (declaration and own records), Admin Reviewer (compliance and referral), OH Professional (confidential follow-up), Quality Staff (de-identified surveillance and CAPA), and Tech Admin (local database maintenance without healthcare data access).",
-  'help.section8.title': "8. Prototype Privacy & Limitations",
-  'help.section8.content': "This prototype runs strictly locally on-device using synthetic data. It is not a medical device, provides no diagnostic determinations, and offers no therapeutic or dosing recommendations.",
+  'help.link.newReport': "Create a report",
+  'help.link.myIncidents': "My incidents",
+  'help.link.myCare': "My care and follow-up",
+  'help.link.clinicianPlans': "Plans and follow-up to review",
+  'help.link.academy': "Open Academy",
+  'help.link.search': "Search Academy",
+  'help.link.glossary': "Browse Academy glossary",
+  'help.link.practice': "Practice in Academy",
+  'help.link.favorites': "My favorites",
+  'academy.favorites.title': "My favorites",
+  'academy.favorites.back': "Back to Academy",
+  'academy.favorites.sessionNotice': "Favorites stay on this device for the current session. They are cleared when the session is reset or the app restarts.",
+  'academy.favorites.emptyTitle': "No favorites yet",
+  'academy.favorites.emptyDescription': "Add a published lesson or published term from Academy to find it here.",
+  'academy.favorites.add': "Add to favorites",
+  'academy.favorites.remove': "Remove from favorites",
+  'academy.favorites.glossary': "Glossary",
+  'academy.favorites.homeShortcut': "My favorites",
+  'help.section1.title': "1. SANAD at a glance",
+  'help.section1.content': "SANAD supports nurses and clinicians through three areas: AES reporting, related care and follow-up, and an independent Academy for learning.",
+  'help.section2.title': "2. Create a report",
+  'help.section2.content': "From Home, choose “Create a report” and enter the requested event information. Also follow your institution's reporting procedures.",
+  'help.section3.title': "3. Find an incident",
+  'help.section3.content': "Open “My incidents” to review available records and their status. Screens and records depend on your role and the data on this device.",
+  'help.section4.title': "4. View care and follow-up",
+  'help.section4.content': "When a clinician-defined plan is linked to a record, Care displays its recorded items, milestones, and status. Nurse-entered information does not replace or change clinical decisions.",
+  'help.section5.title': "5. Explore Academy",
+  'help.section5.content': "Academy is separate from incident records. Browse available content and use Practice as a separate learning activity.",
+  'help.section6.title': "6. Search, glossary, and favorites",
+  'help.section6.content': "Use Academy search and the glossary to find content. My favorites keeps published lessons and terms available during the current session.",
+  'help.section7.title': "7. Language and appearance",
+  'help.section7.content': "In Profile, choose French, English, or Arabic and select system, light, or dark appearance. Arabic uses a right-to-left layout.",
+  'help.section8.title': "8. Offline use, storage, and limits",
+  'help.section8.content': "This Help works offline. App records are stored locally on the device; this is not a server backup. SANAD does not replace institutional procedures, statutory reporting, medical assessment, or clinician decisions.",
   'help.lifecycle.title': "Static AES process overview",
   'help.lifecycle.declaration': "AES Declaration Process",
   'help.lifecycle.conditionalBranch': "Conditional branch",
@@ -3114,7 +4058,7 @@ const en: TranslationMap = {
   'profile.languageSection': "Application Language",
   'profile.languageSelectorTitle': "Select runtime language:",
   'profile.navigationSection': "Documentation & Resources",
-  'profile.helpCenterLink': "Help Centre & Guided Workflow",
+  'profile.helpCenterLink': "Help and user guide",
   'profile.glossaryLink': "AES Terminology Glossary",
   'profile.guidedTourLink': "Guided tour and introduction",
   'profile.privacySection': "Privacy & Ethical Boundaries",
@@ -3189,6 +4133,14 @@ const en: TranslationMap = {
   'notification.capaStatusChanged.message': "The status of prevention action {reference} has been updated.",
   'notification.capaFinalized.title': "Prevention Action Finalized",
   'notification.capaFinalized.message': "Prevention action {reference} has been finalized in the CAPA register.",
+  'notification.localSettingsTitle': "Local reminders",
+  'notification.localSettingsDescription': "Clinical reminders are unavailable until an approved protocol has been verified.",
+  'notification.localSettingsHint': "Enables or disables local reminders on this device.",
+  'notification.localEnabled': "Local reminders enabled",
+  'notification.localDisabled': "Local reminders disabled",
+  'notification.openSystemSettings': "Open system settings",
+  'notification.permissionUnavailable': "Local notifications are unavailable on this device or Android version.",
+  'notification.localReminderNeutral': "Local reminder",
 
   // ─── Phase 2D.2G: Notification Centre UI ───
   'notificationCentre.title': "Notification Centre",
@@ -3231,14 +4183,26 @@ const en: TranslationMap = {
   'academy.title': 'SANAD Academy',
   'academy.description': 'Independent learning about occupational blood exposure incidents.',
   'academy.independentNotice': 'The Academy is freely accessible without an AES declaration, care plan or research participation.',
+  'academy.practice.title': 'Practice mode',
+  'academy.practice.subtitle': 'Review published questions without assessment or pressure.',
+  'academy.practice.questionPosition': 'Question {current} of {total}',
+  'academy.practice.next': 'Next question',
+  'academy.practice.finish': 'Finish practice',
+  'academy.practice.leave': 'Leave practice',
+  'academy.practice.restart': 'Start another session',
+  'academy.practice.emptyTitle': 'No published questions available',
+  'academy.practice.emptyBody': 'Practice is waiting for complete published questions linked to an accessible lesson.',
+  'academy.practice.finishedTitle': 'Practice session finished',
+  'academy.practice.finishedBody': 'You can start again; this practice participation does not change lesson progress.',
   'academy.module.understand': 'Understanding blood exposure incidents',
   'academy.module.respond': 'Respond immediately',
   'academy.module.consult': 'Seek medical consultation promptly',
   'academy.module.followup': 'Understand follow-up',
   'academy.module.prevent': 'Prevent blood exposure incidents',
   'academy.unavailable': 'Under preparation',
-  'academy.glossary': 'Open the glossary',
-  'academy.glossary.searchLabel': 'Search the glossary',
+  'academy.glossary': 'Browse Academy glossary',
+  'academy.glossary.title': 'Academy glossary',
+  'academy.glossary.searchLabel': 'Search Academy glossary',
   'academy.glossary.searchPlaceholder': 'Search a term or alias',
   'academy.glossary.clearSearch': 'Clear search',
   'academy.glossary.empty': 'No published glossary terms are available yet.',
@@ -3246,6 +4210,29 @@ const en: TranslationMap = {
   'academy.glossary.openTerm': 'Read definition',
   'academy.glossary.unavailable': 'This published term is unavailable in the selected language.',
   'academy.glossary.aliases': 'Also known as',
+  'academy.glossary.abbreviations': 'Abbreviations',
+  'academy.glossary.sources': 'Reference sources',
+  'academy.glossary.relatedLessons': 'Related lessons',
+  'academy.lesson.glossaryTerms': 'Key terms for this lesson',
+  'academy.glossary.visual.title': 'Educational illustration',
+  'academy.glossary.visualUnavailable': 'This illustration is unavailable.',
+  'academy.educationalAnimation.title': 'Educational sequence',
+  'academy.educationalAnimation.description': 'Explore each step at your own pace.',
+  'academy.educationalAnimation.visualUnavailable': 'The visual for this step is unavailable.',
+  'academy.educationalAnimation.unavailable': 'This educational sequence is unavailable.',
+  'academy.educationalAnimation.step': 'Step {current} of {total}',
+  'academy.educationalAnimation.previous': 'Previous step',
+  'academy.educationalAnimation.next': 'Next step',
+  'academy.educationalAnimation.play': 'Animate this movement',
+  'academy.educationalAnimation.pause': 'Pause',
+  'academy.educationalAnimation.resume': 'Resume movement',
+  'academy.educationalAnimation.replay': 'Replay from beginning',
+  'academy.educationalAnimation.reducedMotion': 'Motion is reduced. Use the step-by-step controls.',
+  'academy.educationalAnimation.manualPacing': 'The sequence will not advance to the next step automatically.',
+  'academy.glossary.visual.ppe': 'Personal protective equipment',
+  'academy.glossary.visual.sharps': 'Sharps container',
+  'academy.glossary.visual.routes': 'Main exposure routes',
+  'academy.glossary.visual.hygiene': 'Hand hygiene',
   'academy.reference.type': 'Source type',
   'academy.reference.type.guideline': 'Guideline',
   'academy.reference.type.systematicReview': 'Systematic review',
@@ -3260,57 +4247,84 @@ const en: TranslationMap = {
   'academy.reference.externalOffline': 'This external resource requires an Internet connection and will not be downloaded automatically.',
   'academy.reference.externalError': 'Unable to open this external resource.',
   'academy.reference.localArtifact': 'Local resource noted',
+  'academy.reference.provenance': 'Provenance',
+  'academy.reference.provenance.tunisianLaw': 'Tunisian legislation',
+  'academy.reference.provenance.tunisianOfficialGuidance': 'Tunisian official guidance',
+  'academy.reference.provenance.internationalStandard': 'International standard',
+  'academy.reference.provenance.internationalOfficialGuidance': 'International official guidance',
+  'academy.reference.provenance.peerReviewedResearch': 'Peer-reviewed research',
+  'academy.reference.provenance.professionalRecommendation': 'Professional recommendation',
+  'academy.reference.provenance.institutionalProcedure': 'Institutional procedure',
+  'academy.reference.provenance.educationalReference': 'Educational reference',
+  'academy.reference.provenance.unverified': 'Unverified provenance',
+  'academy.reference.jurisdiction': 'Jurisdiction',
+  'academy.reference.retrievalStatus': 'Verification status',
+  'academy.reference.retrieval.archivedLocalArtifact': 'Archived local copy',
+  'academy.reference.retrieval.verifiedMetadataOnline': 'Verified metadata online',
+  'academy.reference.retrieval.reportedUrlOnly': 'Reported URL without archived full text',
+  'academy.reference.retrieval.unverified': 'Unverified',
+  'academy.reference.retrievedAt': 'Retrieved on',
+  'academy.reference.undatedPrimaryArtifact': 'Undated primary document',
+  'academy.reference.discrepancyUnresolved': 'Unresolved bibliographic conflict',
+  'academy.reference.discrepancyTension': 'Bibliographic metadata note',
+  'academy.reference.recordedValues': 'Recorded values',
+  'academy.reference.requiredEvidence': 'Verification required',
+  'academy.references.title': 'Sources & evidence',
+  'academy.references.subtitle': 'Provenance, context, and limitations of published references',
+  'academy.references.boundaryNotice': 'Read-only evidence centre. Only references linked to published educational content appear here. Listing a source does not constitute clinical approval or a Tunisian institutional protocol; clinical guidelines awaiting medical review remain unpublished.',
+  'academy.references.emptyTitle': 'No published references yet',
+  'academy.references.emptyBody': 'Sources will appear here once published lessons reference them.',
+  'academy.references.filterAll': 'All',
+  'academy.references.relatedLessons': 'Linked published lessons',
+  'academy.references.claimLocators': 'Traceability locators',
   'academy.progress.title': 'My learning progress',
   'academy.progress.empty': 'No published modules are available to show progress.',
-  'academy.progress.privacyNotice': 'This progress is temporary, held only in memory during the current app session, and is not tied to an account, role, or research data. Clear it before sharing this device.',
+  'academy.progress.privacyNotice': 'This progress stays available during the current app session, including when you move between screens. It is held only in memory, is not saved for a later session, and will be erased if you reset it. It is not tied to an account, role, or research data.',
   'academy.progress.moduleViewed': 'Module viewed',
   'academy.progress.moduleNotViewed': 'Module not viewed',
-  'academy.progress.moduleCoverage': '{completed} of {total} lessons completed',
+  'academy.progress.moduleCoverage': '{completed} of {total} lessons with all interactions completed',
   'academy.progress.lessonNotStarted': 'Not started',
   'academy.progress.lessonInProgress': 'In progress',
-  'academy.progress.lessonCompleted': 'Completed',
-  'academy.progress.activityNotStarted': 'Not submitted',
-  'academy.progress.activityAttempted': 'Response submitted',
-  'academy.progress.activityCompleted': 'Completed',
+  'academy.progress.lessonCompleted': 'All interactions verified',
+  'academy.progress.lessonNeedsReview': 'Needs review after attempt',
+  'academy.progress.lessonUngradedExplored': 'Participation explored (ungraded)',
+  'academy.progress.verifiedCardTitle': 'Verified interactions this session',
+  'academy.progress.verifiedCardLabel': 'Graded activities with correct response observed',
+  'academy.progress.verifiedCardSubLabel': 'Does not indicate clinical competence or certification',
+  'academy.progress.breakdownSummary': 'Correct: {correct} · Needs review: {needsReview} · Explored ungraded: {ungraded}',
+  'academy.progress.activityNotStarted': 'Not started',
+  'academy.progress.activityAttempted': 'Attempt recorded',
+  'academy.progress.activityCompleted': 'Interaction completed',
+  'academy.progress.activityCorrect': 'Interaction completed · correct response observed',
+  'academy.progress.activityIncorrect': 'Attempt recorded · needs review (incorrect response observed)',
+  'academy.progress.activityUngraded': 'Participation explored · not graded',
   'academy.progress.activityLabel': 'Activity {number}',
+  'academy.progress.firstAttempt': 'First attempt: {outcome}',
+  'academy.progress.retriesCount': 'Retries: {count}',
+  'academy.progress.hintViewed': 'Optional hint viewed',
+  'academy.progress.outcomeCorrect': 'correct',
+  'academy.progress.outcomeIncorrect': 'incorrect',
+  'academy.progress.outcomeUngraded': 'not graded',
   'academy.progress.reset': 'Clear this session’s progress',
   'academy.progress.resetTitle': 'Clear progress?',
-  'academy.progress.resetBody': 'Temporary learning indicators for this session will be cleared.',
+  'academy.progress.resetBody': 'All temporary learning indicators and revision reminders from this app session will be erased.',
   'academy.progress.resetConfirm': 'Clear',
   'academy.progress.cancel': 'Cancel',
-  'academy.missions.title': 'Learning missions',
-  'academy.missions.sessionNotice': 'Missions reflect only your temporary progress in this session. They do not measure clinical competence or certification.',
-  'academy.missions.emptyTitle': 'No published missions yet',
-  'academy.missions.emptyBody': 'Missions will appear when educational modules, lessons, or resources are published in your language.',
-  'academy.missions.notStarted': 'Ready to explore',
-  'academy.missions.inProgress': 'In progress',
-  'academy.missions.completed': 'Completed',
-  'academy.missions.open': 'Open resource',
-  'academy.missions.suggestionsTitle': 'Optional suggestions',
-  'academy.missions.suggestionsNote': 'The glossary is a related resource and does not count as a completed mission.',
-  'academy.missions.openSuggestion': 'Read term',
-  'academy.missions.optionalResource': 'Optional resource',
-  'academy.missions.progressLink': 'View my progress',
-  'academy.mission.module.title': 'Engage with the module: {resource}',
-  'academy.mission.module.purpose': 'Submit at least one published learning activity in this module.',
-  'academy.mission.lesson.title': 'Complete a lesson: {resource}',
-  'academy.mission.lesson.purpose': 'Submit every published learning activity in this lesson. Answer correctness does not affect progress.',
-  'academy.mission.activity.title': 'Submit an activity: {resource}',
-  'academy.mission.activity.purpose': 'Submit this learning activity. Answer correctness does not affect progress.',
-  'academy.mission.scenario.title': 'Explore the scenario: {resource}',
-  'academy.mission.scenario.purpose': 'Follow the choices to the fictional scenario’s terminal debrief.',
   'academy.search.title': 'Search Academy',
   'academy.search.inputLabel': 'Search educational resources',
   'academy.search.placeholder': 'Topic, lesson, term…',
   'academy.search.clear': 'Clear search',
-  'academy.search.prompt': 'Search published modules, lessons, terms, references, and missions.',
+  'academy.search.prompt': 'Search published modules, lessons, terms, and references.',
   'academy.search.noResults': 'No results match this search.',
   'academy.search.noPublishedContent': 'No educational content is published in this language yet.',
+  'academy.search.filter.all': 'All',
+  'academy.search.noCategoryPublished': 'No published content in “{category}” yet.',
+  'academy.search.noCategoryResults': 'No results in “{category}” match this search.',
+  'academy.search.categoryPrompt': 'Published content in “{category}” ({count}):',
   'academy.search.type.module': 'Module',
   'academy.search.type.lesson': 'Lesson',
   'academy.search.type.glossary': 'Glossary',
   'academy.search.type.reference': 'Reference',
-  'academy.search.type.mission': 'Mission',
   'academy.backToAccess': 'Back to access',
   'academy.empty.title': 'Academy content is being prepared',
   'academy.empty.body': 'Published learning modules will appear here when they are ready.',
@@ -3320,6 +4334,65 @@ const en: TranslationMap = {
   'academy.module.notFound': 'This published module could not be found.',
   'academy.lesson.open': 'Open lesson',
   'academy.lesson.notFound': 'This published lesson could not be found.',
+  'academy.lesson.completed': 'All interactions completed',
+  'academy.module.objectives': 'Module objectives',
+  'academy.objective.notStarted': 'Not started',
+  'academy.objective.inProgress': 'In progress',
+  'academy.objective.completed': 'Completed',
+  'academy.objective.correctResponseObserved': 'Latest response correct (provisional observation)',
+  'academy.objective.dueForRevision': 'Due for revision',
+  'academy.preview.open': 'Open synthetic preview',
+  'academy.preview.exit': 'Exit preview',
+  'academy.preview.label': 'Synthetic preview',
+  'academy.preview.banner': 'Synthetic preview — this journey is not in the published catalogue.',
+  'academy.dashboard.title': 'My learning',
+  'academy.dashboard.lessons': 'Lessons with all interactions completed',
+  'academy.dashboard.objectivesLatestResponseCorrect': 'Objectives whose latest response was correct',
+  'academy.dashboard.continue': 'Continue learning',
+  'academy.dashboard.revisionDue': '{count} objective(s) due for revision',
+  'academy.supplementary.title': 'Supplementary practice',
+  'academy.supplementary.description': 'Optional active-retrieval practice, separate from the core curriculum.',
+  'academy.landing.curriculumTitle': 'Core curriculum',
+  'academy.landing.toolsTitle': 'Learning tools',
+  'academy.landing.toolsPreparingNote': 'Additional tools will appear here once their content is published.',
+  'academy.landing.start': 'Start learning',
+  'academy.landing.corePendingNote': 'Core AES modules are awaiting clinical and editorial review; the published resources below remain open to browse.',
+  'academy.landing.allCompletedNote': 'All currently published resources have been covered for this session.',
+  'academy.landing.openPracticeAction': 'Practice published questions',
+  'academy.module.startLesson': 'Start: {lesson}',
+  'academy.module.continueLesson': 'Continue: {lesson}',
+  'academy.module.completedSummary': 'All lessons in this module have been reviewed for this session.',
+  'academy.lesson.completedSummary': 'Interactions completed for this lesson in this session.',
+  'academy.lesson.completedHint': 'You can move to the next step or return to the catalogue.',
+  'academy.lesson.nextLesson': 'Next lesson: {lesson}',
+  'academy.lesson.backToModule': 'Back to module',
+  'academy.lesson.backToRevision': 'Back to revision',
+  'academy.lesson.backToAcademy': 'Back to Academy',
+  'academy.lesson.estimatedRead': 'About {minutes} min',
+  'academy.section.label.warning': 'Key boundary',
+  'academy.section.label.summary': 'Takeaway',
+  'academy.section.label.reflection': 'Pause and think',
+  'academy.section.label.source': 'Source and scope',
+  'academy.session.reset': 'Reset session',
+  'academy.session.back': 'Previous step',
+  'academy.session.forward': 'Next step',
+  'academy.session.orientation': 'In this session',
+  'academy.glossary.viewFullTerm': 'Open full glossary entry',
+  'academy.revision.title': 'Revision',
+  'academy.revision.subtitle': 'Review objectives that need another attempt.',
+  'academy.revision.explanation': 'These reminders are provisional invitations to revisit an objective, based on a recorded response or an indicative interval that has not been validated. They are not judgments of failure or ability; a recorded answer is an observation, not proof of mastery. Progress stays available during this app session, but is not saved for a later session.',
+  'academy.revision.emptyTitle': 'No revision due',
+  'academy.revision.emptyBody': 'No objective currently needs another review.',
+  'academy.revision.unavailable': 'No suitable activity is available for this objective.',
+  'academy.revision.reasonIncorrect': 'A previous incorrect response may make another attempt useful; this invitation is not a judgment.',
+  'academy.revision.reasonWeak': 'A previous incorrect response may make another attempt useful.',
+  'academy.revision.reasonScheduled': 'Provisional reminder from a session-only indicative interval (not saved after closing and not validated to measure retention).',
+  'academy.revision.dueNow': 'You can revisit this objective',
+  'academy.revision.scheduled': 'Scheduled for a later step',
+  'academy.revision.open': 'Open revision activity',
+  'academy.revision.upcomingTitle': 'Provisional reminders in this session',
+  'academy.revision.upcomingBody': 'These indicative reminders stay only in session memory and are not saved after you close the app. You can revisit any objective early for practice without changing session intervals.',
+  'academy.revision.reviewEarly': 'Review early (practice only)',
   'academy.loading': 'Loading Academy content…',
   'academy.loadError': 'Academy content could not be loaded. Please try again.',
   'academy.retry': 'Try again',
@@ -3328,24 +4401,47 @@ const en: TranslationMap = {
   'academy.activitiesUnavailable': 'Activities for this lesson are not available yet.',
   'academy.activity.submit': 'Submit answer',
   'academy.activity.retry': 'Try again',
+  'academy.activity.showHint': 'Show hint',
+  'academy.activity.hideHint': 'Hide hint',
+  'academy.activity.hintLabel': 'Optional hint',
   'academy.activity.correct': 'Correct answer.',
   'academy.activity.incorrect': 'This does not match the expected answer.',
+  'academy.activity.expectedAnswer': 'Expected answer',
+  'academy.feedback.answerSpecific': 'Why this answer',
+  'academy.feedback.outcome': 'Key point',
+  'academy.feedback.rationale': 'Why',
+  'academy.feedback.answerExplanation': 'Why this choice does not fit',
+  'academy.feedback.takeaway': 'Takeaway',
+  'academy.feedback.boundary': 'Important boundary',
+  'academy.feedback.nextStep': 'Next step',
   'academy.activity.multiSelectHint': 'Select all that apply.',
   'academy.activity.selectExactly': 'Select exactly {count} options.',
   'academy.activity.selectRange': 'Select between {minimum} and {maximum} options.',
   'academy.activity.moveUp': 'Move up',
   'academy.activity.moveDown': 'Move down',
   'academy.activity.matchWith': 'Match',
-  'academy.activity.matchingOneToOne': 'Match each left item to a different right item.',
-  'academy.activity.matchingReuseAllowed': 'Match each left item to a right item; the same right item may be reused.',
+  'academy.activity.matchingOneToOne': 'Match each item to a distinct option.',
+  'academy.activity.matchingReuseAllowed': 'Match each item to a matching option; the same option may be reused.',
   'academy.activity.unavailable': 'This published activity is unavailable in the selected language.',
   'academy.activity.scenarioUnavailable': 'Scenario activities are not supported yet.',
+  'academy.constructedRecall.responseLabel': 'Your answer, in your own words',
+  'academy.constructedRecall.placeholder': 'Write a few words, or reveal the model without answering.',
+  'academy.constructedRecall.privacy': 'Your text stays temporarily on this screen. It is not saved or assessed.',
+  'academy.constructedRecall.reveal': 'Reveal model answer',
+  'academy.constructedRecall.modelAnswer': 'Model answer',
+  'academy.constructedRecall.retry': 'Clear and try again',
   'academy.scenario.instructions': 'Select a choice, then confirm to continue.',
   'academy.scenario.step': 'Step {step}',
   'academy.scenario.confirm': 'Confirm choice',
   'academy.scenario.complete': 'Scenario complete.',
   'academy.scenario.review': 'Review completed scenario',
   'academy.reader.disclaimer': 'Learning content alone does not certify clinical competence.',
+  'academy.orchestrator.title': 'Optional next-step suggestion',
+  'academy.orchestrator.reason.next': 'This activity follows the authored lesson order. You can continue through the lesson another way.',
+  'academy.orchestrator.reason.incorrect': 'A previous response to this objective was incorrect. This related activity offers another opportunity to revisit the material; this is not a judgment.',
+  'academy.orchestrator.reason.hint': 'An optional hint was viewed. This activity remains an opportunity to practice; hint use does not describe your learning level.',
+  'academy.orchestrator.reason.ungraded': 'The previous interaction was ungraded participation. This activity continues the authored sequence.',
+  'academy.orchestrator.reason.revision': 'A provisional revision reminder is available for this objective. Revisiting this activity is optional; the schedule is not a validated measure of retention.',
   'academy.section.imageUnavailable': 'This local image is not available in this version.',
   'academy.section.objectiveUnavailable': 'This published objective is unavailable.',
   'academy.section.contentUnavailable': 'This content is unavailable in the selected language.',
@@ -3439,18 +4535,45 @@ const ar: TranslationMap = {
   'profile.nurse.privacyTitle': 'الخصوصية والبيانات المحلية',
   'profile.nurse.privacy': 'تقتصر السجلات الشخصية على سياق العرض المحلي. لا تُدخل بيانات حقيقية في هذا النموذج الأولي.',
   'nurse.profile.theme': 'السمة',
+  'theme.appearance': 'المظهر',
+  'theme.system': 'النظام',
+  'biometric.settingsTitle': 'المصادقة الحيوية',
+  'biometric.settingsDescription': 'استخدم المصادقة الأصلية للجهاز لقفل SANAD عند العودة إليه. الخيار غير مفعّل افتراضياً ويعتمد على أجهزة الجهاز وطريقة المصادقة المسجلة.',
+  'biometric.settingsHint': 'تفعيل أو إلغاء قفل المصادقة الحيوية',
+  'biometric.unavailableHint': 'المصادقة الأصلية غير متاحة على هذا الجهاز',
+  'biometric.enabled': 'مفعّل',
+  'biometric.disabled': 'غير مفعّل',
+  'biometric.unavailable': 'غير متاح',
+  'biometric.unavailableDescription': 'لا يمكن تفعيل القفل الحيوي لأن جهازاً متوافقاً أو طريقة مصادقة مسجلة غير متاحة.',
+  'biometric.promptTitle': 'فتح SANAD',
+  'biometric.promptSubtitle': 'استخدم المصادقة الأصلية لهذا الجهاز.',
+  'biometric.cancel': 'إلغاء',
+  'biometric.lockTitle': 'SANAD مقفل',
+  'biometric.lockBody': 'أجرِ المصادقة باستخدام نظام الجهاز للمتابعة.',
+  'biometric.cancelled': 'تم إلغاء المصادقة. يمكنك إعادة المحاولة أو إلغاء القفل.',
+  'biometric.failed': 'لم يتم التعرف على المصادقة. أعد المحاولة أو ألغِ القفل.',
+  'biometric.lockout': 'الطريقة الأصلية مقفلة مؤقتاً. أعد المحاولة لاحقاً أو ألغِ القفل.',
+  'biometric.retry': 'إعادة المحاولة',
+  'biometric.disableAndContinue': 'إلغاء القفل والمتابعة',
   'nurse.profile.prototype': 'SANAD نموذج أكاديمي يعمل دون اتصال. لا يحل محل الاستشارة الطبية ولا يقدم تشخيصاً أو وصفة.',
   'nurse.home.title': 'الرئيسية - SANAD',
   'nurse.home.subtitle': 'إرشادات فورية ومصادر تعليمية ومتابعة شخصية.',
-  'nurse.home.urgentTitle': 'تعرض للدم؟ الخطوات الأولى فوراً',
-  'nurse.home.urgentDescription': 'افتح معلومات السلامة والتوجيه الطبي دون تأخير.',
+  'nurse.home.urgentTitle': 'تعرض للدم؟ معلومات طارئة',
+  'nurse.home.urgentDescription': 'المحتوى بانتظار الاعتماد الطبي. راجع التوجيه المتاح.',
   'nurse.home.quickAccess': 'وصول سريع',
+  'nurse.home.academySection': 'الأكاديمية المستقلة',
   'nurse.home.disclaimer': 'يجب اعتماد المحتوى السريري طبياً. لا يشخّص SANAD ولا يصف العلاج.',
+  'nurse.home.newReport': 'بلاغ جديد',
+  'nurse.home.newReportDescription': 'فتح نموذج التصريح بوقوع تعرض.',
+  'nurse.home.myIncidents': 'حوادثي',
+  'nurse.home.myIncidentsDescription': 'عرض الحوادث المسجلة.',
   'nurse.education.title': 'التثقيف حول التعرض',
-  'nurse.education.description': 'موارد تعليمية دون اتصال ومعجم لمصطلحات التعرض.',
+  'nurse.education.description': 'اختر بين وحدات أكاديمية SANAD العامة ومركز المساعدة لمصطلحات التبليغ والاستخدام.',
   'nurse.education.reviewNotice': 'المحتوى السريري والوحدات التعليمية بانتظار مراجعة الطبيب المشرف.',
-  'nurse.education.glossaryTitle': 'معجم التعرض',
-  'nurse.education.glossaryDescription': 'ابحث عن مصطلحات تعليمية عامة.',
+  'nurse.education.glossaryTitle': 'مركز المساعدة ومصطلحات التعرّض',
+  'nurse.education.glossaryDescription': 'دليل الاستخدام دون اتصال وتعريفات التبليغ العملية (منفصل عن دروس الأكاديمية).',
+  'nurse.education.academyTitle': 'أكاديمية SANAD',
+  'nurse.education.academyDescription': 'وحدات تعليمية منظمة وتدريب وبحث تعليمي دون اتصال.',
   'nurse.report.title': 'الإبلاغ عن تعرض',
   'nurse.report.description': 'لا يتوقف الوصول إلى المعلومات العاجلة على إكمال نموذج.',
   'nurse.report.captureTitle': 'تسجيل واقعة',
@@ -3463,9 +4586,53 @@ const ar: TranslationMap = {
   'nurse.care.empty': 'لا توجد وقائع مسجلة حالياً.',
   'nurse.care.recorded': 'واقعة شخصية',
   'nurse.care.savedLocally': 'حُفظت محلياً',
+  'nurse.care.draftAction': 'استئناف في شاشة التصريح',
+  'pdf.export.action': 'تصدير ملخص PDF',
+  'pdf.export.generating': 'جارٍ إنشاء PDF محلياً...',
+  'pdf.export.openingShare': 'الملف جاهز. تم فتح نافذة المشاركة.',
+  'pdf.export.success': 'تم إنشاء PDF محلياً.',
+  'pdf.export.error': 'تعذر إنشاء PDF أو مشاركته.',
+  'pdf.export.unavailable': 'المشاركة بصيغة PDF غير متاحة على هذا الجهاز.',
+  'care.followup.assigned': 'خطة متابعة مسندة.',
+  'care.followup.assignedAction': 'عرض المتابعة المتاحة.',
+  'care.followup.noPlanAction': 'عرض معلومات الرعاية المتاحة.',
+  'care.plan.confirmTitle': 'إنشاء خطة متابعة؟',
+  'care.plan.confirmMessage': 'ستُربط الخطة محلياً بهذه الواقعة التركيبية.',
   'care.orientation.heading': 'التوجيه الطبي',
   'care.orientation.body': 'تواصل حضورياً مع طبيب الصحة المهنية أو المرجع الطبي المحدد للتقييم.',
   'care.orientation.inPersonOnly': 'لا يوفر SANAD استشارة عن بُعد أو اختياراً آلياً للعلاج أو تفسيراً سريرياً.',
+  'pillarB.title': 'التحضير للاستشارة',
+  'pillarB.purpose': 'جهز معلومات مفيدة للاستشارة المهنية دون أن يحلّ التطبيق محل الطبيب.',
+  'pillarB.notClinicalDecision': 'ينظم SANAD التحضير فقط. لا يشخص ولا يحسب مخاطر ولا يختار علاجاً.',
+  'pillarB.reviewTitle': 'المعلومات المنقولة من التعرض',
+  'pillarB.exposureType': 'نوع التعرض',
+  'pillarB.exposureDate': 'التاريخ أو الفترة',
+  'pillarB.bodyFluid': 'السائل الجسدي',
+  'pillarB.unknown': 'غير معروف',
+  'pillarB.uncertain': 'غير مؤكد',
+  'pillarB.accept': 'قبول النقل',
+  'pillarB.decline': 'رفض النقل',
+  'pillarB.accepted': 'تم قبول النقل بعد تأكيدك.',
+  'pillarB.declineComplete': 'تم رفض النقل. لم تُنقل أي معلومات.',
+  'pillarB.unavailable': 'معلومات التحضير غير متاحة. اتركها فارغة بدلاً من اختراع إجابة.',
+  'pillarB.openPreparation': 'التحضير لاستشارة',
+  'pillarB.questionsTitle': 'أسئلتي للطبيب',
+  'pillarB.questionPlaceholder': 'السؤال الذي أريد طرحه',
+  'pillarB.addQuestion': 'إضافة السؤال',
+  'pillarB.userProvided': 'معلوماتك',
+  'pillarB.clinicianTitle': 'تعليمات قدمها الطبيب',
+  'pillarB.clinicianDisclaimer': 'أضف فقط المعلومات التي تلقيتها صراحةً من الطبيب وحدد مصدرها.',
+  'pillarB.clinicianProvided': 'معلومات الطبيب',
+  'pillarB.attributionPlaceholder': 'المختص أو الجهة التي قدمت المعلومة',
+  'pillarB.instructionPlaceholder': 'النص الذي تم تلقيه',
+  'pillarB.addInstruction': 'إضافة المعلومة',
+  'pillarB.reset': 'إعادة الضبط',
+  'pillarB.leave': 'الخروج',
+  'pillarB.percutaneous': 'اختراقي',
+  'pillarB.mucocutaneous': 'غشائي مخاطي',
+  'pillarB.otherExposure': 'آخر',
+  'pillarB.blood': 'دم',
+  'pillarB.potentialFluid': 'سائل قد يكون معدياً',
   'care.consultation.heading': 'هل تمت الاستشارة الطبية؟',
   'care.consultation.pending': 'قيد الانتظار',
   'care.consultation.yes': 'نعم',
@@ -3482,6 +4649,33 @@ const ar: TranslationMap = {
   'care.followup.noPlan': 'لم تُسند خطة متابعة. تواصل حضورياً مع المرجع الطبي.',
   'care.followup.loadError': 'تعذر تحميل المتابعة المحلية. حاول مرة أخرى.',
   'care.followup.saved': 'حُفظت الحالة محلياً.',
+  'care.followup.summaryTitle': 'ملخص المتابعة البياني',
+  'care.followup.timelineTitle': 'التسلسل الزمني لخطة المتابعة',
+  'care.followup.completedCount': 'مكتملة',
+  'care.followup.dueCount': 'مستحقة',
+  'care.followup.upcomingCount': 'قادمة',
+  'care.followup.pendingCount': 'قيد الانتظار',
+  'care.followup.noMilestones': 'لا يوجد موعد متابعة محدد في هذه الخطة.',
+  'care.followup.dateUnknown': 'التاريخ غير محدد',
+  'care.followup.nextStep': 'الخطوة المخطط لها التالية:',
+  'care.followup.onDate': 'المقرر في',
+  'care.followup.overdue': 'واجبة منذ',
+  'care.followup.dateConfirm': '— ينتظر تأكيد الطبيب للتاريخ',
+  'care.followup.noRemainingStep': 'لا توجد خطوات متبقية مخطط لها.',
+  'care.dashboard.title': 'نظرة عامة على المتابعة',
+  'care.dashboard.description': 'خطط الرعاية المسندة إليك.',
+  'care.dashboard.assignedPlans': 'الخطط المسندة',
+  'care.dashboard.attentionPlans': 'خطط تحتاج إلى مراجعة',
+  'care.dashboard.dueMilestones': 'مراحل مستحقة',
+  'care.dashboard.upcomingMilestones': 'مراحل قادمة',
+  'care.dashboard.completedMilestones': 'مراحل مكتملة',
+  'care.dashboard.pendingPlans': 'خطط غير مكتملة',
+  'care.dashboard.relevantPlans': 'خطط للمراجعة',
+  'care.dashboard.openPlan': 'فتح الخطة',
+  'care.dashboard.nextMilestone': 'المرحلة التالية',
+  'care.dashboard.noNextMilestone': 'لا توجد مرحلة تالية محددة',
+  'care.dashboard.empty': 'لا توجد خطة متابعة مسندة إليك.',
+  'care.dashboard.unavailable': 'تعذر تحميل لوحة المتابعة المحلية.',
   'care.milestone.J0': 'J0 — حالة خط الأساس',
   'care.milestone.J15': 'J15 — متابعة مشروطة',
   'care.milestone.M1_5': 'M1.5 — متابعة',
@@ -3494,12 +4688,18 @@ const ar: TranslationMap = {
   'care.reminder.upcoming_soon': 'اقترب موعد متابعة.',
   'care.reminder.due_today': 'موعد متابعة مستحق اليوم.',
   'care.reminder.overdue': 'تأخر موعد متابعة مخطط. تواصل مع المرجع الطبي.',
-  'care.reminder.backgroundNotice': 'تظهر التذكيرات داخل التطبيق عند فتحه أو استئنافه. لا توجد منبهات خلفية لنظام التشغيل.',
-  'care.clinician.queueTitle': 'المتابعات السريرية المسندة',
-  'care.clinician.unassignedTitle': 'وقائع مسجلة بانتظار التوجيه',
+  'care.reminder.backgroundNotice': 'تذكيرات المتابعة السريرية غير متاحة حتى يتم التحقق من بروتوكول معتمد.',
+  'care.guidance.approved': 'تم التحقق من بروتوكول معتمد. لا يتم حفظ جداول سريرية جديدة في هذا الإصدار.',
+  'care.guidance.awaitingApproval': 'البروتوكول بانتظار الاعتماد. لا يمكن تفعيل خطة أو جدول أو تذكير سريري.',
+  'care.guidance.unavailable': 'الإرشادات السريرية المعتمدة غير متاحة. لن يتم عرض توصية أو جدول.',
+  'care.guidance.noSchedule': 'لا يتضمن هذا السجل جدولاً سريرياً معتمداً متاحاً.',
+  'care.clinician.queueTitle': 'السجلات السريرية المحفوظة (للعرض فقط)',
+  'care.clinician.unassignedTitle': 'الوقائع المسجلة',
   'care.clinician.empty': 'لا توجد متابعة مسندة أو وقائع بانتظار التوجيه.',
   'care.clinician.assign': 'إنشاء خطة متابعة',
+  'care.clinician.viewIncident': 'عرض الواقعة',
   'care.clinician.detailTitle': 'خطة الرعاية',
+  'care.clinician.incidentReference': 'المرجع المحلي للواقعة',
   'care.clinician.activateJ15': 'تفعيل J15 وفق البروتوكول المعتمد',
   'care.clinician.disableJ15': 'إلغاء تفعيل J15',
   'care.clinician.privateNote': 'ملاحظة سريرية سرية — تظهر فقط في وضع الطبيب المصرح به.',
@@ -3509,7 +4709,7 @@ const ar: TranslationMap = {
   'nurse.urgent.title': 'الخطوات الأولى فوراً',
   'nurse.urgent.reviewPending': 'المحتوى بانتظار الاعتماد الطبي',
   'nurse.urgent.body': 'لا يقدم SANAD بروتوكولاً سريرياً مستقلاً.',
-  'nurse.urgent.doNotSqueeze': 'تنبيه: لا تجعل الجرح ينزف.',
+  'nurse.urgent.doNotSqueeze': 'تنبيه: لا تعصر الجرح ولا تحاول إحداث النزف.',
   'nurse.urgent.pendingDisclaimer': 'لا يصف SANAD علاجاً، ولا يقيّم المخاطر السريرية، ولا يحل محل التقييم الطبي الفوري. إعدادات المؤقت والمطهر بانتظار اعتماد الطبيب للبروتوكول المؤسسي.',
   'nurse.urgent.wash': 'اغسل جيداً بالماء والصابون.',
   'nurse.urgent.rinse': 'اشطف جيداً.',
@@ -3527,7 +4727,10 @@ const ar: TranslationMap = {
   'incident.disclaimer': 'لا يصف SANAD علاجاً، ولا يقيّم المخاطر السريرية، ولا يحل محل التقييم الطبي الفوري.',
   'incident.privacyNotice': 'لا تُدخل الأسماء أو تواريخ الميلاد أو أرقام الهوية أو الهواتف أو أرقام الملفات الاستشفائية أو أي معلومة تكشف هوية شخص.',
   'incident.date': 'التاريخ الدقيق للتعرض',
+  'incident.dateLabel': 'تاريخ التعرض',
   'incident.time': 'الوقت الدقيق للتعرض (HH:MM)',
+  'incident.timeLabel': 'وقت التعرض',
+  'incident.timePlaceholder': 'HH:MM',
   'incident.localTimePolicy': 'يُحفظ التاريخ والوقت كما أُدخلا مع المنطقة الزمنية المحلية وفارقها. لا يُطبّق تغيير اليوم بتوقيت UTC.',
   'incident.invalidDate': 'أدخل تاريخاً صالحاً بالتنسيق YYYY-MM-DD.',
   'incident.invalidTime': 'أدخل وقتاً صالحاً بنظام 24 ساعة بالتنسيق HH:MM.',
@@ -3552,6 +4755,20 @@ const ar: TranslationMap = {
   'incident.activity.deviceDisposal': 'التخلص من الجهاز',
   'incident.activity.cleaning': 'التنظيف',
   'incident.sourceContext': 'سياق المصدر غير المحدد للهوية',
+  'incident.bodyFluid': 'السائل الجسدي',
+  'incident.bodyFluid.blood': 'الدم',
+  'incident.bodyFluid.potentiallyInfectious': 'سائل جسدي قد يكون معدياً',
+  'incident.bodyFluid.unknown': 'غير معروف',
+  'incident.pepNote': 'ملاحظة شخصية عن الوقاية بعد التعرض',
+  'incident.pepNotePlaceholder': 'ملاحظتك الشخصية، وليست تفسيراً سريرياً',
+  'incident.personalLifecycle': 'الحالة الشخصية',
+  'incident.personalLifecycle.draft': 'مسودة',
+  'incident.personalLifecycle.recorded': 'مسجل',
+  'incident.personalLifecycle.under_follow_up': 'قيد المتابعة',
+  'incident.personalLifecycle.closed': 'مغلق',
+  'incident.edit.action': 'تعديل السجل الشخصي',
+  'incident.edit.description': 'راجع الحقول المصرح بها في هذا السجل.',
+  'incident.closedEditBlocked': 'هذا السجل المغلق مؤرشف ولا يمكن تعديله.',
   'incident.source.notRecorded': 'غير مسجل',
   'incident.source.unknown': 'غير معروف',
   'incident.source.contextOnly': 'سياق عام فقط',
@@ -3563,10 +4780,48 @@ const ar: TranslationMap = {
   'incident.draftSaved': 'حُفظت المسودة محلياً.',
   'incident.draft': 'مسودة محلية',
   'incident.saveError': 'تعذر الحفظ. تحقق من السياق وحاول مجدداً.',
+  'incident.restoreError': 'تعذر تحميل مسودتك المحلية حالياً. يرجى إعادة المحاولة قبل متابعة الإدخال.',
+  'incident.recordErrorDetail': 'تعذر حفظ الحادث كسجل نهائي محلي. معلوماتك المدخلة ما زالت محفوظة على الشاشة؛ يمكنك المحاولة مجدداً.',
+  'incident.draftFlushFailed': 'تعذر حفظ تعديلات المسودة محلياً قبل المغادرة. معلوماتك ما زالت ظاهرة على الشاشة؛ أعد المحاولة أو ابقَ في هذه الصفحة.',
   'incident.save': 'حفظ الواقعة',
   'incident.care': 'رعايتي',
   'incident.savedLocally': 'حُفظت محلياً',
+  'incident.datePrecision': 'دقة التاريخ',
+  'incident.datePrecision.exact': 'دقيق',
+  'incident.datePrecision.approximate': 'تقريبي',
+  'incident.datePrecision.unknown': 'غير معروف',
+  'incident.dateStart': 'تاريخ البداية',
+  'incident.dateEnd': 'تاريخ النهاية',
+  'incident.dateUnknownRecorded': 'لم يُحدد التاريخ — سُجل كغير معروف',
+  'incident.timePrecision': 'دقة الوقت',
+  'incident.timePrecision.exact': 'دقيق',
+  'incident.timePrecision.approximate': 'تقريبي',
+  'incident.timePrecision.unknown': 'غير معروف',
+  'incident.timeStart': 'وقت البداية',
+  'incident.timeEnd': 'وقت النهاية',
+  'incident.timeUnknownRecorded': 'لم يُحدد الوقت — سُجل كغير معروف',
+  'incident.circumstancesCertainty': 'معرفة الظروف',
+  'incident.circumstancesCertainty.known': 'معروفة',
+  'incident.circumstancesCertainty.partial': 'معروفة جزئياً',
+  'incident.circumstancesCertainty.unknown': 'غير معروفة',
+  'incident.validationSummary': 'راجع الحقول المميزة قبل المتابعة.',
+  'incident.dateRangeInvalid': 'يجب أن يكون تاريخ النهاية مساويًا لتاريخ البداية أو بعده.',
+  'incident.timeRangeInvalid': 'يجب أن يكون وقت النهاية متسقًا مع وقت البداية.',
   'incident.confirmation': 'حُفظ سجلك الشخصي على هذا الجهاز. لا يتم إرسال أي معلومات إلى الموارد البشرية.',
+  'incident.handoff.title': 'التسليم للمتابعة',
+  'incident.handoff.description': 'تُمرَّر فقط البيانات الثلاثة المعتمدة بعد تأكيدك.',
+  'incident.handoff.confirmTitle': 'تأكيد التسليم للمتابعة',
+  'incident.handoff.confirmMessage': 'لن يُمرَّر سوى نوع التعرض وتاريخ التعرض وفئة السائل الجسدي.',
+  'incident.handoff.accept': 'قبول',
+  'incident.handoff.decline': 'رفض',
+  'incident.handoff.accepted': 'تم تأكيد التسليم.',
+  'incident.handoff.unavailable': 'تعذّر إنشاء التسليم.',
+  'incident.delete.action': 'حذف نهائي',
+  'incident.delete.description': 'حذف سجلك الشخصي بعد التحذير.',
+  'incident.delete.confirmTitle': 'هل تريد حذف هذا السجل نهائيًا؟',
+  'incident.delete.confirmMessage': 'يحذف هذا الإجراء السجل الشخصي ولا يحذف تلقائيًا المعلومات السريرية المستقلة.',
+  'incident.delete.confirmButton': 'حذف',
+  'incident.delete.error': 'تعذّر حذف السجل.',
   'incident.unavailableTitle': 'السجل غير متاح',
   'incident.unavailable': 'تعذر العثور على هذا السجل أو الوصول إليه في السياق الحالي. عُد إلى سجلاتك الشخصية أو أعد المحاولة.',
   'nurse.clinician.title': 'وضع الصحة المهنية',
@@ -3608,6 +4863,7 @@ const ar: TranslationMap = {
   'db.ready': 'قاعدة البيانات جاهزة',
   'db.error': 'خطأ في قاعدة البيانات',
   'db.retry': 'إعادة المحاولة',
+  'app.retry': 'إعادة المحاولة',
 
   'nav.declarations': 'تصريحات AES',
   'nav.newDeclaration': 'تصريح جديد',
@@ -3630,12 +4886,10 @@ const ar: TranslationMap = {
   'form.incidentDate.placeholder': 'YYYY-MM-DD',
   'form.incidentType': 'نوع التعرض',
   'form.incidentType.placeholder': 'اختر نوع التعرض',
-  'form.incidentType.percutaneous': 'حادث جلدي (وخز إبرة / جرح)',
+  'form.incidentType.percutaneous': 'تعرض عن طريق الجلد (وخز إبرة / جرح)',
   'form.incidentType.percutaneous.desc': 'وخز إبرة، أو جرح بمشرط، أو اختراق جلدي ملوث',
   'form.incidentType.mucocutaneous': 'تناثر على الأغشية المخاطية أو الجلد',
   'form.incidentType.mucocutaneous.desc': 'تناثر سوائل بيولوجية على الأغشية المخاطية (العين، الفم) أو الجلد المصاب',
-  'form.incidentType.sexual_assault': 'اعتداء جنسي',
-  'form.incidentType.sexual_assault.desc': 'حالة تعرض خاصة تتطلب بروتوكول طوارئ مخصص',
   'form.incidentType.other': 'أخرى (يرجى الوصف في خانة الملابسات)',
   'form.incidentType.other.desc': 'حالة أخرى من حالات التعرض المهني العرضي للدم',
   'form.circumstances': 'ملابسات الحادثة',
@@ -3670,10 +4924,27 @@ const ar: TranslationMap = {
   'form.step5.subtitle': 'تحقق من صحة المعلومات قبل الإرسال الإداري.',
   'form.step.next': 'متابعة',
   'form.step.prev': 'السابق',
-  'form.autoSaved': 'تمت مزامنة المسودة',
+  'keyboard.previous': 'السابق',
+  'keyboard.next': 'التالي',
+  'keyboard.done': 'تم',
+  'keyboard.previousHint': 'ينقل التركيز إلى الحقل السابق',
+  'keyboard.nextHint': 'ينقل التركيز إلى الحقل التالي',
+  'keyboard.doneHint': 'يغلق لوحة المفاتيح',
+  'form.autoSaved': 'محفوظ محلياً',
   'form.autoSaveFailed': 'فشل الحفظ',
   'form.saveDraftError': 'تعذر حفظ المسودة محلياً. التعديلات ما زالت محفوظة على الشاشة.',
+  'form.authorizationErrorTitle': 'الإجراء غير متاح',
+  'form.submitDraftBeforeError': 'تعذر حفظ المسودة محلياً قبل التقديم. لم يتم التقديم وما زالت مدخلاتك محفوظة على الشاشة؛ يمكنك المحاولة مجدداً.',
+  'form.submitPersistenceError': 'تعذر تسجيل التصريح محلياً كمُقدَّم. جميع مدخلاتك ومسودتك ما زالت محفوظة على هذا الجهاز؛ يمكنك المحاولة مجدداً بأمان.',
+  'form.submitAlreadyRecorded': 'لم يعد بالإمكان تعديل هذه المسودة أو تقديمها (تغيرت حالتها أو لم تعد متاحة). عُد إلى القائمة للتحقق من حالتها قبل إدخال تصريح جديد.',
+  'declaration.loadErrorTitle': 'تعذر تحميل السجل',
+  'declaration.loadErrorDetail': 'تعذر فتح هذا السجل من قاعدة البيانات المحلية. لم تتغير بياناتك المحفوظة. أعد المحاولة أو ارجع للخلف.',
+  'form.invalidExitTitle': 'يلزم تصحيح التاريخ',
+  'form.invalidExitMessage': 'صحح التاريخ أو حافظ على المعلومات المدخلة قبل المغادرة.',
+  'draft.reentry': 'استُؤنف المسودة — حُفظت في',
   'form.summary.title': 'ملخص التصريح',
+  'form.returnToReview': 'العودة إلى الملخص',
+  'action.edit': 'تعديل',
   'form.departmentCode.notSpecified': 'غير محدد',
   'form.attestation.label': 'أقر بصحة المعلومات المصرح بها أعلاه.',
   'form.attestation.subtitle': 'يؤكد هذا الإقرار التسجيل المحلي للمتابعة الإدارية والصحة المهنية.',
@@ -3714,6 +4985,11 @@ const ar: TranslationMap = {
   'confirm.message': 'تم تقديم تصريحك للمراجعة الإدارية. احتفظ بالرقم المرجعي للمتابعة.',
   'confirm.disclaimer': 'ملاحظة: هذا السجل محلي ولا يُرسَل تلقائيًا. وهو غير ملزم قانونيًا.',
   'confirm.backToList': 'العودة إلى تصريحاتي',
+  'confirm.openDeclaration': 'فتح التصريح',
+  'confirm.openIncident': 'فتح السجل المحفوظ',
+  'confirm.returnHome': 'العودة إلى الصفحة الرئيسية',
+  'confirm.unavailableTitle': 'التصريح غير متاح',
+  'confirm.unavailable': 'تعذر العثور على هذا التصريح أو الوصول إليه في السياق الحالي.',
 
   'error.generic': 'حدث خطأ',
   'error.saveFailed': 'فشل الحفظ',
@@ -3787,9 +5063,13 @@ const ar: TranslationMap = {
   'correction.confirmTitle': 'تأكيد الإرسال',
   'correction.confirmMessage': 'هل تريد إرسال هذا الرد؟ سيُعاد تقديم تصريحك للمراجعة الإدارية مجدداً.',
   'correction.successTitle': 'تم إرسال الرد',
-  'correction.successMessage': 'تم تسجيل ردّك بنجاح والملف الآن في انتظار إعادة المراجعة الإدارية.',
+  'correction.successMessage': 'تم حفظ ردّك محلياً والملف الآن في انتظار إعادة المراجعة الإدارية.',
   'correction.unauthorized': 'المهني صاحب التصريح هو المخول الوحيد بالرد.',
   'correction.errorRequired': 'يرجى كتابة ردّك قبل الإرسال.',
+  'correction.validationTitle': 'الرد مطلوب',
+  'correction.loadErrorDetail': 'تعذر تحميل طلب التصحيح محلياً. أعد المحاولة أو عُد إلى تفاصيل التصريح.',
+  'correction.saveErrorDetail': 'تعذر حفظ ردّك محلياً. النص الذي كتبته ما زال محفوظاً على الشاشة؛ الطلب لا يزال قيد الانتظار ويمكنك المحاولة مجدداً.',
+  'correction.alreadyResponded': 'تم تسجيل رد محلياً لهذا الطلب مسبقاً أو تغيرت حالته. ارجع إلى تفاصيل التصريح للتحقق.',
   'review.declarantResponseHeader': 'رد المُصرّح:',
   'review.rereviewButton': 'تسجيل إعادة المراجعة',
   'reviewAction.declarationSummaryTitle': 'ملخص الإخطار (للقراءة فقط)',
@@ -3859,7 +5139,7 @@ const ar: TranslationMap = {
   'oh.status.completed': "اكتملت المتابعة",
   'oh.status.cancelled': "ملغى",
   'oh.reason.routine_followup': "متابعة روتينية",
-  'oh.reason.serology_monitoring': "مراقبة مصلية منسقة",
+  'oh.reason.serology_monitoring': "فحص مصلي منسق",
   'oh.reason.specialized_evaluation': "تقييم متخصص منسق",
   'oh.reason.other_coordination': "تنسيق إداري آخر",
   'oh.event.contact_attempt_recorded': "تسجيل محاولة اتصال",
@@ -4093,7 +5373,7 @@ const ar: TranslationMap = {
   'workspace.module.allDeclarations': "السجل العام للبلاغات",
   'workspace.module.allDeclarationsDesc': "نظرة إدارية شاملة على جميع بلاغات الحوادث بالمنشأة",
   'workspace.module.ohQueue': "قائمة طب العمل (SST)",
-  'workspace.module.ohQueueDesc': "التنسيق الطبي المهني والمتابعة المصلية للكوادر المعرضة",
+  'workspace.module.ohQueueDesc': "التنسيق الطبي المهني والفحص المصلي للكوادر المعرضة",
   'workspace.module.surveillanceDashboard': "لوحة الترصد الوبائي",
   'workspace.module.surveillanceDashboardDesc': "مؤشرات تجميعية مجهولة الهوية، اتجاهات، أنواع التعرض وفلاتر التحليل",
   'workspace.module.preventionOverview': "نظرة عامة على الوقاية وCAPA",
@@ -4125,7 +5405,7 @@ const ar: TranslationMap = {
   'workspace.step3.title': "3. استكمال التصحيحات",
   'workspace.step3.desc': "يقوم الممارس باستكمال البيانات المطلوبة دون الإخلال بسجل التدقيق.",
   'workspace.step4.title': "4. المتابعة بطب العمل",
-  'workspace.step4.desc': "يتولى طب العمل التنسيق السري والمتابعة المصلية الدورية.",
+  'workspace.step4.desc': "يتولى طب العمل التنسيق السري والفحص المصلي الدوري.",
   'workspace.step5.title': "5. ترصد الجودة",
   'workspace.step5.desc': "يحلل مسؤول الجودة المؤشرات الوبائية التجميعية ومصادر الخطر.",
   'workspace.step6.title': "6. خطة إجراءات الوقاية",
@@ -4134,39 +5414,42 @@ const ar: TranslationMap = {
   'workspace.activeRoleIndicator': "الدور النشط",
 
   // ─── Phase 2D.1: Help Centre & Glossary ───
-  'helpGlossary.title': "مركز المساعدة والمسرد",
-  'helpGlossary.subtitle': "المصادر التوثيقية والتعريفات ودليل العرض التوضيحي",
-  'helpGlossary.tabHelp': "مركز المساعدة",
-  'helpGlossary.tabGlossary': "مسرد مصطلحات AES",
-  'helpGlossary.disclaimer': "هذا التطبيق نموذج أولي للعرض الأكاديمي يستخدم بيانات تركيبية حصرياً. وهو لا يغني عن البروتوكولات المؤسسية أو استشارة الممارسين المؤهلين أو الإجراءات الرسمية للتكفل.",
-  'helpGlossary.searchPlaceholder': "البحث عن مصطلح أو تعريف…",
-  'helpGlossary.clearSearch': "مسح البحث",
-  'helpGlossary.categoryAll': "الكل",
-  'helpGlossary.categoryExposure': "التعرض",
-  'helpGlossary.categoryDeclaration': "الإبلاغ",
-  'helpGlossary.categoryAdmin': "إداري",
-  'helpGlossary.categoryOH': "طب العمل",
-  'helpGlossary.categoryQuality': "الجودة والوقاية",
-  'helpGlossary.emptySearch': "لم يتم العثور على مصطلحات تطابق بحثك.",
-  'helpGlossary.backToWorkspace': "العودة للمساحة",
 
   // Help Sections (1 to 8)
-  'help.section1.title': "1. حول SANAD",
-  'help.section1.content': "SANAD تطبيق تجريبي للهواتف المحمولة للإبلاغ عن حوادث التعرض المهني للدم ومتابعتها إدارياً، وتنسيق متابعة طب العمل، ودعم الترصد الوبائي. صُمم ضمن مشروع تخرج أكاديمي (PFE)، ويعرض مسار عمل مستمر وآمن يعمل محلياً بالكامل دون اتصال بالإنترنت عبر SQLite.",
-  'help.section2.title': "2. فهم مسار الإبلاغ عن الحادث",
-  'help.section2.content': "عند تعرض الممارس الصحي لحادث (وخز إبرة، جرح، تناثر سوائل بيولوجية)، يقوم فوراً بتسجيل بلاغ رقمي يوثق التوقيت والقسم والظروف الموضوعية دون إدراج بيانات تعريفية للمرضى. وبعد الإرسال يصبح البلاغ غير قابل للتعديل ويدخل قائمة الفحص.",
-  'help.section3.title': "3. فهم المراجعة الإدارية",
-  'help.section3.content': "يقوم المشرف أو مسؤول الموارد البشرية بفحص البلاغ إدارياً، ولديه 3 خيارات: تأكيد الاستلام رسمياً، أو تأكيد التحويل لطب العمل، أو طلب استيضاحات وتصحيحات من الممارس دون المساس بالسجل الأولي.",
-  'help.section4.title': "4. فهم التنسيق مع طب العمل",
-  'help.section4.content': "يتولى فريق طب العمل المتابعة المهنية والصحية للممارس المعرض. وتُسجل محطات المتابعة (التواصل، الاستشارة، المتابعة المصلية، الإغلاق) كأحداث إدارية محايدة لحماية السرية الطبية التامة.",
-  'help.section5.title': "5. فهم الترصد الوبائي",
-  'help.section5.content': "يطلع مسؤول الجودة على مؤشرات إحصائية مجمعة مجردة من الهوية: معدلات الحوادث الشهرية، توزيع أنواع التعرض، الأقسام الأكثر تعرضاً، ونسب إنجاز الملفات، دون أي إمكانية للوصول لأسماء المصابين.",
-  'help.section6.title': "6. فهم خطة الوقاية والإجراءات التصحيحية (CAPA)",
-  'help.section6.content': "تغذي مؤشرات الترصد سجل الإجراءات التصحيحية والوقائية. يستهدف كل إجراء عاملاً مساهماً محدداً (تصميم الأدوات، الالتزام بالبروتوكولات، حاويات النفايات الحادة، التدريب) للقضاء على أسباب الخطر ومنع التكرار.",
-  'help.section7.title': "7. فهم الأدوار التركيبية الخمسة",
-  'help.section7.content': "يطبق النظام فصلاً صارماً للصلاحيات: الممارس المعرض (الإبلاغ وملفاته فقط)، المشرف الإداري (الفحص والتوجيه)، طب العمل (المتابعة السرية)، الجودة (المؤشرات والوقاية)، والمسؤول التقني (صيانة قاعدة البيانات المحلية دون أي وصول سريري).",
-  'help.section8.title': "8. الخصوصية وحدود النموذج التجريبي",
-  'help.section8.content': "يعمل هذا النموذج محلياً وبشكل معزول باستخدام بيانات تركيبية. ولا يُعد جهازاً طبياً ولا يقدم تشخيصات أو وصفات علاجية أو جرعات دوائية.",
+  'help.link.newReport': "إنشاء بلاغ",
+  'help.link.myIncidents': "حوادثي",
+  'help.link.myCare': "رعايتي ومتابعتي",
+  'help.link.clinicianPlans': "الخطط والمتابعات للمراجعة",
+  'help.link.academy': "فتح الأكاديمية",
+  'help.link.search': "البحث في الأكاديمية",
+  'help.link.glossary': "تصفح مسرد الأكاديمية",
+  'help.link.practice': "التدرب في الأكاديمية",
+  'help.link.favorites': "مفضلتي",
+  'academy.favorites.title': "مفضلتي",
+  'academy.favorites.back': "العودة إلى الأكاديمية",
+  'academy.favorites.sessionNotice': "تظل المفضلة على هذا الجهاز خلال الجلسة الحالية. تُمسح عند إعادة ضبط الجلسة أو إعادة تشغيل التطبيق.",
+  'academy.favorites.emptyTitle': "لا توجد عناصر مفضلة بعد",
+  'academy.favorites.emptyDescription': "أضف درساً منشوراً أو مصطلحاً منشوراً من الأكاديمية ليظهر هنا.",
+  'academy.favorites.add': "إضافة إلى المفضلة",
+  'academy.favorites.remove': "إزالة من المفضلة",
+  'academy.favorites.glossary': "المسرد",
+  'academy.favorites.homeShortcut': "مفضلتي",
+  'help.section1.title': "1. نبذة عن SANAD",
+  'help.section1.content': "يدعم SANAD الممرضين والأطباء عبر ثلاثة أقسام: الإبلاغ عن حوادث التعرض للدم، والرعاية والمتابعة المرتبطة بها، وأكاديمية مستقلة للتعلّم.",
+  'help.section2.title': "2. إنشاء بلاغ",
+  'help.section2.content': "من الصفحة الرئيسية، اختر «إنشاء بلاغ» وأدخل المعلومات المطلوبة عن الحدث. اتبع أيضاً إجراءات الإبلاغ المعتمدة في مؤسستك.",
+  'help.section3.title': "3. العثور على حادثة",
+  'help.section3.content': "افتح «حوادثي» لمراجعة السجلات المتاحة وحالتها. تعتمد الشاشات والسجلات المتاحة على دورك والبيانات الموجودة على هذا الجهاز.",
+  'help.section4.title': "4. عرض الرعاية والمتابعة",
+  'help.section4.content': "عند ربط خطة يحددها الطبيب بسجل، يعرض قسم الرعاية عناصرها ومحطاتها المسجلة وحالتها. لا تحل المعلومات التي يسجلها الممرض محل القرارات السريرية ولا تغيّرها.",
+  'help.section5.title': "5. استكشاف الأكاديمية",
+  'help.section5.content': "الأكاديمية مستقلة عن سجلات الحوادث. تصفح المحتوى المتاح واستخدم وضع التدريب كنشاط تعلّم منفصل.",
+  'help.section6.title': "6. البحث والمسرد والمفضلة",
+  'help.section6.content': "استخدم البحث في الأكاديمية والمسرد للعثور على المحتوى. تحتفظ «مفضلتي» بالدروس والمصطلحات المنشورة خلال الجلسة الحالية.",
+  'help.section7.title': "7. اللغة والمظهر",
+  'help.section7.content': "من الملف الشخصي، اختر الفرنسية أو الإنجليزية أو العربية، وحدد مظهر النظام أو الفاتح أو الداكن. تستخدم الواجهة العربية اتجاه الكتابة من اليمين إلى اليسار.",
+  'help.section8.title': "8. العمل دون اتصال والتخزين والحدود",
+  'help.section8.content': "تعمل هذه المساعدة دون اتصال. تُخزّن سجلات التطبيق محلياً على الجهاز، ولا يُعد ذلك نسخة احتياطية على خادم. لا يحل SANAD محل إجراءات المؤسسة أو البلاغات القانونية أو التقييم الطبي أو قرارات الطبيب.",
   'help.lifecycle.title': "عرض ثابت لمسار عملية AES",
   'help.lifecycle.declaration': "مسار الإبلاغ عن AES",
   'help.lifecycle.conditionalBranch': "فرع مشروط",
@@ -4199,7 +5482,7 @@ const ar: TranslationMap = {
   'glossary.term7.term': "التنسيق مع طب العمل",
   'glossary.term7.category': "طب العمل",
   'glossary.term7.definition': "مسار المرافقة والمتابعة الوقائية والقانونية للممارس المعرض تحت إشراف طبيب العمل.",
-  'glossary.term8.term': "المتابعة المصلية (Sérologie)",
+  'glossary.term8.term': "الفحص المصلي (Sérologie)",
   'glossary.term8.category': "طب العمل",
   'glossary.term8.definition': "فحوص مخبرية بيولوجية (لفيروسات الكبد B وC ونقص المناعة البشرية) تُستخدم ضمن المتابعة الطبية المهنية عقب التعرض. يسجّل هذا التطبيق المحطات الإدارية لهذه المتابعة دون أن يحدد أي جدول زمني للفحوص أو يصفها.",
   'glossary.term9.term': "الترصد الوبائي",
@@ -4233,7 +5516,7 @@ const ar: TranslationMap = {
   'profile.languageSection': "لغة التطبيق",
   'profile.languageSelectorTitle': "اختر لغة الواجهة:",
   'profile.navigationSection': "التوثيق والمصادر",
-  'profile.helpCenterLink': "مركز المساعدة ومسار العمل",
+  'profile.helpCenterLink': "المساعدة ودليل الاستخدام",
   'profile.glossaryLink': "مسرد مصطلحات الحوادث",
   'profile.guidedTourLink': "جولة تعريفية",
   'profile.privacySection': "الخصوصية والحدود الأخلاقية",
@@ -4252,7 +5535,7 @@ const ar: TranslationMap = {
   'profile.cap.adminReview': "معالجة قائمة الانتظار واعتماد قرارات المراجعة الإدارية",
   'profile.cap.initiateOH': "إحالة البلاغ إلى مسار التنسيق بطب العمل",
   'profile.cap.ohCoordination': "استلام ملفات التنسيق وإدارة مراحل المتابعة",
-  'profile.cap.ohFollowUp': "تسجيل محطات المراقبة المصلية وإغلاق الملفات",
+  'profile.cap.ohFollowUp': "تسجيل محطات الفحص المصلي وإغلاق الملفات",
   'profile.cap.surveillanceDashboard': "الاطلاع على مؤشرات الترصد الوبائي التجميعية المجردة من الهوية",
   'profile.cap.preventionRegister': "الاطلاع على سجل إجراءات الوقاية (CAPA) للقراءة فقط",
   'profile.cap.manageCapa': "إنشاء ومتابعة وإغلاق الإجراءات التصحيحية والوقائية",
@@ -4308,6 +5591,14 @@ const ar: TranslationMap = {
   'notification.capaStatusChanged.message': "تم تحديث حالة الإجراء الوقائي {reference} في السجل.",
   'notification.capaFinalized.title': "اكتمال إجراء الوقاية",
   'notification.capaFinalized.message': "تم إتمام وإغلاق الإجراء الوقائي {reference} في سجل (CAPA).",
+  'notification.localSettingsTitle': "التذكيرات المحلية",
+  'notification.localSettingsDescription': "التذكيرات السريرية غير متاحة حتى يتم التحقق من بروتوكول معتمد.",
+  'notification.localSettingsHint': "تشغيل التذكيرات المحلية أو تعطيلها على هذا الجهاز.",
+  'notification.localEnabled': "التذكيرات المحلية مفعلة",
+  'notification.localDisabled': "التذكيرات المحلية معطلة",
+  'notification.openSystemSettings': "فتح إعدادات النظام",
+  'notification.permissionUnavailable': "الإشعارات المحلية غير متاحة على هذا الجهاز أو إصداره.",
+  'notification.localReminderNeutral': "تذكير محلي",
 
   // ─── Phase 2D.2G: Notification Centre UI ───
   'notificationCentre.title': "مركز الإشعارات",
@@ -4350,14 +5641,26 @@ const ar: TranslationMap = {
   'academy.title': 'أكاديمية SANAD',
   'academy.description': 'تعلم مستقل حول حوادث التعرض المهني للدم.',
   'academy.independentNotice': 'الأكاديمية متاحة بحرية دون بلاغ AES أو خطة متابعة أو المشاركة في بحث.',
+  'academy.practice.title': 'وضع التدريب',
+  'academy.practice.subtitle': 'راجع الأسئلة المنشورة دون تقييم أو ضغط.',
+  'academy.practice.questionPosition': 'السؤال {current} من {total}',
+  'academy.practice.next': 'السؤال التالي',
+  'academy.practice.finish': 'إنهاء التدريب',
+  'academy.practice.leave': 'مغادرة التدريب',
+  'academy.practice.restart': 'بدء جلسة أخرى',
+  'academy.practice.emptyTitle': 'لا توجد أسئلة منشورة متاحة',
+  'academy.practice.emptyBody': 'ينتظر وضع التدريب أسئلة منشورة ومكتملة مرتبطة بدروس يمكن الوصول إليها.',
+  'academy.practice.finishedTitle': 'انتهت جلسة التدريب',
+  'academy.practice.finishedBody': 'يمكنك البدء مرة أخرى؛ لا تغيّر المشاركة في التدريب تقدّم الدروس.',
   'academy.module.understand': 'فهم حوادث التعرض للدم',
   'academy.module.respond': 'التصرف فوراً',
   'academy.module.consult': 'طلب الاستشارة الطبية دون تأخير',
   'academy.module.followup': 'فهم المتابعة',
   'academy.module.prevent': 'الوقاية من حوادث التعرض للدم',
   'academy.unavailable': 'قيد الإعداد',
-  'academy.glossary': 'فتح المسرد',
-  'academy.glossary.searchLabel': 'البحث في المسرد',
+  'academy.glossary': 'تصفح مسرد الأكاديمية',
+  'academy.glossary.title': 'مسرد الأكاديمية',
+  'academy.glossary.searchLabel': 'البحث في مسرد الأكاديمية',
   'academy.glossary.searchPlaceholder': 'ابحث عن مصطلح أو اسم بديل',
   'academy.glossary.clearSearch': 'مسح البحث',
   'academy.glossary.empty': 'لا توجد مصطلحات منشورة متاحة حالياً.',
@@ -4365,6 +5668,29 @@ const ar: TranslationMap = {
   'academy.glossary.openTerm': 'قراءة التعريف',
   'academy.glossary.unavailable': 'هذا المصطلح المنشور غير متاح باللغة المحددة.',
   'academy.glossary.aliases': 'يُعرف أيضاً باسم',
+  'academy.glossary.abbreviations': 'الاختصارات',
+  'academy.glossary.sources': 'المصادر المرجعية',
+  'academy.glossary.relatedLessons': 'الدروس المرتبطة',
+  'academy.lesson.glossaryTerms': 'المصطلحات الأساسية في هذا الدرس',
+  'academy.glossary.visual.title': 'رسم توضيحي تعليمي',
+  'academy.glossary.visualUnavailable': 'هذا الرسم غير متاح.',
+  'academy.educationalAnimation.title': 'تسلسل تعليمي',
+  'academy.educationalAnimation.description': 'استكشف كل خطوة بالوتيرة التي تناسبك.',
+  'academy.educationalAnimation.visualUnavailable': 'الصورة التوضيحية لهذه الخطوة غير متاحة.',
+  'academy.educationalAnimation.unavailable': 'هذا التسلسل التعليمي غير متاح.',
+  'academy.educationalAnimation.step': 'الخطوة {current} من {total}',
+  'academy.educationalAnimation.previous': 'الخطوة السابقة',
+  'academy.educationalAnimation.next': 'الخطوة التالية',
+  'academy.educationalAnimation.play': 'تحريك هذه الحركة',
+  'academy.educationalAnimation.pause': 'إيقاف مؤقت',
+  'academy.educationalAnimation.resume': 'استئناف الحركة',
+  'academy.educationalAnimation.replay': 'إعادة التشغيل من البداية',
+  'academy.educationalAnimation.reducedMotion': 'تم تقليل الحركة. استخدم عناصر التحكم خطوة بخطوة.',
+  'academy.educationalAnimation.manualPacing': 'لا ينتقل التسلسل تلقائياً إلى الخطوة التالية.',
+  'academy.glossary.visual.ppe': 'معدات الحماية الشخصية',
+  'academy.glossary.visual.sharps': 'حاوية الأدوات الحادة',
+  'academy.glossary.visual.routes': 'طرق التعرض الرئيسية',
+  'academy.glossary.visual.hygiene': 'نظافة اليدين',
   'academy.reference.type': 'نوع المصدر',
   'academy.reference.type.guideline': 'إرشاد أو دليل',
   'academy.reference.type.systematicReview': 'مراجعة منهجية',
@@ -4379,57 +5705,84 @@ const ar: TranslationMap = {
   'academy.reference.externalOffline': 'يتطلب هذا المورد الخارجي اتصالاً بالإنترنت ولن يُنزّل تلقائياً.',
   'academy.reference.externalError': 'تعذر فتح هذا المورد الخارجي.',
   'academy.reference.localArtifact': 'مورد محلي مذكور',
+  'academy.reference.provenance': 'المصدر والجهة',
+  'academy.reference.provenance.tunisianLaw': 'تشريع تونسي',
+  'academy.reference.provenance.tunisianOfficialGuidance': 'توجيه رسمي تونسي',
+  'academy.reference.provenance.internationalStandard': 'معيار دولي',
+  'academy.reference.provenance.internationalOfficialGuidance': 'توجيه رسمي دولي',
+  'academy.reference.provenance.peerReviewedResearch': 'بحث علمي محكّم',
+  'academy.reference.provenance.professionalRecommendation': 'توصية مهنية',
+  'academy.reference.provenance.institutionalProcedure': 'إجراء مؤسسي',
+  'academy.reference.provenance.educationalReference': 'مرجع تعليمي',
+  'academy.reference.provenance.unverified': 'مصدر غير موثق',
+  'academy.reference.jurisdiction': 'النطاق الجغرافي أو القانوني',
+  'academy.reference.retrievalStatus': 'حالة التحقق',
+  'academy.reference.retrieval.archivedLocalArtifact': 'نسخة محلية مؤرشفة',
+  'academy.reference.retrieval.verifiedMetadataOnline': 'بيانات ببليوغرافية موثقة عبر الإنترنت',
+  'academy.reference.retrieval.reportedUrlOnly': 'رابط مُبلّغ عنه دون نص كامل مؤرشف',
+  'academy.reference.retrieval.unverified': 'غير موثق',
+  'academy.reference.retrievedAt': 'تاريخ الاطلاع',
+  'academy.reference.undatedPrimaryArtifact': 'وثيقة أصلية غير مؤرخة',
+  'academy.reference.discrepancyUnresolved': 'تعارض ببليوغرافي غير محلول',
+  'academy.reference.discrepancyTension': 'ملاحظة حول البيانات الببليوغرافية',
+  'academy.reference.recordedValues': 'القيم المسجلة',
+  'academy.reference.requiredEvidence': 'التحقق المطلوب',
+  'academy.references.title': 'المصادر والأدلة',
+  'academy.references.subtitle': 'مصدر المراجع المنشورة وسياقها وحدودها',
+  'academy.references.boundaryNotice': 'مركز أدلة للقراءة فقط. تظهر هنا المراجع المرتبطة بالمحتوى التعليمي المنشور فقط. لا يُعد إدراج المصدر اعتماداً سريرياً ولا بروتوكولاً مؤسسياً تونسياً؛ وتبقى الأدلة السريرية قيد المراجعة الطبية غير منشورة.',
+  'academy.references.emptyTitle': 'لا توجد مراجع منشورة بعد',
+  'academy.references.emptyBody': 'ستظهر المصادر هنا عندما تشير إليها الدروس المنشورة.',
+  'academy.references.filterAll': 'الكل',
+  'academy.references.relatedLessons': 'الدروس المنشورة المرتبطة',
+  'academy.references.claimLocators': 'مواضع التوثيق',
   'academy.progress.title': 'تقدمي التعليمي',
   'academy.progress.empty': 'لا توجد وحدات منشورة متاحة لعرض التقدم.',
-  'academy.progress.privacyNotice': 'هذا التقدم مؤقت ومحفوظ في الذاكرة فقط خلال استخدام التطبيق الحالي، وغير مرتبط بحساب أو دور أو بيانات بحثية. امسحه قبل مشاركة هذا الجهاز.',
+  'academy.progress.privacyNotice': 'يظل هذا التقدم متاحاً خلال جلسة التطبيق الحالية، بما في ذلك عند التنقل بين الشاشات. يُحفظ في الذاكرة فقط، ولا يُحفظ لجلسة لاحقة، ويُمسح عند إعادة تعيينه. وهو غير مرتبط بحساب أو دور أو بيانات بحثية.',
   'academy.progress.moduleViewed': 'تم عرض الوحدة',
   'academy.progress.moduleNotViewed': 'لم تُعرض الوحدة',
-  'academy.progress.moduleCoverage': 'اكتملت {completed} من أصل {total} دروس',
+  'academy.progress.moduleCoverage': 'اكتملت جميع التفاعلات في {completed} من أصل {total} دروس',
   'academy.progress.lessonNotStarted': 'لم يبدأ',
   'academy.progress.lessonInProgress': 'قيد التقدم',
-  'academy.progress.lessonCompleted': 'مكتمل',
-  'academy.progress.activityNotStarted': 'لم تُرسل',
-  'academy.progress.activityAttempted': 'تم إرسال الإجابة',
-  'academy.progress.activityCompleted': 'مكتمل',
+  'academy.progress.lessonCompleted': 'تم التحقق من جميع التفاعلات',
+  'academy.progress.lessonNeedsReview': 'تحتاج إلى مراجعة بعد المحاولة',
+  'academy.progress.lessonUngradedExplored': 'مشاركة مُستكشفة (غير مقيّمة)',
+  'academy.progress.verifiedCardTitle': 'التفاعلات المتحقق منها في هذه الجلسة',
+  'academy.progress.verifiedCardLabel': 'أنشطة مقيّمة مع إجابة صحيحة ملحوظة',
+  'academy.progress.verifiedCardSubLabel': 'لا يقيس الكفاءة السريرية أو الاعتماد',
+  'academy.progress.breakdownSummary': 'صحيحة: {correct} · تحتاج مراجعة: {needsReview} · مشاركة غير مقيّمة: {ungraded}',
+  'academy.progress.activityNotStarted': 'لم يبدأ',
+  'academy.progress.activityAttempted': 'سُجلت محاولة',
+  'academy.progress.activityCompleted': 'اكتمل التفاعل',
+  'academy.progress.activityCorrect': 'اكتمل التفاعل · لوحظت إجابة صحيحة',
+  'academy.progress.activityIncorrect': 'محاولة مسجلة · تحتاج إلى مراجعة (لوحظت إجابة غير صحيحة)',
+  'academy.progress.activityUngraded': 'مشاركة مُستكشفة · غير مقيّمة بدرجة',
   'academy.progress.activityLabel': 'النشاط {number}',
+  'academy.progress.firstAttempt': 'المحاولة الأولى: {outcome}',
+  'academy.progress.retriesCount': 'إعادات المحاولة: {count}',
+  'academy.progress.hintViewed': 'تم عرض التلميح الاختياري',
+  'academy.progress.outcomeCorrect': 'صحيحة',
+  'academy.progress.outcomeIncorrect': 'غير صحيحة',
+  'academy.progress.outcomeUngraded': 'دون تقييم',
   'academy.progress.reset': 'مسح تقدم هذه الجلسة',
   'academy.progress.resetTitle': 'مسح التقدم؟',
-  'academy.progress.resetBody': 'سيتم مسح مؤشرات التعلم المؤقتة لهذه الجلسة.',
+  'academy.progress.resetBody': 'سيتم مسح جميع مؤشرات التعلم المؤقتة وتذكيرات المراجعة لهذه الجلسة في التطبيق.',
   'academy.progress.resetConfirm': 'مسح',
   'academy.progress.cancel': 'إلغاء',
-  'academy.missions.title': 'مهام التعلم',
-  'academy.missions.sessionNotice': 'تعكس المهام تقدمك المؤقت في هذه الجلسة فقط. ولا تقيس الكفاءة السريرية أو الشهادة.',
-  'academy.missions.emptyTitle': 'لا توجد مهام منشورة بعد',
-  'academy.missions.emptyBody': 'ستظهر المهام عند نشر وحدات أو دروس أو موارد تعليمية بلغتك.',
-  'academy.missions.notStarted': 'جاهزة للاستكشاف',
-  'academy.missions.inProgress': 'قيد التقدم',
-  'academy.missions.completed': 'مكتملة',
-  'academy.missions.open': 'فتح المورد',
-  'academy.missions.suggestionsTitle': 'اقتراحات اختيارية',
-  'academy.missions.suggestionsNote': 'المعجم مورد مرتبط ولا يُحتسب كمهمة مكتملة.',
-  'academy.missions.openSuggestion': 'قراءة المصطلح',
-  'academy.missions.optionalResource': 'مورد اختياري',
-  'academy.missions.progressLink': 'عرض تقدمي',
-  'academy.mission.module.title': 'أكمل نشاطاً في الوحدة: {resource}',
-  'academy.mission.module.purpose': 'أرسل نشاطاً تعليمياً منشوراً واحداً على الأقل في هذه الوحدة.',
-  'academy.mission.lesson.title': 'أكمل درساً: {resource}',
-  'academy.mission.lesson.purpose': 'أرسل كل نشاط تعليمي منشور في هذا الدرس. ولا تؤثر صحة الإجابات في التقدم.',
-  'academy.mission.activity.title': 'أرسل نشاطاً: {resource}',
-  'academy.mission.activity.purpose': 'أرسل هذا النشاط التعليمي. ولا تؤثر صحة الإجابة في التقدم.',
-  'academy.mission.scenario.title': 'استكشف السيناريو: {resource}',
-  'academy.mission.scenario.purpose': 'اتبع الاختيارات حتى الإحاطة النهائية للسيناريو الخيالي.',
   'academy.search.title': 'البحث في الأكاديمية',
   'academy.search.inputLabel': 'البحث عن موارد تعليمية',
   'academy.search.placeholder': 'موضوع، درس، مصطلح…',
   'academy.search.clear': 'مسح البحث',
-  'academy.search.prompt': 'ابحث في الوحدات والدروس والمصطلحات والمراجع والمهام المنشورة.',
+  'academy.search.prompt': 'ابحث في الوحدات والدروس والمصطلحات والمراجع المنشورة.',
   'academy.search.noResults': 'لا توجد نتائج تطابق هذا البحث.',
   'academy.search.noPublishedContent': 'لا يوجد محتوى تعليمي منشور بهذه اللغة.',
+  'academy.search.filter.all': 'الكل',
+  'academy.search.noCategoryPublished': 'لا يوجد محتوى منشور في فئة «{category}» حالياً.',
+  'academy.search.noCategoryResults': 'لا توجد نتائج في فئة «{category}» تطابق هذا البحث.',
+  'academy.search.categoryPrompt': 'المحتوى المنشور في فئة «{category}» ({count}):',
   'academy.search.type.module': 'وحدة',
   'academy.search.type.lesson': 'درس',
-  'academy.search.type.glossary': 'معجم',
+  'academy.search.type.glossary': 'مسرد',
   'academy.search.type.reference': 'مرجع',
-  'academy.search.type.mission': 'مهمة',
   'academy.backToAccess': 'العودة إلى شاشة الدخول',
   'academy.empty.title': 'يجري إعداد محتوى الأكاديمية',
   'academy.empty.body': 'ستظهر وحدات التعلم المنشورة هنا عند جاهزيتها.',
@@ -4439,6 +5792,65 @@ const ar: TranslationMap = {
   'academy.module.notFound': 'تعذر العثور على هذه الوحدة المنشورة.',
   'academy.lesson.open': 'فتح الدرس',
   'academy.lesson.notFound': 'تعذر العثور على هذا الدرس المنشور.',
+  'academy.lesson.completed': 'اكتملت جميع التفاعلات',
+  'academy.module.objectives': 'أهداف الوحدة',
+  'academy.objective.notStarted': 'لم يبدأ',
+  'academy.objective.inProgress': 'قيد التقدم',
+  'academy.objective.completed': 'مكتمل',
+  'academy.objective.correctResponseObserved': 'آخر إجابة صحيحة (ملاحظة مؤقتة)',
+  'academy.objective.dueForRevision': 'مستحق للمراجعة',
+  'academy.preview.open': 'فتح المعاينة التركيبية',
+  'academy.preview.exit': 'الخروج من المعاينة',
+  'academy.preview.label': 'معاينة تركيبية',
+  'academy.preview.banner': 'معاينة تركيبية — هذا المسار ليس في الفهرس المنشور.',
+  'academy.dashboard.title': 'تعلمي',
+  'academy.dashboard.lessons': 'دروس اكتملت جميع تفاعلاتها',
+  'academy.dashboard.objectivesLatestResponseCorrect': 'أهداف كانت آخر إجابة فيها صحيحة',
+  'academy.dashboard.continue': 'متابعة التعلم',
+  'academy.dashboard.revisionDue': '{count} هدف مستحق للمراجعة',
+  'academy.supplementary.title': 'ممارسة تكميلية',
+  'academy.supplementary.description': 'تمرين اختياري على الاستدعاء النشط، منفصل عن المنهج الأساسي.',
+  'academy.landing.curriculumTitle': 'المنهج الأساسي',
+  'academy.landing.toolsTitle': 'أدوات التعلّم',
+  'academy.landing.toolsPreparingNote': 'ستظهر الأدوات الأخرى هنا فور نشر محتواها.',
+  'academy.landing.start': 'بدء التعلّم',
+  'academy.landing.corePendingNote': 'وحدات التعرّض للدم الأساسية بانتظار المراجعة السريرية والتحريرية؛ وتبقى الموارد المنشورة أدناه متاحة بحرية.',
+  'academy.landing.allCompletedNote': 'تم استعراض جميع الموارد المنشورة حالياً خلال هذه الجلسة.',
+  'academy.landing.openPracticeAction': 'التدرّب على الأسئلة المنشورة',
+  'academy.module.startLesson': 'بدء: {lesson}',
+  'academy.module.continueLesson': 'متابعة: {lesson}',
+  'academy.module.completedSummary': 'تم استعراض جميع دروس هذه الوحدة خلال هذه الجلسة.',
+  'academy.lesson.completedSummary': 'اكتملت التفاعلات لهذا الدرس خلال هذه الجلسة.',
+  'academy.lesson.completedHint': 'يمكنك الانتقال إلى الخطوة التالية أو العودة إلى الفهرس.',
+  'academy.lesson.nextLesson': 'الدرس التالي: {lesson}',
+  'academy.lesson.backToModule': 'العودة إلى الوحدة',
+  'academy.lesson.backToRevision': 'العودة إلى المراجعة',
+  'academy.lesson.backToAcademy': 'العودة إلى الأكاديمية',
+  'academy.lesson.estimatedRead': 'حوالي {minutes} دقيقة',
+  'academy.section.label.warning': 'تنبيه وحدّ مهم',
+  'academy.section.label.summary': 'الخلاصة',
+  'academy.section.label.reflection': 'توقّف وفكّر',
+  'academy.section.label.source': 'المصدر والنطاق',
+  'academy.session.reset': 'إعادة ضبط الجلسة',
+  'academy.session.back': 'الخطوة السابقة',
+  'academy.session.forward': 'الخطوة التالية',
+  'academy.session.orientation': 'خلال هذه الجلسة',
+  'academy.glossary.viewFullTerm': 'فتح البطاقة الكاملة',
+  'academy.revision.title': 'المراجعة',
+  'academy.revision.subtitle': 'راجع الأهداف التي تحتاج إلى محاولة أخرى.',
+  'academy.revision.explanation': 'هذه التذكيرات دعوات مؤقتة لمراجعة هدف، استناداً إلى إجابة مسجلة أو فاصل إرشادي لم يُتحقق من صلاحيته. ولا تعني الفشل ولا تصدر حكماً على قدرتك أو إتقانك؛ فالإجابة المسجلة ملاحظة وليست دليلاً على الإتقان. يظل التقدم متاحاً خلال جلسة التطبيق الحالية، لكنه لا يُحفظ لجلسة لاحقة.',
+  'academy.revision.emptyTitle': 'لا توجد مراجعة مستحقة',
+  'academy.revision.emptyBody': 'لا يوجد هدف يحتاج حالياً إلى مراجعة أخرى.',
+  'academy.revision.unavailable': 'لا يتوفر نشاط مناسب لهذا الهدف.',
+  'academy.revision.reasonIncorrect': 'قد تجعل إجابة سابقة غير صحيحة محاولة أخرى مفيدة؛ وهذه الدعوة ليست حكماً.',
+  'academy.revision.reasonWeak': 'قد تجعل إجابة غير صحيحة سابقة محاولة أخرى مفيدة.',
+  'academy.revision.reasonScheduled': 'تذكير مؤقت من فاصل إرشادي ضمن هذه الجلسة فقط (لا يُحفظ بعد إغلاق التطبيق ولم يُتحقق من صلاحيته لقياس الاحتفاظ).',
+  'academy.revision.dueNow': 'يمكنك مراجعة هذا الهدف',
+  'academy.revision.scheduled': 'مجدولة لمرحلة لاحقة',
+  'academy.revision.open': 'فتح نشاط المراجعة',
+  'academy.revision.upcomingTitle': 'تذكيرات مؤقتة خلال هذه الجلسة',
+  'academy.revision.upcomingBody': 'تبقى هذه التذكيرات الإرشادية في ذاكرة هذه الجلسة فقط ولا تُحفظ بعد إغلاق التطبيق. يمكنك مراجعة أي هدف مبكراً للتدرّب فقط دون تعديل فواصل الجلسة.',
+  'academy.revision.reviewEarly': 'مراجعة مبكرة (للتدرّب فقط)',
   'academy.loading': 'جارٍ تحميل محتوى الأكاديمية…',
   'academy.loadError': 'تعذر تحميل محتوى الأكاديمية. حاول مرة أخرى.',
   'academy.retry': 'إعادة المحاولة',
@@ -4447,24 +5859,47 @@ const ar: TranslationMap = {
   'academy.activitiesUnavailable': 'أنشطة هذا الدرس غير متاحة بعد.',
   'academy.activity.submit': 'إرسال الإجابة',
   'academy.activity.retry': 'أعد المحاولة',
+  'academy.activity.showHint': 'إظهار التلميح',
+  'academy.activity.hideHint': 'إخفاء التلميح',
+  'academy.activity.hintLabel': 'تلميح اختياري',
   'academy.activity.correct': 'إجابة صحيحة.',
   'academy.activity.incorrect': 'هذه الإجابة لا تطابق الإجابة المتوقعة.',
+  'academy.activity.expectedAnswer': 'الإجابة المتوقعة',
+  'academy.feedback.answerSpecific': 'تفسير هذه الإجابة',
+  'academy.feedback.outcome': 'الفكرة الأساسية',
+  'academy.feedback.rationale': 'السبب',
+  'academy.feedback.answerExplanation': 'لماذا لا يناسب هذا الاختيار',
+  'academy.feedback.takeaway': 'الخلاصة',
+  'academy.feedback.boundary': 'حد مهم',
+  'academy.feedback.nextStep': 'الخطوة التالية',
   'academy.activity.multiSelectHint': 'اختر جميع الإجابات المناسبة.',
   'academy.activity.selectExactly': 'اختر {count} إجابات بالضبط.',
   'academy.activity.selectRange': 'اختر من {minimum} إلى {maximum} إجابات.',
   'academy.activity.moveUp': 'تحريك إلى الأعلى',
   'academy.activity.moveDown': 'تحريك إلى الأسفل',
   'academy.activity.matchWith': 'طابق',
-  'academy.activity.matchingOneToOne': 'طابق كل عنصر في اليسار مع عنصر مختلف في اليمين.',
-  'academy.activity.matchingReuseAllowed': 'طابق كل عنصر في اليسار مع عنصر في اليمين؛ يمكن إعادة استخدام العنصر نفسه.',
+  'academy.activity.matchingOneToOne': 'طابق كل عنصر مع خيار مختلف.',
+  'academy.activity.matchingReuseAllowed': 'طابق كل عنصر مع الخيار المناسب؛ يمكن إعادة استخدام الخيار نفسه.',
   'academy.activity.unavailable': 'هذا النشاط المنشور غير متاح باللغة المحددة.',
   'academy.activity.scenarioUnavailable': 'أنشطة السيناريو غير مدعومة بعد.',
+  'academy.constructedRecall.responseLabel': 'إجابتك بكلماتك الخاصة',
+  'academy.constructedRecall.placeholder': 'اكتب بضع كلمات، أو اعرض الإجابة النموذجية دون كتابة.',
+  'academy.constructedRecall.privacy': 'يبقى نصك مؤقتًا على هذه الشاشة. لا يُحفظ ولا يُقيّم.',
+  'academy.constructedRecall.reveal': 'اعرض الإجابة النموذجية',
+  'academy.constructedRecall.modelAnswer': 'الإجابة النموذجية',
+  'academy.constructedRecall.retry': 'امسح وأعد المحاولة',
   'academy.scenario.instructions': 'اختر أحد الخيارات ثم أكّد للمتابعة.',
   'academy.scenario.step': 'الخطوة {step}',
   'academy.scenario.confirm': 'تأكيد الاختيار',
   'academy.scenario.complete': 'اكتمل السيناريو.',
   'academy.scenario.review': 'مراجعة السيناريو المكتمل',
   'academy.reader.disclaimer': 'محتوى التعلم وحده لا يثبت الكفاءة السريرية.',
+  'academy.orchestrator.title': 'اقتراح اختياري للخطوة التالية',
+  'academy.orchestrator.reason.next': 'يتبع هذا النشاط الترتيب التعليمي المُعدّ. ويمكنك متابعة الدرس بطريقة أخرى.',
+  'academy.orchestrator.reason.incorrect': 'كانت إحدى الإجابات السابقة عن هذا الهدف غير صحيحة. يتيح هذا النشاط المرتبط فرصة أخرى لمراجعة المحتوى؛ وهذا ليس حكماً عليك.',
+  'academy.orchestrator.reason.hint': 'تم الاطلاع على تلميح اختياري. يظل هذا النشاط فرصة للتدرب؛ ولا يحدد استخدام التلميح مستوى تعلمك.',
+  'academy.orchestrator.reason.ungraded': 'كانت المشاركة السابقة غير مُقيّمة. ويتابع هذا النشاط التسلسل التعليمي المُعدّ.',
+  'academy.orchestrator.reason.revision': 'يتوفر تذكير مؤقت بالمراجعة لهذا الهدف. مراجعة هذا النشاط اختيارية؛ وهذا الجدول ليس مقياساً مُعتمداً للاحتفاظ بالمعلومات.',
   'academy.section.imageUnavailable': 'هذه الصورة المحلية غير متاحة في هذا الإصدار.',
   'academy.section.objectiveUnavailable': 'هذا الهدف المنشور غير متاح.',
   'academy.section.contentUnavailable': 'هذا المحتوى غير متاح باللغة المحددة.',
@@ -4548,11 +5983,12 @@ const localeListeners = new Set<LocaleListener>();
 export function setLocale(locale: SupportedLocale): void {
   if (SUPPORTED_LOCALES.includes(locale)) {
     currentLocale = locale;
+    I18nManager.allowRTL(locale === 'ar');
     localeListeners.forEach((listener) => {
       try {
         listener(locale);
-      } catch (err) {
-        console.warn('[Localization] Listener error:', err);
+      } catch {
+        // Listener failures are isolated; no locale state or exception object is logged.
       }
     });
   }
@@ -4591,31 +6027,82 @@ export async function initializeLocale(): Promise<void> {
     const module = require('@react-native-async-storage/async-storage');
     const storage = module?.default ?? module;
     const savedLocale = await storage.getItem(LOCALE_STORAGE_KEY);
-    if (SUPPORTED_LOCALES.includes(savedLocale as SupportedLocale)) {
+    if (RELEASE_LOCALES.includes(savedLocale as SupportedLocale)) {
       setLocale(savedLocale as SupportedLocale);
     }
-  } catch (err) {
-    console.error('[Localization] Failed to load saved locale:', err);
+  } catch {
+    // The app remains on its safe in-memory locale.
   }
 }
 
 export async function persistLocale(locale: SupportedLocale): Promise<void> {
-  if (!SUPPORTED_LOCALES.includes(locale)) return;
+  if (!RELEASE_LOCALES.includes(locale)) return;
   try {
     const module = require('@react-native-async-storage/async-storage');
     const storage = module?.default ?? module;
     await storage.setItem(LOCALE_STORAGE_KEY, locale);
-  } catch (err) {
-    console.error('[Localization] Failed to save selected locale:', err);
+  } catch {
+    // Locale persistence is recoverable; do not report raw storage errors.
   }
 }
 
 export const translations: Record<SupportedLocale, TranslationMap> = { fr, en, ar };
 
-/** Translate a key for the given locale, falling back to current locale or French. */
-export function t(key: TranslationKey, locale?: SupportedLocale): string {
+export interface TranslationResolution {
+  text: string;
+  fallback: 'none' | 'navigation-fr' | 'unavailable';
+}
+
+export function resolveTranslation(
+  key: TranslationKey,
+  locale?: SupportedLocale,
+): TranslationResolution {
   const activeLocale = locale ?? currentLocale;
-  return translations[activeLocale]?.[key] ?? translations[DEFAULT_LOCALE]?.[key] ?? key;
+  const category = classifyTranslationKey(key);
+  const text = translations[activeLocale]?.[key]?.trim();
+  if (text) return { text, fallback: 'none' };
+
+  if (category === 'navigation') {
+    const frenchNavigationText = translations.fr?.[key]?.trim();
+    if (frenchNavigationText) return { text: frenchNavigationText, fallback: 'navigation-fr' };
+  }
+
+  return { text: getUnavailableTranslation(activeLocale), fallback: 'unavailable' };
+}
+
+/** Resolve interface text explicitly: navigation may use controlled French fallback. */
+export function t(
+  key: TranslationKey,
+  locale?: SupportedLocale,
+  params?: Record<string, string | number | null | undefined>,
+): string {
+  const resolved = resolveTranslation(key, locale);
+  if (!params) return resolved.text;
+  return resolved.text
+    .replace(/\{([a-zA-Z0-9_]+)\}/g, (_match, name) => {
+      const value = params[name];
+      return value === undefined || value === null ? '' : String(value);
+    })
+    .replace(/\s+([.,;:!?])/g, '$1')
+    .trim();
+}
+
+export function tNavigation(key: TranslationKey, locale?: SupportedLocale): string {
+  return t(key, locale);
+}
+
+export function tInterface(key: TranslationKey, locale?: SupportedLocale): string {
+  return t(key, locale);
+}
+
+export function tClinical(key: TranslationKey, locale?: SupportedLocale): string {
+  const activeLocale = locale ?? currentLocale;
+  const text = translations[activeLocale]?.[key]?.trim();
+  return text ?? getUnavailableTranslation(activeLocale);
+}
+
+export function tSafety(key: TranslationKey, locale?: SupportedLocale): string {
+  return tClinical(key, locale);
 }
 
 // ─── Phase 2D.2E: In-App Notification Localization & Formatting ───────────────
@@ -4635,8 +6122,8 @@ export interface FormattedNotification {
  *
  * Rules:
  * 1. Checks active locale dictionary (or requested locale).
- * 2. If missing, undefined, or empty, falls back to French (DEFAULT_LOCALE).
- * 3. If key is completely absent from all dictionaries, returns the raw key (documented fallback).
+ * 2. If missing, undefined, or empty, returns a neutral unavailable-content string.
+ * 3. It never returns a raw key or silently substitutes French.
  * 4. Interpolates `{paramName}` tokens safely.
  * 5. Missing or null/undefined parameters are replaced with an empty string and adjacent
  *    whitespace is normalized, guaranteeing no 'undefined', 'null', or malformed braces remain.
@@ -4648,14 +6135,9 @@ export function formatNotificationText(
 ): string {
   const activeLocale = locale ?? currentLocale;
   const dict = translations[activeLocale] as Record<string, string> | undefined;
-  const fallbackDict = translations[DEFAULT_LOCALE] as Record<string, string>;
-
   let text = dict?.[key];
   if (!text || text.trim() === '') {
-    text = fallbackDict?.[key];
-  }
-  if (!text || text.trim() === '') {
-    return key;
+    return getUnavailableTranslation(activeLocale);
   }
 
   // Safely interpolate parameters

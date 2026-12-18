@@ -3,20 +3,27 @@ import { t } from '../../localization';
 import type { AcademyContentPack, AcademyLocale, SourceEvidenceClassification } from './types';
 import { localizedAcademyText } from './usePublishedAcademy';
 import {
-  buildAcademyMissions,
-  getAcademyMissionCopyKeys,
-  type AcademyMission,
-} from './missions';
-import { normalizeAcademySearchText } from './search-utils';
+  compareAcademyLocalizedText,
+  matchesNormalizedAcademyQuery,
+  normalizeAcademySearchComparable,
+  normalizeAcademySearchText,
+} from './search-utils';
+import { getGlossaryTermSearchValues, getPublishedAcademyGlossaryTerms } from './glossary';
 
-export type AcademySearchResultType = 'module' | 'lesson' | 'glossary' | 'reference' | 'mission';
+export type AcademySearchResultType = 'module' | 'lesson' | 'glossary' | 'reference';
+
+export const ACADEMY_SEARCH_CATEGORIES: readonly AcademySearchResultType[] = [
+  'module',
+  'lesson',
+  'glossary',
+  'reference',
+];
 
 type AcademySearchTarget =
   | { kind: 'module'; moduleId: string }
   | { kind: 'lesson'; moduleId: string; lessonId: string }
   | { kind: 'glossary'; termId: string }
-  | { kind: 'reference'; moduleId: string; lessonId: string }
-  | { kind: 'mission'; mission: AcademyMission };
+  | { kind: 'reference'; moduleId: string; lessonId: string };
 
 export interface AcademySearchResult {
   stableId: string;
@@ -25,10 +32,14 @@ export interface AcademySearchResult {
   description: string;
   searchFields: string[];
   normalizedSearchFields: string[];
+  comparableSearchFields: string[];
   target: AcademySearchTarget;
 }
 
-type AcademySearchEntry = Omit<AcademySearchResult, 'normalizedSearchFields'>;
+type AcademySearchEntry = Omit<
+  AcademySearchResult,
+  'normalizedSearchFields' | 'comparableSearchFields'
+>;
 
 export function getAcademySearchTypeKey(type: AcademySearchResultType): TranslationKey {
   switch (type) {
@@ -36,7 +47,6 @@ export function getAcademySearchTypeKey(type: AcademySearchResultType): Translat
     case 'lesson': return 'academy.search.type.lesson';
     case 'glossary': return 'academy.search.type.glossary';
     case 'reference': return 'academy.search.type.reference';
-    case 'mission': return 'academy.search.type.mission';
   }
 }
 
@@ -50,16 +60,21 @@ export function buildAcademySearchIndex(
     localizedAcademyText(module.title, locale) &&
     localizedAcademyText(module.description, locale));
   const publishedModuleIds = new Set(modules.map(({ id }) => id));
-  const lessons = pack.lessons.filter((lesson) =>
-    lesson.status === 'published' &&
-    publishedModuleIds.has(lesson.moduleId) &&
-    localizedAcademyText(lesson.title, locale));
+  const lessons = pack.lessons.filter((lesson) => {
+    if (lesson.status !== 'published' || !publishedModuleIds.has(lesson.moduleId)) return false;
+    const parentModule = modules.find(({ id }) => id === lesson.moduleId);
+    const accessible = lesson.curriculumScope === 'supplementary'
+      ? pack.supplementaryLessonIds?.includes(lesson.id) === true
+      : parentModule?.lessonIds.includes(lesson.id) === true;
+    return accessible && Boolean(localizedAcademyText(lesson.title, locale));
+  });
 
   const add = (result: AcademySearchEntry) => {
     if (!index.has(result.stableId)) {
       index.set(result.stableId, {
         ...result,
         normalizedSearchFields: result.searchFields.map(normalizeAcademySearchText),
+        comparableSearchFields: result.searchFields.map(normalizeAcademySearchComparable),
       });
     }
   };
@@ -89,13 +104,29 @@ export function buildAcademySearchIndex(
       ? localizedAcademyText(summarySection.body, locale)
       : undefined;
     const parentTitle = module ? localizedAcademyText(module.title, locale) : undefined;
+    const animationSearchFields = lesson.sections.flatMap((section) => {
+      if (section.status !== 'published' || section.type !== 'educational_animation') return [];
+      const animation = pack.educationalAnimations?.find((item) =>
+        item.id === section.animationId && item.status === 'published');
+      if (!animation) return [];
+      return [
+        localizedAcademyText(animation.title, locale),
+        localizedAcademyText(animation.description, locale),
+        ...animation.scenes.flatMap((scene) => [
+          localizedAcademyText(scene.label, locale),
+          localizedAcademyText(scene.explanation, locale),
+        ]),
+      ].filter((field): field is string => Boolean(field));
+    });
     if (!title) continue;
     add({
       stableId: `lesson:${lesson.id}`,
       type: 'lesson',
       title,
       description: summary ?? parentTitle ?? title,
-      searchFields: summary ? [title, summary] : [title],
+      searchFields: summary
+        ? [title, summary, ...animationSearchFields]
+        : [title, ...animationSearchFields],
       target: { kind: 'lesson', moduleId: lesson.moduleId, lessonId: lesson.id },
     });
 
@@ -119,32 +150,18 @@ export function buildAcademySearchIndex(
     }
   }
 
-  for (const term of pack.glossaryTerms ?? []) {
+  for (const term of getPublishedAcademyGlossaryTerms(pack, locale)) {
     const title = localizedAcademyText(term.term, locale);
     const definition = localizedAcademyText(term.definition, locale);
     if (term.status !== 'published' || !title || !definition) continue;
-    const aliases = term.aliases?.[locale] ?? [];
+    const searchFields = getGlossaryTermSearchValues(term, locale);
     add({
       stableId: `glossary:${term.id}`,
       type: 'glossary',
       title,
       description: definition,
-      searchFields: [title, definition, ...aliases],
+      searchFields,
       target: { kind: 'glossary', termId: term.id },
-    });
-  }
-
-  for (const mission of buildAcademyMissions(pack, locale)) {
-    const copy = getAcademyMissionCopyKeys(mission.kind);
-    const title = t(copy.title, locale).replace('{resource}', mission.resourceTitle);
-    const description = t(copy.purpose, locale);
-    add({
-      stableId: `mission:${mission.id}`,
-      type: 'mission',
-      title,
-      description,
-      searchFields: [title, description],
-      target: { kind: 'mission', mission },
     });
   }
 
@@ -153,22 +170,38 @@ export function buildAcademySearchIndex(
     lesson: 1,
     glossary: 2,
     reference: 3,
-    mission: 4,
   };
   return [...index.values()].sort((left, right) =>
     typeOrder[left.type] - typeOrder[right.type] ||
-    left.title.localeCompare(right.title, locale) ||
+    compareAcademyLocalizedText(left.title, right.title, locale) ||
     left.stableId.localeCompare(right.stableId));
+}
+
+export interface AcademySearchFilterOptions {
+  categories?: readonly AcademySearchResultType[];
 }
 
 export function searchAcademyIndex(
   index: AcademySearchResult[],
   query: string,
+  options?: AcademySearchFilterOptions,
 ): AcademySearchResult[] {
-  const normalizedQuery = normalizeAcademySearchText(query);
-  if (!normalizedQuery) return [];
-  return index.filter((result) =>
-    result.normalizedSearchFields.some((value) => value.includes(normalizedQuery)));
+  const categories = options?.categories;
+  const hasCategories = Boolean(categories && categories.length > 0);
+  const categorySet = hasCategories ? new Set(categories) : undefined;
+  const hasQuery = Boolean(normalizeAcademySearchText(query));
+
+  if (!hasQuery && !hasCategories) return [];
+
+  return index.filter((result) => {
+    if (categorySet && !categorySet.has(result.type)) return false;
+    if (!hasQuery) return true;
+    return matchesNormalizedAcademyQuery(
+      result.normalizedSearchFields,
+      result.comparableSearchFields,
+      query,
+    );
+  });
 }
 
 function sourceClassificationKey(type: SourceEvidenceClassification): TranslationKey {

@@ -105,7 +105,7 @@ export function LiquidGlassNavigation({
     <View
       style={[
         styles.dock,
-        { paddingBottom: Math.max(insets.bottom, 8) },
+        { paddingBottom: Math.max(insets.bottom, 10) },
       ]}
       pointerEvents="box-none"
     >
@@ -185,12 +185,15 @@ export function LiquidGlassNavigation({
                   testID={`liquid-nav-icon-${item.key}`}
                 />
                 <AppText
-                  allowFontScaling
-                  maxFontSizeMultiplier={1.5}
                   numberOfLines={2}
+                  maxFontSizeMultiplier={1.35}
                   style={[
                     styles.label,
-                    { color: selected ? colors.foreground : colors.mutedForeground },
+                    {
+                      color: selected ? colors.foreground : colors.mutedForeground,
+                      lineHeight: direction === 'rtl' ? 17 : 15,
+                      writingDirection: direction,
+                    },
                   ]}
                   testID={`liquid-nav-label-${item.key}`}
                 >
@@ -214,10 +217,10 @@ const styles = StyleSheet.create({
   surface: {
     position: 'relative',
     overflow: 'hidden',
-    minHeight: 68,
+    minHeight: 72,
     borderRadius: 28,
     borderWidth: StyleSheet.hairlineWidth,
-    padding: 5,
+    padding: 6,
     shadowColor: '#07120A',
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.16,
@@ -254,9 +257,9 @@ const styles = StyleSheet.create({
   item: {
     flex: 1,
     minWidth: 48,
-    minHeight: 56,
+    minHeight: 60,
     paddingHorizontal: 2,
-    paddingVertical: 5,
+    paddingVertical: 7,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,

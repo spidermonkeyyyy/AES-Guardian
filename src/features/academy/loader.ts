@@ -5,6 +5,7 @@ import type {
   AcademyModule,
 } from './types';
 import {
+  ACADEMY_RELEASE_LOCALES,
   AcademyContentValidationError,
   filterActiveAcademyContent,
 } from './validation';
@@ -18,6 +19,8 @@ export interface AcademyLoadResult {
   modules: AcademyModule[];
   missingLocaleModules: string[];
   warnings: string[];
+  releaseLocales: AcademyLocale[];
+  localeDeferred: boolean;
 }
 
 export class AcademyContentLoadError extends Error {
@@ -47,6 +50,34 @@ export function loadPublishedAcademyContent(
     throw error;
   }
 
+  const locale = options.locale;
+  const releaseLocales = ACADEMY_RELEASE_LOCALES.filter((entry) =>
+    sourcePack.supportedLocales.includes(entry));
+  const localeDeferred = Boolean(locale && !sourcePack.supportedLocales.includes(locale));
+
+  if (localeDeferred) {
+    return {
+      pack: {
+        ...sourcePack,
+        modules: [],
+        lessons: [],
+        activities: [],
+        objectives: [],
+        glossaryTerms: [],
+        educationalAnimations: [],
+        supplementaryLessonIds: [],
+        sourceReferences: [],
+      },
+      modules: [],
+      missingLocaleModules: [],
+      warnings: [
+        `Requested locale "${locale}" is deferred; active release languages are: ${releaseLocales.join(', ')}.`,
+      ],
+      releaseLocales,
+      localeDeferred: true,
+    };
+  }
+
   const pack: AcademyContentPack = {
     ...sourcePack,
     modules: activeContent.modules,
@@ -54,21 +85,34 @@ export function loadPublishedAcademyContent(
     activities: activeContent.activities,
     objectives: activeContent.objectives,
     glossaryTerms: activeContent.glossaryTerms,
+    educationalAnimations: activeContent.educationalAnimations,
+    supplementaryLessonIds: activeContent.supplementaryLessonIds,
     sourceReferences: activeContent.sourceReferences,
   };
-  const locale = options.locale;
   const missingLocaleModules = locale
     ? pack.modules
-        .filter((module) => !module.title[locale] || !module.description[locale])
+        .filter((module) => !module.title[locale]?.trim() || !module.description[locale]?.trim())
         .map((module) => module.id)
     : [];
+  const missingLocaleLessons = locale
+    ? pack.lessons
+        .filter((lesson) => !lesson.title[locale]?.trim())
+        .map((lesson) => lesson.id)
+    : [];
+  const warnings: string[] = [];
+  if (missingLocaleModules.length > 0) {
+    warnings.push(`${missingLocaleModules.length} module(s) have missing ${locale ?? 'requested'} locale fields.`);
+  }
+  if (missingLocaleLessons.length > 0) {
+    warnings.push(`${missingLocaleLessons.length} lesson(s) have missing ${locale ?? 'requested'} locale fields.`);
+  }
 
   return {
     pack,
     modules: pack.modules,
     missingLocaleModules,
-    warnings: missingLocaleModules.length > 0
-      ? [`${missingLocaleModules.length} module(s) have missing ${locale ?? 'requested'} locale fields.`]
-      : [],
+    warnings,
+    releaseLocales,
+    localeDeferred: false,
   };
 }
