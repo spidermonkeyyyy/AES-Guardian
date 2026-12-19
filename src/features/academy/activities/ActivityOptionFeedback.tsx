@@ -24,7 +24,11 @@ export const ActivityOptionFeedback: React.FC<ActivityOptionFeedbackProps> = ({
 }) => {
   const direction = useLayoutDirection();
   const palette = useAesThemePalette();
-  const visible = (feedback ?? []).filter((entry) => selectedOptionIds.includes(entry.optionId));
+  const visible = (feedback ?? []).flatMap((entry) => {
+    if (!selectedOptionIds.includes(entry.optionId)) return [];
+    const explanationText = activityText(entry.explanation, locale);
+    return explanationText ? [{ optionId: entry.optionId, explanationText }] : [];
+  });
   if (visible.length === 0) return null;
 
   return (
@@ -32,13 +36,13 @@ export const ActivityOptionFeedback: React.FC<ActivityOptionFeedbackProps> = ({
       <AppText variant="label" style={getAcademyTextLayout(direction)}>
         {t('academy.feedback.answerSpecific', locale)}
       </AppText>
-      {visible.map((entry) => (
-        <View key={entry.optionId} style={styles.item}>
+      {visible.map(({ optionId, explanationText }) => (
+        <View key={optionId} style={styles.item}>
           <AppText variant="label" style={getAcademyTextLayout(direction)}>
-            {activityText(options.find((option) => option.id === entry.optionId)?.text, locale)}
+            {activityText(options.find((option) => option.id === optionId)?.text, locale)}
           </AppText>
           <AppText style={[styles.explanation, getAcademyTextLayout(direction)]}>
-            {entry.explanation[locale]}
+            {explanationText}
           </AppText>
         </View>
       ))}

@@ -971,6 +971,7 @@ export type TranslationKey =
   | 'academy.practice.finish'
   | 'academy.practice.leave'
   | 'academy.practice.restart'
+  | 'academy.practice.reviewLesson'
   | 'academy.practice.emptyTitle'
   | 'academy.practice.emptyBody'
   | 'academy.practice.finishedTitle'
@@ -1150,6 +1151,8 @@ export type TranslationKey =
   | 'academy.lesson.backToRevision'
   | 'academy.lesson.backToAcademy'
   | 'academy.lesson.estimatedRead'
+  | 'academy.lesson.position'
+  | 'academy.lesson.revisionContext'
   | 'academy.section.label.warning'
   | 'academy.section.label.summary'
   | 'academy.section.label.reflection'
@@ -1210,6 +1213,8 @@ export type TranslationKey =
   | 'academy.constructedRecall.privacy'
   | 'academy.constructedRecall.reveal'
   | 'academy.constructedRecall.modelAnswer'
+  | 'academy.constructedRecall.comparisonLabel'
+  | 'academy.constructedRecall.reflectionLabel'
   | 'academy.constructedRecall.retry'
   | 'academy.scenario.instructions'
   | 'academy.scenario.step'
@@ -2734,6 +2739,7 @@ const fr: TranslationMap = {
   'academy.practice.finish': 'Terminer la pratique',
   'academy.practice.leave': 'Quitter la pratique',
   'academy.practice.restart': 'Recommencer une session',
+  'academy.practice.reviewLesson': 'Revoir la leçon correspondante',
   'academy.practice.emptyTitle': 'Aucune question publiée disponible',
   'academy.practice.emptyBody': 'Le mode pratique attend des questions publiées, complètes et liées à une leçon accessible.',
   'academy.practice.finishedTitle': 'Session de pratique terminée',
@@ -2913,6 +2919,8 @@ const fr: TranslationMap = {
   'academy.lesson.backToRevision': 'Retour aux révisions',
   'academy.lesson.backToAcademy': 'Retour à l’Académie',
   'academy.lesson.estimatedRead': 'Environ {minutes} min',
+  'academy.lesson.position': 'Leçon {current} sur {total}',
+  'academy.lesson.revisionContext': 'Révision ciblée pour cet objectif',
   'academy.section.label.warning': 'Point de vigilance',
   'academy.section.label.summary': 'À retenir',
   'academy.section.label.reflection': 'Prenez un instant',
@@ -2973,6 +2981,8 @@ const fr: TranslationMap = {
   'academy.constructedRecall.privacy': 'Votre texte reste temporaire sur cet écran. Il n’est ni enregistré ni évalué.',
   'academy.constructedRecall.reveal': 'Afficher la réponse modèle',
   'academy.constructedRecall.modelAnswer': 'Réponse modèle',
+  'academy.constructedRecall.comparisonLabel': 'Comment comparer',
+  'academy.constructedRecall.reflectionLabel': 'Question de réflexion',
   'academy.constructedRecall.retry': 'Effacer et recommencer',
   'academy.scenario.instructions': 'Sélectionnez un choix, puis confirmez pour continuer.',
   'academy.scenario.step': 'Étape {step}',
@@ -4190,6 +4200,7 @@ const en: TranslationMap = {
   'academy.practice.finish': 'Finish practice',
   'academy.practice.leave': 'Leave practice',
   'academy.practice.restart': 'Start another session',
+  'academy.practice.reviewLesson': 'Review related lesson',
   'academy.practice.emptyTitle': 'No published questions available',
   'academy.practice.emptyBody': 'Practice is waiting for complete published questions linked to an accessible lesson.',
   'academy.practice.finishedTitle': 'Practice session finished',
@@ -4369,6 +4380,8 @@ const en: TranslationMap = {
   'academy.lesson.backToRevision': 'Back to revision',
   'academy.lesson.backToAcademy': 'Back to Academy',
   'academy.lesson.estimatedRead': 'About {minutes} min',
+  'academy.lesson.position': 'Lesson {current} of {total}',
+  'academy.lesson.revisionContext': 'Focused review for this objective',
   'academy.section.label.warning': 'Key boundary',
   'academy.section.label.summary': 'Takeaway',
   'academy.section.label.reflection': 'Pause and think',
@@ -4429,6 +4442,8 @@ const en: TranslationMap = {
   'academy.constructedRecall.privacy': 'Your text stays temporarily on this screen. It is not saved or assessed.',
   'academy.constructedRecall.reveal': 'Reveal model answer',
   'academy.constructedRecall.modelAnswer': 'Model answer',
+  'academy.constructedRecall.comparisonLabel': 'How to compare',
+  'academy.constructedRecall.reflectionLabel': 'Reflection prompt',
   'academy.constructedRecall.retry': 'Clear and try again',
   'academy.scenario.instructions': 'Select a choice, then confirm to continue.',
   'academy.scenario.step': 'Step {step}',
@@ -5648,6 +5663,7 @@ const ar: TranslationMap = {
   'academy.practice.finish': 'إنهاء التدريب',
   'academy.practice.leave': 'مغادرة التدريب',
   'academy.practice.restart': 'بدء جلسة أخرى',
+  'academy.practice.reviewLesson': 'مراجعة الدرس المرتبط',
   'academy.practice.emptyTitle': 'لا توجد أسئلة منشورة متاحة',
   'academy.practice.emptyBody': 'ينتظر وضع التدريب أسئلة منشورة ومكتملة مرتبطة بدروس يمكن الوصول إليها.',
   'academy.practice.finishedTitle': 'انتهت جلسة التدريب',
@@ -5827,6 +5843,8 @@ const ar: TranslationMap = {
   'academy.lesson.backToRevision': 'العودة إلى المراجعة',
   'academy.lesson.backToAcademy': 'العودة إلى الأكاديمية',
   'academy.lesson.estimatedRead': 'حوالي {minutes} دقيقة',
+  'academy.lesson.position': 'الدرس {current} من {total}',
+  'academy.lesson.revisionContext': 'مراجعة مركزة لهذا الهدف',
   'academy.section.label.warning': 'تنبيه وحدّ مهم',
   'academy.section.label.summary': 'الخلاصة',
   'academy.section.label.reflection': 'توقّف وفكّر',
@@ -5887,6 +5905,8 @@ const ar: TranslationMap = {
   'academy.constructedRecall.privacy': 'يبقى نصك مؤقتًا على هذه الشاشة. لا يُحفظ ولا يُقيّم.',
   'academy.constructedRecall.reveal': 'اعرض الإجابة النموذجية',
   'academy.constructedRecall.modelAnswer': 'الإجابة النموذجية',
+  'academy.constructedRecall.comparisonLabel': 'كيف تقارن',
+  'academy.constructedRecall.reflectionLabel': 'سؤال للتأمل',
   'academy.constructedRecall.retry': 'امسح وأعد المحاولة',
   'academy.scenario.instructions': 'اختر أحد الخيارات ثم أكّد للمتابعة.',
   'academy.scenario.step': 'الخطوة {step}',

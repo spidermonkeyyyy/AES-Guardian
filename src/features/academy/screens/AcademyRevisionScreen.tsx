@@ -218,7 +218,7 @@ export const AcademyRevisionScreen: React.FC = () => {
                 style={[styles.openButton, { backgroundColor: palette.primaryAction }]}
                 testID={`academy-revision-open-${recommendation.objectiveId}`}
               >
-                <AppText variant="button" style={{ color: palette.textInverse }}>
+                <AppText variant="button" style={[{ color: palette.textInverse }, getAcademyTextLayout(direction)]}>
                   {t('academy.revision.open', locale)}
                 </AppText>
               </SanadPressable>

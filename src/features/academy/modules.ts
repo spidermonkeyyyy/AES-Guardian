@@ -888,11 +888,7 @@ export const ACADEMY_MODULES: AcademyModule[] = [
       `${ACADEMY_MODULE_IDS[3]}-lesson-03`,
       `${ACADEMY_MODULE_IDS[3]}-lesson-04`,
     ],
-    plannedLessonIds: [
-      `${ACADEMY_MODULE_IDS[3]}-lesson-02`,
-      `${ACADEMY_MODULE_IDS[3]}-lesson-03`,
-      `${ACADEMY_MODULE_IDS[3]}-lesson-04`,
-    ],
+    plannedLessonIds: [],
     status: 'draft',
   },
   {
@@ -1508,7 +1504,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
       type: 'explanatory_text',
       title: localized('Une définition à trois repères', 'A three-part definition', 'تعريف ثلاثي المعايير'),
       body: localized(
-        'Selon le Guide national (p. 6), une AES est un contact professionnel involontaire avec du sang ou un liquide biologique potentiellement contaminé.\n\nCe contact survient par l’une de trois portes d’entrée :\n• une brèche cutanée (piqûre ou coupure) ;\n• une muqueuse ;\n• une peau lésée.\n\nTrois conditions se cumulent :\n• un fluide biologique concerné ;\n• une porte d’entrée ;\n• un contact imprévu.\n\nDeux repères pour raisonner :\n• une piqûre avec du matériel stérile jamais utilisé n’expose pas à un fluide biologique ;\n• même lors d’une vraie AES, l’événement observable reste distinct de l’infection et de la maladie, qui ne se confirment jamais sur le seul instant du contact.',
+        'Selon le Guide national (p. 6), une AES est un contact professionnel involontaire avec du sang ou un liquide biologique potentiellement contaminé.\n\nCe contact survient par l’une de trois portes d’entrée :\n• une brèche cutanée (piqûre ou coupure) ;\n• une muqueuse ;\n• une peau lésée.\n\nTrois conditions se cumulent :\n• un fluide biologique concerné ;\n• une porte d’entrée ;\n• un contact imprévu.\n\nDeux repères pour raisonner :\n• une piqûre avec du matériel stérile أبدًا utilisé n’expose pas à un fluide biologique ;\n• même lors d’une vraie AES, l’événement observable reste distinct de l’infection et de la maladie, qui ne se confirment أبدًا sur le seul instant du contact.',
         'Under the national Guide (p. 6), a blood exposure incident is an unintended occupational contact with blood or a potentially contaminating biological fluid.\n\nThe contact occurs through one of three entry portals:\n• a skin breach (puncture or cut);\n• a mucous membrane;\n• damaged skin.\n\nThree criteria combine:\n• a relevant biological fluid;\n• an entry portal;\n• unintended contact.\n\nTwo reasoning cues:\n• a puncture from sterile unused equipment carries no biological fluid;\n• even after a real AES, the observable contact remains distinct from infection and disease, neither of which can be assumed at the moment of exposure.',
         'وفقاً للدليل الوطني (ص 6)، حادث التعرض للدم هو تلامس مهني غير مقصود مع الدم أو سائل بيولوجي محتمل التلوث.\n\nيحدث هذا التلامس عبر أحد ثلاثة منافذ دخول:\n• اختراق جلدي (وخز أو جرح)؛\n• غشاء مخاطي؛\n• جلد متضرر.\n\nتجتمع ثلاثة عناصر:\n• سائل بيولوجي معني؛\n• منفذ دخول؛\n• تلامس غير مقصود.\n\nمعياران للاستدلال:\n• الوخز بأداة معقمة لم تُستعمل لا يحمل سائلاً بيولوجياً؛\n• حتى في حالة تعرض حقيقي، يظل الحدث الملحوظ منفصلاً عن العدوى والمرض اللذين لا يُجزم بهما عند لحظة التلامس.',
       ),
@@ -1534,7 +1530,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
         id: 'definition-infection',
         label: localized('2. Infection (établissement éventuel)', '2. Infection (possible establishment)', '2. العدوى (احتمال الاستقرار)'),
         body: localized(
-          'Pénétration et installation d’un agent transmissible : c’est une issue biologique ultérieure que seule l’évaluation médicale et biologique autorisée permet d’apprécier, jamais le contact seul.',
+          'Pénétration et installation d’un agent transmissible : c’est une issue biologique ultérieure que seule l’évaluation médicale et biologique autorisée permet d’apprécier, أبدًا le contact seul.',
           'Entry and establishment of a transmissible agent: a biological outcome that only authorized medical and laboratory evaluation can assess, never the contact alone.',
           'دخول عامل معدٍ واستقراره في الجسم: نتيجة بيولوجية لاحقة لا يقدّرها إلا التقييم الطبي والمخبري المخوّل، وليس مجرد التلامس.',
         ),
@@ -1557,7 +1553,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
       id: 'lesson-aes-definition-misconception',
       type: 'warning',
       body: localized(
-        'À garder présent : ne sous-estimez pas une exposition douteuse, mais ne la confondez jamais avec une infection certaine. La qualification médicale exacte relève du clinicien référent.',
+        'À garder présent : ne sous-estimez pas une exposition douteuse, mais ne la confondez أبدًا avec une infection certaine. La qualification médicale exacte relève du clinicien référent.',
         'Important boundary: neither dismiss an uncertain exposure nor equate contact with certain infection. Final clinical qualification belongs to the evaluating clinician.',
         'حدّ مهم: لا تستهِن بتعرض مشكوك فيه ولا تخلط أبداً بين التلامس وحدوث عدوى مؤكدة؛ فالتقييم السريري يعود للطبيب المختص.',
       ),
@@ -1948,7 +1944,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
         type: 'key_concept',
         title: localized('Confidentialité et données personnelles', 'Confidentiality and personal data', 'السرية والمعطيات الشخصية'),
         body: localized(
-          'L’article 23 porte sur la confidentialité des données personnelles traitées. Il n’établit pas à lui seul une règle de minimisation des données.\n\nEn situation pédagogique, n’associez jamais d’identité réelle ([Nom du patient]), de localisation ([Numéro de chambre]) ni d’information médicale confidentielle ([Information médicale confidentielle]) : seules comptent les circonstances factuelles utiles.',
+          'L’article 23 porte sur la confidentialité des données personnelles traitées. Il n’établit pas à lui seul une règle de minimisation des données.\n\nEn situation pédagogique, n’associez أبدًا d’identité réelle ([Nom du patient]), de localisation ([Numéro de chambre]) ni d’information médicale confidentielle ([Information médicale confidentielle]) : seules comptent les circonstances factuelles utiles.',
           'Article 23 concerns the confidentiality of personal data being processed. It does not by itself establish a data-minimization rule.\n\nIn learning examples, never pair a real identity ([Patient name]), room locator ([Room number]), and confidential clinical status ([Confidential medical status])—keep only verifiable exposure circumstances.',
           'تتناول المادة 23 سرية البيانات الشخصية التي تتم معالجتها، ولا تقرر وحدها قاعدة لتقليل البيانات.\n\nوفي الأمثلة التعليمية لا تجمع أبداً بين هوية حقيقية ([اسم المريض]) وموقع ([رقم الغرفة]) ومعطى طبي سري ([معلومة طبية سرية])؛ فالمطلوب هو الظروف الواقعية المفيدة فقط.',
         ),
@@ -2573,7 +2569,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
       type: 'explanatory_text',
       title: localized('Quatre situations à distinguer', 'Four situations to distinguish', 'أربع حالات يجب تمييزها'),
       body: localized(
-        'Le Guide national (pp. 6 et 13) distingue quatre situations selon la voie d’entrée et l’état cutané :\n• exposition percutanée (piqûre ou coupure) ;\n• exposition muqueuse (projection œil, bouche ou nez) ;\n• contact sur peau lésée (plaie, excoriation, eczéma, fissure) ;\n• contact sur peau apparemment saine.\n\nUne micro-lésion ou gerçure douteuse ne permet jamais de s’auto-rassurer sans examen médical.',
+        'Le Guide national (pp. 6 et 13) distingue quatre situations selon la voie d’entrée et l’état cutané :\n• exposition percutanée (piqûre ou coupure) ;\n• exposition muqueuse (projection œil, bouche ou nez) ;\n• contact sur peau lésée (plaie, excoriation, eczéma, fissure) ;\n• contact sur peau apparemment saine.\n\nUne micro-lésion ou gerçure douteuse ne permet أبدًا de s’auto-rassurer sans examen médical.',
         'The national Guide (pp. 6 and 13) distinguishes four situations by entry route and skin status:\n• percutaneous breach (puncture or cut);\n• mucosal splash (eye, mouth, or nose);\n• contact on damaged skin (wound, abrasion, eczema, fissure);\n• contact on apparently intact skin.\n\nAn uncertain crack or micro-lesion must never be self-excluded without clinical assessment.',
         'يميز الدليل الوطني (ص 6 و13) بين أربع حالات وفق مسار الدخول وسلامة الجلد:\n• التعرض عبر الجلد (وخز أو جرح)؛\n• التعرض المخاطي (رشاش نحو العين أو الفم أو الأنف)؛\n• التلامس على جلد متضرر (جرح أو خدش أو إكزيما أو شق)؛\n• التلامس على جلد يبدو سليماً.\n\nولا يسمح أي شق أو آفة دقيقة مشكوك فيها بالاطمئنان الذاتي دون تقييم طبي.',
       ),
@@ -2613,7 +2609,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
       id: 'lesson-aes-routes-boundary',
       type: 'warning',
       body: localized(
-        'Point en attente de validation clinique : la définition exacte des seuils entre peau saine, micro-lésion et peau lésée relève de la revue clinique tunisienne et ne doit jamais servir à s’auto-exclure d’une consultation.',
+        'Point en attente de validation clinique : la définition exacte des seuils entre peau saine, micro-lésion et peau lésée relève de la revue clinique tunisienne et ne doit أبدًا servir à s’auto-exclure d’une consultation.',
         'Pending clinical adjudication: exact thresholds separating intact skin, micro-lesions, and damaged skin await Tunisian clinical sign-off and must never be used to self-exclude from evaluation.',
         'مسألة قيد البت السريري: تحديد الفاصل الدقيق بين الجلد السليم والآفة الدقيقة والجلد المتضرر ينتظر المصادقة السريرية التونسية ولا يُستعمل أبداً لاستبعاد الاستشارة الطبية.',
       ),
@@ -2743,7 +2739,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
       type: 'explanatory_text',
       title: localized('Préparer les faits, confier la décision au médecin référent', 'Prepare factual cues, entrust clinical decisions to the referring physician', 'تهيئة الوقائع وإسناد القرار للطبيب المرجعي'),
       body: localized(
-        'Selon le Guide national (p. 13, §§7.2–7.3), décrire clairement l’événement prépare la consultation. Cela ne remplace jamais l’examen médical.\n\nCôté soignant — « 5 repères + 1 vérité » :\n1. heure approximative ;\n2. voie (percutanée, muqueuse ou peau lésée) ;\n3. fluide ou matériel en cause ;\n4. gestes initiaux effectués ou non ;\n5. antécédents connus (dont VHB si connu), plus ce qui reste inconnu.\n\nCôté médecin référent (§7.3) :\n• recueil autorisé des données source/victime ;\n• évaluation du risque infectieux ;\n• prescription du bilan ou du TPE si indiqué.',
+        'Selon le Guide national (p. 13, §§7.2–7.3), décrire clairement l’événement prépare la consultation. Cela ne remplace أبدًا l’examen médical.\n\nCôté soignant — « 5 repères + 1 vérité » :\n1. heure approximative ;\n2. voie (percutanée, muqueuse ou peau lésée) ;\n3. fluide ou matériel en cause ;\n4. gestes initiaux effectués ou non ;\n5. antécédents connus (dont VHB si connu), plus ce qui reste inconnu.\n\nCôté médecin référent (§7.3) :\n• recueil autorisé des données source/victime ;\n• évaluation du risque infectieux ;\n• prescription du bilan ou du TPE si indiqué.',
         'Under the national Guide (p. 13, §§7.2–7.3), accurate factual cues prepare the consultation. They never replace medical assessment.\n\nExposed nurse — “5 cues + 1 truth”:\n1. approximate time;\n2. route (percutaneous, mucosal, or damaged skin);\n3. fluid or device involved;\n4. initial washing or actions done or omitted;\n5. known personal context (e.g., HBV history if known), plus explicit unknowns.\n\nReferring physician (§7.3):\n• authorized source/victim data collection;\n• infection-risk assessment;\n• indicated baseline labs or PEP prescription.',
         'وفقاً للدليل الوطني (ص 13، §§7.2–7.3)، يهيّئ الوصف الدقيق للاستشارة، ولا يعوّض التقييم الطبي أبداً.\n\nدور الممرض — «5 معطيات + ما هو مجهول»:\n1. التوقيت التقريبي؛\n2. المسار (عبر الجلد أو مخاطي أو جلد متضرر)؛\n3. السائل أو الأداة؛\n4. التصرف الأولي المتخذ أو غير المتخذ؛\n5. المعطيات الشخصية المعروفة (مثل التلقيح إن عُرف)، مع بيان ما لم يُحدد.\n\nدور الطبيب المرجعي (§7.3):\n• جمع المعطيات بشكل مخوّل؛\n• تقييم خطر العدوى؛\n• وصف الفحوصات أو الوقاية بعد التعرض عند الاقتضاء.',
       ),
@@ -2876,7 +2872,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
       type: 'reflection_prompt',
       title: localized('Avant de commencer', 'Before you start', 'قبل أن تبدأ'),
       prompt: localized(
-        'Deux semaines après une première consultation post-AES, une infirmière se sent parfaitement en forme, n’a aucun symptôme et trouve la charge du service trop lourde pour revenir au rendez-vous prévu. Pourquoi l’absence de symptôme ne signifie-t-elle jamais que le suivi est terminé ?',
+        'Deux semaines après une première consultation post-AES, une infirmière se sent parfaitement en forme, n’a aucun symptôme et trouve la charge du service trop lourde pour revenir au rendez-vous prévu. Pourquoi l’absence de symptôme ne signifie-t-elle أبدًا que le suivi est terminé ?',
         'Two weeks after an initial post-AES visit, a nurse feels completely well, has zero symptoms, and considers skipping the next follow-up because the unit is busy. Why does feeling fine never mean follow-up is finished?',
         'بعد أسبوعين من الاستشارة الأولى بعد حادث التعرض، تشعر ممرضة بأنها بخير تماماً ولا تشكو أي أعراض، فتفكر في تأجيل الموعد بسبب ضغط القسم. لماذا لا يعني غياب الأعراض أبداً انتهاء المتابعة؟',
       ),
@@ -2922,15 +2918,15 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
       type: 'explanatory_text',
       title: localized('Continuer au-delà de la consultation initiale', 'Continuing beyond the first visit', 'الاستمرار بعد الاستشارة الأولى'),
       body: localized(
-        'D’après le Guide national (p. 17 §7.4 et p. 19 §7.6), le suivi après une AES prolonge l’évaluation initiale. Son contenu dépend du niveau de risque et du statut de la source.\n\nIl recouvre cinq dimensions complémentaires :\n• clinique ;\n• biologique ;\n• thérapeutique (si un traitement a été prescrit) ;\n• soutien psychologique ;\n• continuité de prise en charge.\n\nDes données tunisiennes récentes montrent aussi que l’abandon survient fréquemment sans réévaluation (Baraketi et al., 2026, portée bibliographique).\n\nRepère clé : se sentir bien ne remplace jamais l’avis du professionnel autorisé.',
-        'Under the national Guide (p. 17 §7.4 and p. 19 §7.6), post-AES follow-up continues initial assessment. Its content depends on exposure risk and source status.\n\nEducationally, it spans five complementary dimensions:\n• clinical monitoring;\n• biological/lab evaluation;\n• therapeutic adherence when prescribed;\n• psychological support;\n• coordinated continuity.\n\nTunisian research also documents early discontinuation barriers (Baraketi et al., 2026, abstract scope only).\n\nKey cue: feeling well never replaces the authorized professional’s assessment.',
-        'بحسب الدليل الوطني (ص 17 §7.4 وص 19 §7.6)، تواصل المتابعة التقييم الأولي. ويعتمد محتواها على مستوى الخطر وحالة المصدر.\n\nوتشمل خمسة أبعاد متكاملة:\n• المتابعة السريرية؛\n• المتابعة المخبرية؛\n• المتابعة العلاجية عند وصف الوقاية؛\n• الدعم النفسي؛\n• استمرارية التنسيق.\n\nوتبين معطيات بحثية تونسية تكرار الانقطاع المبكر عن المتابعة (Baraketi وآخرون، 2026، ضمن حدود الملخص الببليوغرافي فقط).\n\nمعيار أساسي: التحسن الذاتي لا يعوّض رأي المهني المخوّل أبداً.',
+        'D’après le Guide national (p. 17 §7.4, p. 18 §7.5 et p. 19 §7.6), le suivi après une AES prolonge l’évaluation initiale. Son contenu dépend du niveau de risque et du statut de la source.\n\nIl recouvre cinq dimensions complémentaires :\n• clinique ;\n• biologique ;\n• thérapeutique (si un traitement a été prescrit) ;\n• soutien psychologique (§7.5) ;\n• continuité informationnelle, confidentialité et coordination (devoir de confidentialité, Loi organique n° 2004-63, art. 23).\n\nDes données tunisiennes récentes montrent aussi que l’abandon survient fréquemment sans réévaluation (Baraketi et al., 2026, portée bibliographique).\n\nRepère clé : se sentir bien ne remplace أبدًا l’avis du professionnel autorisé.',
+        'Under the national Guide (p. 17 §7.4, p. 18 §7.5, and p. 19 §7.6), post-AES follow-up continues initial assessment. Its content depends on exposure risk and source status.\n\nEducationally, it spans five complementary dimensions:\n• clinical monitoring;\n• biological/lab evaluation;\n• therapeutic adherence when prescribed;\n• psychological support (§7.5);\n• informational continuity, confidentiality, and coordination (confidentiality duty, Organic Law No. 2004-63, Art. 23).\n\nTunisian research also documents early discontinuation barriers (Baraketi et al., 2026, abstract scope only).\n\nKey cue: feeling well never replaces the authorized professional’s assessment.',
+        'بحسب الدليل الوطني (ص 17 §7.4 وص 18 §7.5 وص 19 §7.6)، تواصل المتابعة التقييم الأولي. ويعتمد محتواها على مستوى الخطر وحالة المصدر.\n\nوتشمل خمسة أبعاد متكاملة:\n• المتابعة السريرية؛\n• المتابعة المخبرية؛\n• المتابعة العلاجية عند وصف الوقاية؛\n• الدعم النفسي (§7.5)؛\n• استمرارية المعلومات والسرية والتنسيق (واجب السرية، القانون الأساسي عدد 63 لسنة 2004، الفصل 23).\n\nوتبين معطيات بحثية تونسية تكرار الانقطاع المبكر عن المتابعة (Baraketi وآخرون، 2026، ضمن حدود الملخص الببليوغرافي فقط).\n\nمعيار أساسي: التحسن الذاتي لا يعوّض رأي المهني المخوّل أبداً.',
       ),
       status: 'draft',
       contentCategory: 'clinical',
       review: {
         version: '1.3.0',
-        sourceReferences: ['source-guide-national-aes-2025', 'source-baraketi-2026'],
+        sourceReferences: ['source-guide-national-aes-2025', 'source-baraketi-2026', 'source-tunisia-privacy-law-2004-63'],
       },
     }, {
       id: 'lesson-professional-follow-up-example',
@@ -2984,24 +2980,24 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
     }, {
       id: 'lesson-professional-follow-up-source',
       type: 'reference_card',
-      sourceReferenceIds: ['source-guide-national-aes-2025', 'source-baraketi-2026'],
+      sourceReferenceIds: ['source-guide-national-aes-2025', 'source-baraketi-2026', 'source-tunisia-privacy-law-2004-63'],
       body: localized(
-        'Guide National AES 2025, p. 17 §7.4 et p. 19 §7.6 ; Baraketi et al. 2026 (portée bibliographique, vérification documentaire en cours). Appuie le sens du suivi professionnel sans fixer de calendrier universel.',
-        'National AES Guide 2025, p. 17 §7.4 and p. 19 §7.6; Baraketi et al. 2026 (bibliographic scope, documentary verification pending). Supports the purpose of professional follow-up without setting a universal schedule.',
-        'الدليل الوطني لحوادث التعرض للدم 2025، ص 17 §7.4 وص 19 §7.6؛ وBaraketi وآخرون 2026 (نطاق ببليوغرافي، والتحقق التوثيقي جارٍ). يدعم معنى المتابعة المهنية دون فرض جدول زمني موحد.',
+        'Guide National AES 2025, p. 17 §7.4, p. 18 §7.5 et p. 19 §7.6 ; Loi organique n° 2004-63 (art. 23, confidentialité des données uniquement) ; Baraketi et al. 2026 (portée bibliographique, vérification documentaire en cours). Appuie le sens du suivi professionnel sans fixer de calendrier universel.',
+        'National AES Guide 2025, p. 17 §7.4, p. 18 §7.5, and p. 19 §7.6; Organic Law No. 2004-63 (Art. 23, data confidentiality only); Baraketi et al. 2026 (bibliographic scope, documentary verification pending). Supports the purpose of professional follow-up without setting a universal schedule.',
+        'الدليل الوطني لحوادث التعرض للدم 2025، ص 17 §7.4 وص 18 §7.5 وص 19 §7.6؛ والقانون الأساسي عدد 63 لسنة 2004 (الفصل 23، سرية المعطيات فقط)؛ وBaraketi وآخرون 2026 (نطاق ببليوغرافي، والتحقق التوثيقي جارٍ). يدعم معنى المتابعة المهنية دون فرض جدول زمني موحد.',
       ),
       status: 'draft',
       contentCategory: 'clinical',
       review: {
         version: '1.3.0',
-        sourceReferences: ['source-guide-national-aes-2025', 'source-baraketi-2026'],
+        sourceReferences: ['source-guide-national-aes-2025', 'source-baraketi-2026', 'source-tunisia-privacy-law-2004-63'],
       },
     }, {
       id: 'lesson-professional-follow-up-summary',
       type: 'summary',
       title: localized('À retenir', 'Key takeaways', 'الخلاصة'),
       body: localized(
-        'Le suivi post-AES coordonne cinq volets complémentaires et reste réévalué par le clinicien autorisé : se sentir bien sans symptôme ou manquer de temps ne clôture jamais un suivi médical.',
+        'Le suivi post-AES coordonne cinq volets complémentaires et reste réévalué par le clinicien autorisé : se sentir bien sans symptôme ou manquer de temps ne clôture أبدًا un suivi médical.',
         'Post-AES follow-up coordinates five complementary dimensions led by authorized clinicians: feeling well with zero symptoms or busy shifts never replaces medical sign-off to close follow-up.',
         'تنسّق المتابعة بعد التعرض خمسة أبعاد متكاملة بقيادة الطبيب المخوّل؛ ولا يعني غياب الأعراض أو انشغال النوبة إنهاء المتابعة دون رأي طبي.',
       ),
@@ -3038,9 +3034,774 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
     readinessCategory: 'category_b',
     review: {
       version: '1.3.0',
+      sourceReferences: ['source-guide-national-aes-2025', 'source-baraketi-2026', 'source-tunisia-privacy-law-2004-63'],
+    },
+  }, {
+    id: 'module-understand-followup-lesson-02',
+    moduleId: 'module-understand-followup',
+    title: localized(
+      'Que comprend le suivi médical ?',
+      'What does medical follow-up include?',
+      'ماذا تشمل المتابعة الطبية؟',
+    ),
+    learningObjectives: [],
+    objectiveIds: ['objective-followup-five-dimensions'],
+    sections: [{
+      id: 'lesson-m402-curiosity',
+      type: 'reflection_prompt',
+      title: localized('Avant de commencer', 'Before you start', 'قبل أن تبدأ'),
+      prompt: localized(
+        'Deux infirmières subissent toutes deux une piqûre accidentelle au doigt au cours du même service. L’une a rendez-vous dans trois jours, l’autre n’a aucune convocation écrite et on lui a dit de « revenir si un problème apparaît ». Les deux situations méritent-elles le même suivi médical ?',
+        'Two nurses both suffer an accidental finger prick during the same shift. One has an appointment in three days; the other has no written summons and was told to “come back if a problem appears.” Do both situations deserve the same medical follow-up?',
+        'تعرضت ممرضتان لوخزة إصبع عرضية خلال نفس النوبة. لدى إحداهما موعد بعد ثلاثة أيام، بينما لا تملك الأخرى استدعاءً كتابيًا قيل لها: «عودي إذا ظهرت مشكلة». هل تستحق الحالتان نفس المتابعة الطبية؟',
+      ),
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'lesson-m402-objective',
+      type: 'learning_objective',
+      objectiveId: 'objective-followup-five-dimensions',
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'lesson-m402-retrieval',
+      type: 'explanatory_text',
+      title: localized('Ce que vous avez déjà repéré', 'What you already recognized', 'ما سبق أن تعرّفت إليه'),
+      body: localized(
+        'Dans la leçon précédente (M4-01), vous avez vu que le suivi post-AES relève du professionnel de santé et non d’une décision personnelle. Le suivi s’appuie sur cinq dimensions complémentaires qui se complètent sans être cinq étapes obligatoires pour chaque personne exposée.',
+        'In the previous lesson (M4-01), you saw that post-AES follow-up belongs to the health professional, not to a personal decision. Follow-up rests on five complementary dimensions that complete each other without being five mandatory steps for every exposed person.',
+        'في الدرس السابق (M4-01)، رأيت أن المتابعة بعد حادث التعرض للدم تختص بمختص الرعاية الصحية وليست قراراً شخصيًا. وتعتمد المتابعة على خمسة أبعاد متكاملة تكمل بعضها البعض دون أن تكون خمس خطوات إلزامية لكل شخص معرّض.',
+      ),
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'lesson-m402-visual',
+      type: 'image',
+      title: localized('Les cinq dimensions du suivi et leurs liens', 'Five follow-up dimensions and their links', 'الأبعاد الخمسة للمتابعة وروابطها'),
+      assetReference: 'bundled://educational/m4-followup-dimensions',
+      altText: localized(
+        'Schéma de cinq blocs disposés en anneau et reliés par des flèches à double sens (suivi clinique, suivi biologique, suivi thérapeutique lorsque prescrit, soutien psychologique, continuité informationnelle et communicationnelle), avec une zone centrale représentant l’adaptation individuelle qui traverse les cinq dimensions.',
+        'Diagram of five blocks arranged in a ring and connected by two-way arrows (clinical follow-up, biological follow-up, therapeutic follow-up when prescribed, psychological support, informational and communication continuity), with a central area representing individual adaptation across all five dimensions.',
+        'مخطط لخمسة كتل مرتبة في حلقة ومتصلة بأسهم ذات اتجاهين (المتابعة السريرية، المتابعة المخبرية، المتابعة العلاجية إذا وصفت، الدعم النفسي، استمرارية المعلومات والاتصال)، مع منطقة مركزية تمثّل التكيّف الفردي الذي يشمل الأبعاد الخمسة.',
+      ),
+      caption: localized(
+        'Cinq dimensions coordonnées, pas un calendrier fixe | Adaptation à chaque situation',
+        'Five coordinated dimensions, not a fixed schedule | Adaptation to each situation',
+        'أبعاد منسقة، وليست جدولاً ثابتًا | تكيّف حسب كل حالة',
+      ),
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'lesson-m402-clinical',
+      type: 'explanatory_text',
+      title: localized('1. Suivi clinique', '1. Clinical follow-up', '1. المتابعة السريرية'),
+      body: localized(
+        'Le suivi clinique est l’évaluation et l’observation professionnelles de l’état de santé de la personne exposée après l’exposition. Le professionnel regarde la zone concernée, recueille les circonstances factuelles et décide avec vous de la suite sans que vous ayez à choisir vous-même les examens ou les traitements.',
+        'Clinical follow-up is the professional assessment and observation of the exposed person’s health status after exposure. The professional examines the affected area, records the factual circumstances, and decides with you what comes next — without you having to choose tests or treatments yourself.',
+        'المتابعة السريرية هي التقييم والملاحظة المهنيين لحالة صحة الشخص المعرّض بعد التعرض. ينظر المختص إلى المنطقة المعنية، يجمع الظروف الواقعية ويقرر معك الخطوات التالية دون أن تضطر لاختيار الفحوصات أو العلاجات بنفسك.',
+      ),
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'lesson-m402-biological',
+      type: 'explanatory_text',
+      title: localized('2. Suivi biologique', '2. Biological follow-up', '2. المتابعة المخبرية'),
+      body: localized(
+        'Le suivi biologique désigne les examens de laboratoire que le professionnel peut prescrire selon le type d’exposition et le statut de la source, quand il les juge indiqués. C’est une composante possible du suivi, أبدًا une obligation automatique pour tous. Les intervalles, seuils et calendriers d’analyses ne sont pas fixés dans cette leçon.',
+        'Biological follow-up designates laboratory tests that the professional may prescribe depending on the exposure type and source status, when deemed indicated. It is one possible component of follow-up, never an automatic obligation for everyone. Analysis intervals, thresholds, and schedules are not set in this lesson.',
+        'المتابعة المخبرية تعني فحوصات المختبر التي قد يصفها المختص حسب نوع التعرض وحالة المصدر، عندما يراها ضرورية. وهي مكون محتمل من المتابعة، وليست التزامًا تلقائيًا للجميع. والفواصل الزمنية والعتبات وجداول الفحوصات غير محددة في هذا الدرس.',
+      ),
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'lesson-m402-therapeutic',
+      type: 'explanatory_text',
+      title: localized('3. Suivi thérapeutique', '3. Therapeutic follow-up', '3. المتابعة العلاجية'),
+      body: localized(
+        'Le suivi thérapeutique concerne la tolérance et l’observance d’un traitement préventif ou curatif quand il a été prescrit par le professionnel. Il s’agit de vérifier que le traitement est bien supporté et pris conformément aux indications, sans expliquer ici le contenu des régimes ou leurs durées.',
+        'Therapeutic follow-up concerns tolerance and adherence to a preventive or curative treatment when prescribed by the professional. It means checking that the treatment is well tolerated and taken as indicated, without explaining regimen contents or durations here.',
+        'المتابعة العلاجية تتعلق بتحمل العلاج والالتزام به عندما يصفه المختص كعلاج وقائي أو شفائي. وهي تعني التحقق من تحمل العلاج وتناوله وفقًا للإرشادات، دون شرح محتوى الأنظمة العلاجية أو مددها هنا.',
+      ),
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'lesson-m402-psychological',
+      type: 'explanatory_text',
+      title: localized('4. Soutien psychologique', '4. Psychological support', '4. الدعم النفسي'),
+      body: localized(
+        'Le soutien psychologique reconnaît et prend en charge les conséquences psychologiques de l’exposition : anxiété, peur, culpabilité ou difficulté à reprendre le travail. Il est proposé par le professionnel ou l’équipe référente quand le besoin apparaît, sans que l’infirmière doive évaluer elle-même son état psychologique.',
+        'Psychological support recognises and addresses the psychological consequences of exposure: anxiety, fear, guilt, or difficulty returning to work. It is offered by the professional or care team when the need arises, without the nurse having to assess her own psychological state.',
+        'الدعم النفسي يعترف بنتائج التعرض النفسية ويهتم بها: القلق، الخوف، الشعور بالذنب أو صعوبة العودة إلى العمل. ويقترحه المختص أو فريق الرعاية عند ظهور الحاجة، دون أن تضطر الممرضة لتقييم حالتها النفسية بنفسها.',
+      ),
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025', 'source-baraketi-2026'],
+      },
+    }, {
+      id: 'lesson-m402-informational',
+      type: 'explanatory_text',
+      title: localized('5. Continuité informationnelle et communicationnelle', '5. Informational and communication continuity', '5. استمرارية المعلومات والاتصال'),
+      body: localized(
+        'La continuité informationnelle et communicationnelle signifie que les informations circulent clairement entre vous, le professionnel référent et l’équipe de soins, que la confidentialité est respectée (données personnelles protégées, article 23 de la loi n° 2004-63), et que vous savez à qui vous adresser et quand. Elle évite la rupture de suivi et protège votre vie privée.',
+        'Informational and communication continuity means information flows clearly between you, the referring professional, and the care team; confidentiality is respected (personal data protected, Article 23 of Law No. 2004-63); and you know who to contact and when. It prevents follow-up disruption and protects your privacy.',
+        'استمرارية المعلومات والاتصال تعني تدفق المعلومات بوضوح بينك وبين المختص المرجعي وفريق الرعاية، واحترام السرية (حماية البيانات الشخصية، المادة 23 من القانون رقم 2004-63)، ومعرفتك بمن تخاطب ومتى. وتمنع انقطاع المتابعة وتحمي خصوصيتك.',
+      ),
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025', 'source-tunisia-privacy-law-2004-63'],
+      },
+    }, {
+      id: 'lesson-m402-comparison',
+      type: 'comparison',
+      title: localized('Deux parcours différents, un même principe', 'Two different pathways, same principle', 'مساران مختلفان، مبدأ واحد'),
+      items: [{
+        id: 'm402-compare-schedule',
+        label: localized('Parcours avec rendez-vous prévu', 'Pathway with scheduled appointment', 'مسار بموعد مقرر'),
+        body: localized(
+        'Infirmière A : piqûre au doigt, consultation immédiate, rendez-vous de suivi fixé dans trois jours. Son suivi inclut l’observation clinique, un examen biologique si indiqué, et un rappel de rendez-vous par l’équipe.',
+        'Nurse A: finger prick, immediate consultation, follow-up appointment scheduled in three days. Her follow-up includes clinical observation, a biological test if indicated, and an appointment reminder from the team.',
+        'الممرضة أ: وخزة إصبع، استشارة فورية، موعد متابعة بعد ثلاثة أيام. تتضمن متابعتها الملاحظة السريرية، وفحصًا مخبريًا إذا لزم، وتذكيرًا بالموعد من الفريق.',
+      ),
+      }, {
+        id: 'm402-compare-no-schedule',
+        label: localized('Parcours sans convocation écrite', 'Pathway without written summons', 'مسار دون استدعاء كتابي'),
+        body: localized(
+        'Infirmière B : même exposition, mais aucun rendez-vous n’a été fixé. Elle doit garder le contact avec l’équipe référente et signaler tout symptôme ou difficulté. La responsabilité de relancer le suivi revient au professionnel, pas à elle seule.',
+        'Nurse B: same exposure, but no appointment was scheduled. She must stay in contact with the care team and report any symptom or difficulty. Responsibility for following up lies with the professional, not with her alone.',
+        'الممرضة ب: نفس التعرض، ولكن لم يحدد أي موعد. عليها البقاء على اتصال بفريق الرعاية والإبلاغ عن أي أعراض أو صعوبات. ومسؤولية المتابعة تقع على المختص، وليس عليها وحدها.',
+      ),
+      }],
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'lesson-m402-adaptation',
+      type: 'explanatory_text',
+      title: localized('Adaptation à chaque situation', 'Adaptation to each situation', 'التكيّف حسب كل حالة'),
+      body: localized(
+        'Chaque suivi est adapté à la situation de la personne exposée : type d’exposition, statut de la source, contexte professionnel et besoins personnels. L’adaptation individuelle est un principe transverse qui traverse les cinq dimensions, pas une sixième dimension. Deux infirmières peuvent donc avoir des parcours de suivi différents tout en restant dans le même cadre professionnel.',
+        'Each follow-up is adapted to the exposed person’s situation: exposure type, source status, work context, and personal needs. Individual adaptation is a cross-cutting principle across the five dimensions, not a sixth dimension. Two nurses can therefore have different follow-up pathways while remaining within the same professional framework.',
+        'كل متابعة تُكيّف حسب حالة الشخص المعرّض: نوع التعرض وحالة المصدر وسياق العمل والاحتياجات الشخصية. والتكيّف الفردي مبدأ عرضي يتجاوز الأبعاد الخمسة، وليس بعدًا سادسًا. ولذلك قد تكون للممرضتين مسارات متابعة مختلفة ضمن نفس الإطار المهني.',
+      ),
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'lesson-m402-confidentiality',
+      type: 'key_concept',
+      title: localized('Confidentialité et limites de communication', 'Confidentiality and communication boundaries', 'السرية وحدود الاتصال'),
+      body: localized(
+        'Les informations sur votre exposition et votre suivi sont confidentielles. Elles ne sont partagées qu’avec les professionnels directement concernés, dans le respect de l’article 23 de la loi n° 2004-63 sur la protection des données à caractère personnel. Vous n’avez pas à divulguer votre situation à vos collègues, et l’équipe de soins ne communique pas vos détails médicaux sans cadre autorisé.',
+        'Information about your exposure and follow-up is confidential. It is shared only with professionals directly involved, in compliance with Article 23 of Law No. 2004-63 on personal data protection. You do not have to disclose your situation to colleagues, and the care team does not communicate your medical details without an authorized framework.',
+        'المعلومات حول تعرضك ومتابعتك سرية. ولا تُشارك إلا مع المختصين المعنيين مباشرة، ضمن احترام المادة 23 من القانون رقم 2004-63 المتعلقة بحماية البيانات الشخصية. وليس عليك الإفصاح عن وضعك لزملائك، ولا ينقل فريق الرعاية تفاصيل طبية عنك دون إطار مرخص.',
+      ),
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-tunisia-privacy-law-2004-63'],
+      },
+    }, {
+      id: 'lesson-m402-misconception',
+      type: 'warning',
+      body: localized(
+        'Idée reçue à corriger : « Se sentir bien signifie que le suivi est terminé. » Faux. L’absence de symptôme ne clôture أبدًا le suivi médical ; seule l’évaluation du professionnel habilité peut décider de sa suite ou de sa fin. Le suivi biologique n’est pas non plus un test automatique pour tous les cas.',
+        'Misconception to correct: “Feeling well means follow-up is over.” False. The absence of symptoms never closes medical follow-up; only the authorized professional’s evaluation can decide on its continuation or closure. Biological follow-up is not an automatic test for every case either.',
+        'تصور خاطئ يجب تصحيحه: « الشعور بالتحسن يعني انتهاء المتابعة. » خطأ. عدم وجود أعراض لا ينهي المتابعة الطبية أبدًا؛ وفقط تقييم المختص المخول يقرر استمرارها أو إغلاقها. والمتابعة المخبرية ليست اختبارًا تلقائيًا لكل الحالات.',
+      ),
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'lesson-m402-reflection',
+      type: 'reflection_prompt',
+      title: localized('Prenez un temps de réflexion', 'Take a moment to reflect', 'خُذ لحظة تأمل'),
+      prompt: localized(
+        'Pensez à une situation où vous auriez besoin de suivre un examen ou un rendez-vous médical. Quelles informations voudriez-vous conserver pour vous-même, et à qui vous adresseriez-vous en priorité si vous aviez un doute ou une difficulté ? Ne notez rien ici ; gardez votre réponse en tête.',
+        'Think of a situation where you would need to follow up on a medical test or appointment. What information would you want to keep for yourself, and who would you contact first if you had a doubt or difficulty? Do not write anything here; keep your answer in mind.',
+        'فكر في حالة تحتاج فيها إلى متابعة فحص طبي أو موعد. ما المعلومات التي تريد الاحتفاظ بها لنفسك، ومن ستتصل به أولاً إذا كان لديك شك أو صعوبة؟ لا تكتب شيئًا هنا؛ احتفظ بإجابتك في ذهنك.',
+      ),
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025', 'source-tunisia-privacy-law-2004-63'],
+      },
+    }, {
+      id: 'lesson-m402-summary',
+      type: 'summary',
+      title: localized('À retenir', 'Key takeaways', 'الخلاصة'),
+      body: localized(
+        'Le suivi médical après une AES coordonne cinq dimensions complémentaires — clinique, biologique, thérapeutique (si prescrit), psychologique et continuité informationnelle — sans calendrier fixe ni test automatique pour tous. Chaque situation est adaptée par le professionnel, et la confidentialité protège vos informations tout au long du parcours.',
+        'Medical follow-up after an AES coordinates five complementary dimensions — clinical, biological, therapeutic (if prescribed), psychological, and informational continuity — without a fixed schedule or automatic test for everyone. Each situation is adapted by the professional, and confidentiality protects your information throughout the pathway.',
+        'تنسق المتابعة الطبية بعد حادث التعرض للدم خمسة أبعاد متكاملة — سريرية، مخبرية، علاجية (إذا وصفت)، نفسية، واستمرارية معلوماتية — دون جدول ثابت أو اختبار تلقائي للجميع. وتُكيّف كل حالة بواسطة المختص، وتحمي السرية معلوماتك طوال المسار.',
+      ),
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025', 'source-tunisia-privacy-law-2004-63', 'source-baraketi-2026'],
+      },
+    }],
+    activityIds: [
+      'activity-m402-dimensions-matching',
+      'activity-m402-two-pathways-scenario',
+      'activity-m402-constructed-recall',
+    ],
+    learningSequence: [
+      { type: 'section', id: 'lesson-m402-curiosity' },
+      { type: 'section', id: 'lesson-m402-objective' },
+      { type: 'section', id: 'lesson-m402-retrieval' },
+      { type: 'section', id: 'lesson-m402-visual' },
+      { type: 'section', id: 'lesson-m402-clinical' },
+      { type: 'section', id: 'lesson-m402-biological' },
+      { type: 'section', id: 'lesson-m402-therapeutic' },
+      { type: 'section', id: 'lesson-m402-psychological' },
+      { type: 'section', id: 'lesson-m402-informational' },
+      { type: 'section', id: 'lesson-m402-comparison' },
+      { type: 'section', id: 'lesson-m402-adaptation' },
+      { type: 'section', id: 'lesson-m402-confidentiality' },
+      { type: 'section', id: 'lesson-m402-misconception' },
+      { type: 'activity', id: 'activity-m402-dimensions-matching' },
+      { type: 'activity', id: 'activity-m402-two-pathways-scenario' },
+      { type: 'activity', id: 'activity-m402-constructed-recall' },
+      { type: 'section', id: 'lesson-m402-reflection' },
+      { type: 'section', id: 'lesson-m402-summary' },
+    ],
+    glossaryTermIds: ['term-medical-follow-up', 'term-serology', 'term-source-patient'],
+    estimatedMinutes: 8,
+    status: 'draft',
+    contentCategory: 'clinical',
+    curriculumScope: 'core',
+    readinessCategory: 'category_b',
+    review: {
+      version: '0.1.0',
+      sourceReferences: ['source-guide-national-aes-2025', 'source-tunisia-privacy-law-2004-63', 'source-baraketi-2026'],
+    },
+  }, {
+    id: 'module-understand-followup-lesson-03',
+    moduleId: 'module-understand-followup',
+    title: localized(
+      'Comprendre les résultats au fil du suivi',
+      'Understanding results throughout follow-up',
+      'فهم النتائج على امتداد المتابعة',
+    ),
+    learningObjectives: [
+      localized(
+        'Un résultat est une information à un moment donné ; son interprétation dépend du contexte d’exposition et du jugement professionnel.',
+        'A result is information at one point in time; its interpretation depends on the exposure context and professional judgment.',
+        'النتيجة هي معلومة في لحظة معينة؛ ويعتمد تفسيرها على سياق التعرض وعلى التقدير المهني.',
+      ),
+      localized(
+        'Les différents examens apportent des informations différentes ; le professionnel détermine leur pertinence.',
+        'Different examinations provide different kinds of information; the professional determines their relevance.',
+        'تقدم الفحوصات المختلفة أنواعًا مختلفة من المعلومات؛ ويحدد المختص مدى صلتها.',
+      ),
+      localized(
+        'Un professionnel peut croiser plusieurs informations ; un examen supplémentaire n’établit pas à lui seul un diagnostic.',
+        'A professional may consider several pieces of information together; an additional examination does not by itself establish a diagnosis.',
+        'يمكن للمختص النظر في معلومات متعددة معًا؛ ولا يُعِد الفحص الإضافي بمفرده تشخيصًا.',
+      ),
+      localized(
+        'L’interprétation appartient à un professionnel dûment autorisé ; un résultat rassurant ne suffit pas à arrêter soi-même le suivi.',
+        'Interpretation belongs to an appropriately authorized professional; a reassuring result alone does not authorize stopping follow-up independently.',
+        'يُعد التفسير من اختصاص مختص مخول ؛ ولا تخول النتيجة المطمئنة بمفردها التوقف المستقل عن المتابعة.',
+      ),
+      localized(
+        'L’apprenant formule des questions claires et sans blame pour son clinicien plutôt que d’interpréter lui-même les résultats ou de modifier le suivi.',
+        'Learners formulate clear, non-blaming questions for their clinician rather than independently interpreting results or modifying follow-up.',
+        'يصوغ المتعلم أسئلة واضحة وغير لومانية لطبيبه المعالج بدلاً من تفسير النتائج ذاتيًا أو تعديل المتابعة.',
+      ),
+    ],
+    objectiveIds: ['objective-followup-results-interpretation'],
+    sections: [{
+      id: 'lesson-m403-opening',
+      type: 'reflection_prompt',
+      title: localized('Un résultat entre vos mains', 'A result in your hands', 'نتيجة بين يديك'),
+      prompt: localized(
+        'Vous recevez un résultat d’examen dans le cadre de votre suivi post-AES. Il vous paraît rassurant. Que faites-vous de cette information ? Prenez un temps de réflexion ; rien n’est enregistré ici.',
+        'You receive a test result in the context of your post-AES follow-up. It seems reassuring. What do you do with this information? Take a moment to reflect; nothing is recorded here.',
+        'تتلقى نتيجة فحص في إطار متابعتك بعد حادث التعرض للدم. تبدو النتيجة مطمئنة. ماذا تفعل بهذه المعلومات؟ خذ لحظة تأمل؛ لا يُسجل شيء هنا.',
+      ),
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'lesson-m403-objective',
+      type: 'learning_objective',
+      objectiveId: 'objective-followup-results-interpretation',
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'lesson-m403-result-moment',
+      type: 'explanatory_text',
+      title: localized('Un instant, pas une vérité définitive', 'One moment, not a final truth', 'لحظة واحدة، وليست حقيقة نهائية'),
+      body: localized(
+        'Un résultat d’examen est une information capturée à un instant précis. Il éclaire la situation à ce moment-là ; il ne dit pas tout de l’état de santé global ni de l’avenir. Interpréter un résultat suppose toujours de le resituer dans le contexte de l’exposition (type d’exposition, moment, circonstances factuelles) et de s’en remettre au jugement d’un professionnel habilité.',
+        'A test result is information captured at a precise moment. It sheds light on the situation at that time; it does not say everything about overall health status or the future. Interpreting a result always requires resituating it within the exposure context (type of exposure, timing, factual circumstances) and relying on the judgment of an appropriately authorized professional.',
+        'نتيجة الفحص هي معلومة ملتقطة في لحظة محددة. تُلقي الضوء على الوضع في ذلك الوقت؛ ولا تقول كل شيء عن الحالة الصحية العامة أو المستقبل. يقتضي تفسير نتيجة ما إعادة situatingها في سياق التعرض (نوع التعرض، التوقيت، الظروف الواقعية) والاعتماد على حكم مختص مخول.',
+      ),
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'lesson-m403-context',
+      type: 'explanatory_text',
+      title: localized('Pourquoi le contexte est décisif', 'Why context is decisive', 'لماذا السياق حاسم'),
+      body: localized(
+        'Le même résultat peut conduire à des suites très différentes selon le contexte : une piqûre percutanée, une projection oculaire ou un contact sur peau lésée n’ont pas la même portée. Seule l’évaluation professionnelle permet de décider si un examen complémentaire est indiqué, et lequel. Le résultat lui-même ne prescrit rien.',
+        'The same result can lead to very different follow-up depending on context: a percutaneous prick, an ocular splash, or contact on damaged skin do not have the same significance. Only professional evaluation can decide whether an additional test is indicated, and which one. The result itself prescribes nothing.',
+        'قد تؤدي النتيجة ذاتها إلى متابعات مختلفة جدًا حسب السياق: الوخز عبر الجلد، ورشاش العين، والتلامس مع جلد متضرر لا تحمل نفس الدلالة. ولا يقرر إلا التقييم المهني ما إذا كان فحص تكميلي ضروريًا، وأي فحص. ولا تُحيل النتيجة نفسها إلى أي إجراء.',
+      ),
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'lesson-m403-different-exams',
+      type: 'comparison',
+      title: localized('Des examens, des informations différentes', 'Different examinations, different information', 'فحوصات مختلفة، معلومات مختلفة'),
+      items: [{
+        id: 'm403-compare-worker',
+        label: localized('Ce que vous pouvez observer ou rapporter', 'What you can observe or report', 'ما يمكنك ملاحظته أو الإبلاغ عنه'),
+        body: localized(
+          'Les circonstances factuelles de l’exposition (quel geste, quel matériel, quelle zone corporelle, quel moment), ce que vous ressentez, et le fait de signaler l’événement à l’équipe de soins relèvent de votre observation et de votre déclaration.',
+          'The factual circumstances of the exposure (what action, what equipment, which body area, what time), what you feel, and reporting the event to the care team fall under your observation and reporting.',
+          'الظروف الواقعية للتعرض (أي إجراء، أي معدات، أي منطقة من الجسم، أي توقيت)، وما تشعر به، والإبلاغ عن الحدث لفريق الرعاية تدخل ضمن ملاحظتك وإبلاغك.',
+        ),
+      }, {
+        id: 'm403-compare-professional',
+        label: localized('Ce qui relève de l’interprétation professionnelle', 'What requires professional interpretation', 'ما يدخل في نطاق التفسير المهني'),
+        body: localized(
+          'Le sens clinique du résultat, la nécessité d’un examen supplémentaire, le diagnostic éventuel et la décision de poursuivre, d’adapter ou d’arrêter le suivi appartiennent exclusivement au professionnel dûment autorisé.',
+          'The clinical meaning of the result, the need for an additional examination, any diagnosis, and the decision to continue, adapt or stop follow-up belong exclusively to the appropriately authorized professional.',
+          'الدلالة السريرية للنتيجة، وحاجة إلى فحص تكميلي، والتشخيص المحتمل، وقرار الاستمرار في المتابعة أو تكييفها أو وقفها تُعد من اختصاص المختص المخول حصرًا.',
+        ),
+      }],
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'lesson-m403-together',
+      type: 'explanatory_text',
+      title: localized('Croiser les informations', 'Considering information together', 'النظر في المعلومات معًا'),
+      body: localized(
+        'Un professionnel peut croiser plusieurs éléments : le résultat d’un examen, les circonstances de l’exposition, le statut vaccinal, les antécédents et les examens antérieurs. Aucun élément pris isolément ne suffit à poser un diagnostic. L’examen complémentaire s’inscrit dans cette lecture globale et ne la remplace pas.',
+        'A professional may cross-reference several elements: a test result, the circumstances of exposure, vaccination status, history, and prior examinations. No element taken in isolation is sufficient to establish a diagnosis. The additional examination is part of this overall reading and does not replace it.',
+        'يمكن للمختص النظر في عدة عناصر معًا: نتيجة الفحص، وظروف التعرض، وحالة التطعيم، والتاريخ المرضي، والفحوصات السابقة. ولا يكفي أي عنصر منفرد لوحده لتشخيص. ويدخل الفحص التكميلي ضمن هذه القراءة الكلية ولا يحل محلها.',
+      ),
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'lesson-m403-additional-exam',
+      type: 'explanatory_text',
+      title: localized('Un examen supplémentaire ne signifie pas un diagnostic', 'An additional examination does not mean a diagnosis', 'فحص إضافي لا يعني تشخيصًا'),
+      body: localized(
+        'Qu’un professionnel prescrive un examen complémentaire ne signifie pas qu’une infection est confirmée ou exclue. Cela signifie seulement qu’il souhaite affiner sa lecture de la situation. Le résultat de cet examen sera à son tour interprété par le professionnel, dans le contexte, sans que vous ayez à en tirer vous-même une conclusion.',
+        'That a professional prescribes an additional examination does not mean infection is confirmed or excluded. It only means they wish to refine their reading of the situation. The result of that examination will in turn be interpreted by the professional, in context, without you having to draw a conclusion yourself.',
+        'أن يصف المختص فحصًا تكميليًا لا يعني تأكيد العدوى أو نفيها. بل يعني فقط رغبته في تحسين قراءته للوضع. وسيُفسر نتيجة هذا الفحص بدوره من قبل المختص، في سياقها، دون أن تضطر أنت إلى استنتاجها بنفسك.',
+      ),
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'lesson-m403-observe-vs-interpret',
+      type: 'image',
+      title: localized('Observer et interpréter : deux rôles distincts', 'Observing and interpreting: two distinct roles', 'الملاحظة والتفسير: دوران متميزان'),
+      assetReference: 'bundled://educational/m4-03-result-interpretation',
+      altText: localized(
+        'Cinq blocs coordonnés à gauche (suivi clinique, biologique, thérapeutique, psychologique, continuité) convergent vers un plan conduit par le professionnel à droite. Une barre pointillée en bas interdit le raccourci « je me sens bien, donc le suivi est terminé ».',
+        'Five coordinated blocks on the left (clinical, biological, therapeutic, psychological, continuity) converge toward a professional-led plan on the right. A dashed bar at the bottom blocks the shortcut “I feel fine, so follow-up is over.”',
+        'خمسة كتل منسقة من اليسار (المتابعة السريرية، والمخبرية، والعلاجية، والنفسية، والاستمرارية) تتقارب نحو خطة يقودها المختص من اليمين. وشريط متقطع في الأسفل يمنع الاختصار «أشعر بالتحسن، لذا انتهت المتابعة».',
+      ),
+      caption: localized(
+        'Information observée (côté personne exposée) vs interprétation professionnelle (côté plan de suivi). Aucun chiffre, aucune courbe, aucune trajectoire diagnostique simulée.',
+        'Observed information (exposed person side) vs professional interpretation (follow-up plan side). No figures, no curves, no simulated diagnostic trajectory.',
+        'المعلومة الملحوظة (جانب الشخص المعرّض) مقابل التفسير المهني (جانب خطة المتابعة). دون أرقام، ولا منحنيات، ولا مسار تشخيصي محاكى.',
+      ),
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'lesson-m403-reassuring',
+      type: 'warning',
+      body: localized(
+        'Un résultat rassurant ne signifie pas que le suivi est terminé. Se sentir bien, ne présenter aucun symptôme ou obtenir un résultat rassurant ne clôture أبدًا le suivi de sa propre initiative. Seul le professionnel habilité peut décider d’adapter ou de mettre fin au suivi, après évaluation.',
+        'A reassuring result does not mean follow-up is over. Feeling well, having no symptoms, or receiving a reassuring result never closes follow-up on your own initiative. Only the appropriately authorized professional can decide to adapt or end follow-up, after evaluation.',
+        'لا تعني النتيجة المطمئنة انتهاء المتابعة. ولا يُغلق الشعور بالتحسن أو عدم وجود أعراض أو تلقي نتيجة مطمئنة المتابعة ذاتيًا. ولا يقرر تكييف المتابعة أو إنهاؤها إلا المختص المخول بعد التقييم.',
+      ),
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'lesson-m403-professional-role',
+      type: 'explanatory_text',
+      title: localized('Le rôle du professionnel dans l’adaptation du suivi', "The professional's role in adapting follow-up", 'دور المختص في تكييف المتابعة'),
+      body: localized(
+        'Le suivi est adapté à chaque situation par le professionnel : type d’exposition, statut de la source, contexte professionnel et besoins personnels. Le plan de suivi est réévalué par la personne autorisée, أبدًا par vous-même. Vous restez acteur de votre suivi en signalant toute difficulté, en gardant le contact avec l’équipe et en préparant vos questions pour la prochaine consultation.',
+        'Follow-up is adapted to each situation by the professional: exposure type, source status, work context, and personal needs. The follow-up plan is re-evaluated by the authorized person, never by yourself. You remain an actor in your follow-up by reporting any difficulty, staying in contact with the care team, and preparing your questions for the next consultation.',
+        'تُكيّف المتابعة لكل حالة بواسطة المختص: نوع التعرض وحالة المصدر وسياق العمل والاحتياجات الشخصية. وتُعاد تقييم خطة المتابعة بواسطة الشخص المخول، أبدًا بواسطة نفسك. وتبقى ممثلًا في متابعتك من خلال الإبلاغ عن أي صعوبة، والبقاء على اتصال بفريق الرعاية، وصياغة أسئلتك للاستشارة القادمة.',
+      ),
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'lesson-m403-questions',
+      type: 'reflection_prompt',
+      title: localized('Préparer vos questions pour la consultation', 'Prepare your questions for the consultation', 'إعداد أسئلتك للاستشارة'),
+      prompt: localized(
+        'Avant votre prochaine consultation, formulez une ou deux questions claires et sans blame à adresser à votre clinicien. Par exemple : « Que signifie ce résultat dans mon cas ? », « Pourquoi un nouvel examen est-il proposé ? », « Quand dois-je revenir ? ». Ne notez rien ici ; gardez vos questions en tête pour les poser lors du rendez-vous.',
+        'Before your next consultation, formulate one or two clear, non-blaming questions to address to your clinician. For example: “What does this result mean in my case?”, “Why is a new examination proposed?”, “When should I come back?”. Do not write anything here; keep your questions in mind to ask at the appointment.',
+        'قبل استشارتك القادمة، صغ سؤالًا واحدًا أو سؤالين واضحين وغير لومانيين لتوجيههما إلى طبيبك المعالج. على سبيل المثال: « ماذا تعني هذه النتيجة في حالتي؟ »، « لماذا يُقترح فحص جديد؟ »، « متى أعود؟ ». لا تكتب شيئًا هنا؛ احتفظ بأسئلتك في ذهنك لطرحها أثناء الموعد.',
+      ),
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'lesson-m403-scenario-title',
+      type: 'explanatory_text',
+      title: localized('Mise en situation : un suivi à ne pas interrompre', 'Situation: follow-up not to be interrupted', 'موقف: متابعة لا يجب مقاطعتها'),
+      body: localized(
+        'Une infirmière reçoit un résultat intermédiaire rassurant après une exposition percutanée. Elle est tentée de sauter son prochain rendez-vous de suivi. Ce scénario illustre pourquoi le suivi se poursuit quelle que soit l’apparence rassurante du résultat, et pourquoi la décision revient au professionnel.',
+        'A nurse receives a reassuring intermediate result after a percutaneous exposure. She is tempted to skip her next follow-up appointment. This scenario illustrates why follow-up continues regardless of how reassuring the result appears, and why the decision belongs to the professional.',
+        'تتلقى ممرضة نتيجة وسطية مطمئنة بعد تعرض عبر الجلد. وترغب في تفويت موعد متابعتها القادم. ويُظهر هذا السيناريو لماذا تستمر المتابعة بغض النظر عن مدى طمأنة النتيجة، ولماذا يعود قرار الاستمرار إلى المختص.',
+      ),
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'lesson-m403-summary',
+      type: 'summary',
+      title: localized('À retenir', 'Key takeaways', 'الخلاصة'),
+      body: localized(
+        'Un résultat est une information à un instant donné ; son interprétation dépend du contexte et du jugement professionnel. Différents examens apportent des informations différentes. Un examen complémentaire ne établit pas seul un diagnostic. Un résultat rassurant n’autorise pas d’arrêter le suivi seul. Préparez des questions claires pour votre clinicien plutôt que d’interpréter vous-même.',
+        'A result is information at one point in time; its interpretation depends on context and professional judgment. Different examinations provide different information. An additional examination does not by itself establish a diagnosis. A reassuring result does not authorize stopping follow-up alone. Prepare clear questions for your clinician rather than interpreting results yourself.',
+        'النتيجة هي معلومة في لحظة معينة؛ ويعتمد تفسيرها على السياق وعلى التقدير المهني. وتقدم الفحوصات المختلفة معلومات مختلفة. ولا يُثبت الفحص التكميلي بمفرده تشخيصًا. ولا تخول النتيجة المطمئنة التوقف عن المتابعة وحدك. وصغ أسئلة واضحة لطبيبك المعالج بدلاً من تفسير النتائج بنفسك.',
+      ),
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }],
+    activityIds: [
+      'activity-m403-results-comparison',
+      'activity-m403-questions-constructed-recall',
+      'activity-m403-scenario-branch',
+    ],
+    learningSequence: [
+      { type: 'section', id: 'lesson-m403-opening' },
+      { type: 'section', id: 'lesson-m403-objective' },
+      { type: 'section', id: 'lesson-m403-result-moment' },
+      { type: 'section', id: 'lesson-m403-context' },
+      { type: 'section', id: 'lesson-m403-different-exams' },
+      { type: 'section', id: 'lesson-m403-together' },
+      { type: 'section', id: 'lesson-m403-additional-exam' },
+      { type: 'section', id: 'lesson-m403-observe-vs-interpret' },
+      { type: 'section', id: 'lesson-m403-reassuring' },
+      { type: 'section', id: 'lesson-m403-professional-role' },
+      { type: 'section', id: 'lesson-m403-questions' },
+      { type: 'section', id: 'lesson-m403-scenario-title' },
+      { type: 'activity', id: 'activity-m403-results-comparison' },
+      { type: 'activity', id: 'activity-m403-questions-constructed-recall' },
+      { type: 'activity', id: 'activity-m403-scenario-branch' },
+      { type: 'section', id: 'lesson-m403-summary' },
+    ],
+    glossaryTermIds: ['term-medical-follow-up', 'term-serology'],
+    estimatedMinutes: 7,
+    status: 'draft',
+    contentCategory: 'clinical',
+    curriculumScope: 'core',
+    readinessCategory: 'category_b',
+    review: {
+      version: '0.1.0',
       sourceReferences: ['source-guide-national-aes-2025', 'source-baraketi-2026'],
     },
   }, {
+      id: 'module-understand-followup-lesson-04',
+      moduleId: 'module-understand-followup',
+      title: localized(
+        'Participer au suivi : dialogue, difficultés et continuité',
+        'Participating in follow-up: dialogue, difficulties and continuity',
+        'المشاركة في المتابعة: الحوار، والصعوبات، والاستمرارية',
+      ),
+      learningObjectives: [
+        localized(
+          'Identifier les informations et difficultés à communiquer au professionnel durant le suivi.',
+          'Identify the information and difficulties to communicate to the professional during follow-up.',
+          'تحديد المعلومات والصعوبات التي يجب إبلاغ المختص بها خلال المتابعة.',
+        ),
+        localized(
+          'Préparer des questions claires et sans blame à poser au clinicien lors de la consultation.',
+          'Prepare clear, non-blaming questions to ask the clinician during the consultation.',
+          'إعداد أسئلة واضحة وغير لومانية لطرحها على الطبيب المعالج خلال الاستشارة.',
+        ),
+        localized(
+          'Reconnaître les obstacles à la continuité du suivi et savoir comment les communiquer au professionnel.',
+          'Recognize barriers to follow-up continuity and know how to communicate them to the professional.',
+          'التعرف على العقبات التي تحول دون استمرارية المتابعة ومعرفة كيفية إبلاغ المختص بها.',
+        ),
+        localized(
+          'Expliquer comment demander des précisions quand les consignes du professionnel ne sont pas claires.',
+          'Explain how to ask for clarification when the professional’s instructions are unclear.',
+          'شرح كيفية طلب توضيح عندما لا تكون تعليمات المختص واضحة.',
+        ),
+        localized(
+          'Comprendre comment garder le contact avec le professionnel approprié et demander un réexamen en cas de difficulté.',
+          'Understand how to stay in contact with the appropriate professional and request reassessment if a difficulty arises.',
+          'فهم كيفية البقاء على اتصال بالمختص المناسب وطلب إعادة تقييم عند حدوث صعوبة.',
+        ),
+      ],
+      objectiveIds: [
+        'objective-followup-communicate-information',
+        'objective-followup-prepare-questions',
+        'objective-followup-recognize-barriers',
+        'objective-followup-request-clarification',
+        'objective-followup-maintain-contact',
+      ],
+      sections: [
+        {
+          id: 'lesson-m404-opening',
+          type: 'reflection_prompt',
+          title: localized('Avant de commencer', 'Before you start', 'قبل أن تبدأ'),
+          prompt: localized(
+            'Pensez à un suivi médical ou professionnel que vous avez déjà vécu. Qu’avez-vous communiqué au professionnel ? Qu’est-ce que vous auriez aimé lui dire sans oser le faire ? Réfléchissez un instant ; rien n’est enregistré ici.',
+            'Think about a medical or professional follow-up you have already experienced. What did you communicate to the professional? What would you have liked to tell them without daring to? Take a moment to reflect; nothing is recorded here.',
+            'فكر في متابعة طبية أو مهنية مررت بها بالفعل. ماذا أبلغت المختص؟ وما الذي كنت ترغب في إخباره به دون أن تجرأ؟ خذ لحظة تأمل؛ لا يُسجل شيء هنا.',
+          ),
+          status: 'draft',
+          contentCategory: 'clinical',
+          review: {
+            version: '0.1.0',
+            sourceReferences: ['source-guide-national-aes-2025'],
+          },
+        }, {
+          id: 'lesson-m404-objective',
+          type: 'learning_objective',
+          objectiveId: 'objective-followup-communicate-information',
+          status: 'draft',
+          contentCategory: 'clinical',
+          review: {
+            version: '0.1.0',
+            sourceReferences: ['source-guide-national-aes-2025'],
+          },
+        }, {
+          id: 'lesson-m404-why-participate',
+          type: 'explanatory_text',
+          title: localized('Pourquoi participer à votre suivi', 'Why participate in your follow-up', 'لماذا تشارك في متابعتك'),
+          body: localized(
+            'Le suivi post-AES est conduit par un professionnel dûment autorisé : il décide des examens, du calendrier et des adaptations. Votre rôle n’est pas de décider à sa place, mais de rester acteur de votre suivi en communiquant ce que vous observez, ce que vous ressentez et les difficultés que vous rencontrez. Une information claire et sans blame aide le professionnel à adapter le suivi à votre situation réelle.',
+            'Post-AES follow-up is led by an appropriately authorized professional: they decide on examinations, scheduling, and adaptations. Your role is not to decide in their place, but to remain an actor in your follow-up by communicating what you observe, what you feel, and the difficulties you encounter. Clear, non-blaming information helps the professional adapt follow-up to your real situation.',
+            'تجري المتابعة بعد حادث التعرض للدم تحت إشراف مختص مخول: هو يقرر الفحوصات والجدول الزمني والتكييفات. دورك ليس أن تقرر نيابة عنه، بل أن تظل ممثلاً في متابعتك من خلال إبلاغ ما تلاحظه، وما تشعر به، والصعوبات التي تواجهها. والمعلومة الواضحة وغير اللومانية تساعد المختص على تكييف المتابعة حسب وضعك الفعلي.',
+          ),
+          status: 'draft',
+          contentCategory: 'clinical',
+          review: {
+            version: '0.1.0',
+            sourceReferences: ['source-guide-national-aes-2025'],
+          },
+        }, {
+          id: 'lesson-m404-prepare-questions',
+          type: 'explanatory_text',
+          title: localized('Préparer vos questions avant la consultation', 'Preparing your questions before the consultation', 'إعداد أسئلتك قبل الاستشارة'),
+          body: localized(
+            'Avant chaque consultation, notez une ou deux questions claires, précises et sans blame. Par exemple : “Que signifie ce résultat dans mon cas ?”, “Pourquoi cet examen est-il proposé ?”, “Quand dois-je revenir ?”. Écrivez-les pour vous-même ; elles ne sont pas consignées dans ce module. L’objectif est d’obtenir l’interprétation du professionnel, pas d’interpréter vous-même.',
+            'Before each consultation, write down one or two clear, precise, non-blaming questions. For example: “What does this result mean in my case?”, “Why is this examination proposed?”, “When should I come back?”. Write them for yourself; they are not recorded in this module. The goal is to obtain the professional’s interpretation, not to interpret yourself.',
+            'قبل كل استشارة، دوّن سؤالًا واحدًا أو سؤالين واضحين ودقيقين وغير لومانيين. على سبيل المثال: « ماذا تعني هذه النتيجة في حالتي؟ »، « لماذا يُقترح هذا الفحص؟ »، « متى أعود؟ ». اكتبها لنفسك؛ وهي غير مثبتة في هذه الوحدة. والهدف هو الحصول على تفسير المختص، لا أن تفسر بنفسك.',
+          ),
+          status: 'draft',
+          contentCategory: 'clinical',
+          review: {
+            version: '0.1.0',
+            sourceReferences: ['source-guide-national-aes-2025'],
+          },
+        }, {
+          id: 'lesson-m404-communication-boundary',
+          type: 'comparison',
+          title: localized('Ce que vous communiquez vs ce que décide le professionnel', 'What you communicate vs what the professional decides', 'ما تواصله مقابل ما يقرره المختص'),
+          items: [{
+            id: 'm404-compare-worker',
+            label: localized('Ce que vous pouvez observer et rapporter', 'What you can observe and report', 'ما يمكنك ملاحظته والإبلاغ عنه'),
+            body: localized(
+              'Les circonstances factuelles de l’exposition, ce que vous ressentez, tout effet indésirable (par exemple nausées sous traitement préventif), et le fait de garder le contact avec l’équipe de soins.',
+              'The factual circumstances of the exposure, what you feel, any adverse effect (for example nausea under preventive treatment), and staying in contact with the care team.',
+              'الظروف الواقعية للتعرض، وما تشعر به، وأي تأثير جانبي (مثل الغثيان تحت العلاج الوقائي)، والبقاء على اتصال بفريق الرعاية.',
+            ),
+          }, {
+            id: 'm404-compare-professional',
+            label: localized('Ce qui relève exclusivement du professionnel', 'What belongs exclusively to the professional', 'ما يعود حصراً للمختص'),
+            body: localized(
+              'L’interprétation des résultats, le diagnostic, la décision de continuer, d’adapter ou d’arrêter le suivi, et le calendrier des examens.',
+              'Interpretation of results, diagnosis, the decision to continue, adapt or stop follow-up, and the schedule of examinations.',
+              'تفسير النتائج، والتشخيص، وقرار الاستمرار في المتابعة أو تكييفها أو وقفها، وجدول الفحوصات.',
+            ),
+          }],
+          status: 'draft',
+          contentCategory: 'clinical',
+          review: {
+            version: '0.1.0',
+            sourceReferences: ['source-guide-national-aes-2025'],
+          },
+        }, {
+          id: 'lesson-m404-barriers',
+          type: 'explanatory_text',
+          title: localized('Les obstacles à la continuité du suivi', 'Barriers to follow-up continuity', 'العقبات التي تحول دون استمرارية المتابعة'),
+          body: localized(
+            'Plusieurs obstacles peuvent interrompre le suivi : la peur ou l’anxiété après l’exposition, la crainte du jugement ou de la stigmatisation, les contraintes professionnelles et les horaires de travail, les difficultés de transport ou d’accès, et le manque de clarté des consignes professionnelles. Ces obstacles sont réels et légitimes. L’important est de les identifier et de les communiquer au professionnel, sans chercher à les résoudre seul ni à modifier le suivi de votre propre initiative.',
+            'Several barriers can interrupt follow-up: fear or anxiety after exposure, fear of judgment or stigma, work constraints and schedules, transport or access difficulties, and unclear professional instructions. These barriers are real and legitimate. What matters is identifying them and communicating them to the professional, without trying to resolve them alone or modifying follow-up on your own initiative.',
+            'قد تعوق عدة عقبات استمرارية المتابعة: الخوف أو القلق بعد التعرض، والخوف من الحكم أو الوصمة، والقيود المهنية وساعات العمل، وصعوبات النقل أو الوصول، وعدم وضوح تعليمات المختص. هذه العقبات حقيقية وشرعية. والأهم هو تحديدها وإبلاغ المختص بها، دون محاولة حلها بمفردك أو تعديل المتابعة من تلقاء نفسك.',
+          ),
+          status: 'draft',
+          contentCategory: 'clinical',
+          review: {
+            version: '0.1.0',
+            sourceReferences: ['source-guide-national-aes-2025'],
+          },
+        }, {
+          id: 'lesson-m404-professional-dialogue',
+          type: 'image',
+          title: localized('Le dialogue professionnel : ce que vous rapportez, ce que le professionnel décide', 'Professional dialogue: what you report, what the professional decides', 'الحوار المهني: ما تبلغ به، وما يقرره المختص'),
+          assetReference: 'bundled://educational/m4-04-professional-dialogue',
+          altText: localized(
+            'Deux cartes coordonnées : à gauche les informations rapportées par la personne exposée (circonstances, sensation, signalement), reliées par une flèche à l’évaluation du professionnel à droite (interprétation, décision, calendrier). En bas, une barre bloquée rappelle qu’un résultat rassurant ne signifie pas la fin du suivi.',
+            'Two coordinated cards: on the left, information reported by the exposed person (circumstances, sensation, reporting), connected by an arrow to the professional’s assessment on the right (interpretation, decision, schedule). At the bottom, a barred reminder that a reassuring result does not mean follow-up is over.',
+            'بطاقتان منسقتان: من اليسار المعلومات المبلغ عنها من الشخص المعرّض (الظروف، والإحساس، والإبلاغ)، متصلة بسهم بتقييم المختص من اليمين (التفسير، والقرار، والجدول). في الأسفل، تذكير محظور بأن النتيجة المطمئنة لا تعني انتهاء المتابعة.',
+          ),
+          caption: localized(
+            'Ce que la personne exposée rapporte (côté gauche) contre ce que le professionnel évalue et décide (côté droit). Aucun chiffre, aucune courbe, aucun calendrier clinique simulé.',
+            'What the exposed person reports (left side) versus what the professional assesses and decides (right side). No figures, no curves, no simulated clinical schedule.',
+            'ما يبلغ به الشخص المعرّض (الجانب الأيسر) مقابل ما يقيّمه ويقرره المختص (الجانب الأيمن). دون أرقام، ولا منحنيات، ولا جدول سريري محاكى.',
+          ),
+          status: 'draft',
+          contentCategory: 'clinical',
+          review: {
+            version: '0.1.0',
+            sourceReferences: ['source-guide-national-aes-2025'],
+          },
+        }, {
+          id: 'lesson-m404-summary',
+          type: 'summary',
+          title: localized('À retenir', 'Key takeaways', 'الخلاصة'),
+          body: localized(
+            'Le suivi reste sous la responsabilité du professionnel habilité. Vous y participez en communiquant vos observations, vos difficultés et vos questions, sans décider vous-même des examens ni du traitement. Préparez des questions claires et sans blame, signalez tout obstacle à la continuité, et gardez le contact avec le professionnel approprié.',
+            'Follow-up remains the responsibility of the appropriately authorized professional. You participate by communicating your observations, difficulties, and questions, without deciding on examinations or treatment yourself. Prepare clear, non-blaming questions, report any barrier to continuity, and stay in contact with the appropriate professional.',
+            'تظل المتابعة تحت مسؤولية المختص المخول. تشارك فيها بإبلاغ ملاحظاتك وصعوباتك وأسئلتك، دون أن تقرر بنفسك الفحوصات أو العلاج. وصغ أسئلة واضحة وغير لومانية، وأبلغ عن أي عقبة تحول دون الاستمرارية، وابقَ على اتصال بالمختص المناسب.',
+          ),
+          status: 'draft',
+          contentCategory: 'clinical',
+          review: {
+            version: '0.1.0',
+            sourceReferences: ['source-guide-national-aes-2025'],
+          },
+        }],
+      activityIds: [
+        'activity-m404-barriers-matching',
+        'activity-m404-scenario-clarification',
+        'activity-m404-questions-constructed-recall',
+      ],
+      learningSequence: [
+        { type: 'section', id: 'lesson-m404-opening' },
+        { type: 'section', id: 'lesson-m404-objective' },
+        { type: 'section', id: 'lesson-m404-why-participate' },
+        { type: 'section', id: 'lesson-m404-prepare-questions' },
+        { type: 'section', id: 'lesson-m404-communication-boundary' },
+        { type: 'section', id: 'lesson-m404-barriers' },
+        { type: 'section', id: 'lesson-m404-professional-dialogue' },
+        { type: 'activity', id: 'activity-m404-barriers-matching' },
+        { type: 'activity', id: 'activity-m404-scenario-clarification' },
+        { type: 'activity', id: 'activity-m404-questions-constructed-recall' },
+        { type: 'section', id: 'lesson-m404-summary' },
+      ],
+      glossaryTermIds: ['term-medical-follow-up'],
+      estimatedMinutes: 7,
+      status: 'draft',
+      contentCategory: 'clinical',
+      curriculumScope: 'core',
+      readinessCategory: 'category_b',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025', 'source-baraketi-2026'],
+      },
+    }, {
     id: 'lesson-prevention-system-safety',
     moduleId: 'module-prevent-aes',
     title: localized(
@@ -5117,7 +5878,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
     }, {
       id: 'aes-definition-sterile-same',
       text: localized(
-        'Oui : toute piqûre, même avec une aiguille stérile jamais utilisée, constitue déjà une AES.',
+        'Oui : toute piqûre, même avec une aiguille stérile أبدًا utilisée, constitue déjà une AES.',
         'Yes: any prick, even with an unused sterile needle, already constitutes a biological AES.',
         'نعم: أي وخز، حتى بإبرة معقمة غير مستعملة، يُعدّ بالفعل حادث تعرض للدم.',
       ),
@@ -5133,7 +5894,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
     optionFeedback: [{
       optionId: 'aes-definition-exposure-only',
       explanation: localized(
-        'Le contact ne permet jamais à lui seul de conclure qu’une infection ou une maladie est présente.',
+        'Le contact ne permet أبدًا à lui seul de conclure qu’une infection ou une maladie est présente.',
         'Contact alone never establishes that infection or disease has occurred.',
         'التلامس وحده لا يثبت أبداً وقوع عدوى أو مرض.',
       ),
@@ -5413,7 +6174,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
       'انظر إلى الحاجز المتأثر: اختراق جلدي بأداة، أو مخاط بالوجه، أو جرح/شق مسبق، أو جلد يبدو سليماً.',
     ),
     feedback: localized(
-      'Identifier précisément la porte d’entrée facilite la description clinique soumise au médecin référent, sans jamais poser de verdict autonome sur une micro-lésion.',
+      'Identifier précisément la porte d’entrée facilite la description clinique soumise au médecin référent, sans أبدًا poser de verdict autonome sur une micro-lésion.',
       'Naming the portal accurately prepares clear information for physician assessment without self-judging an uncertain micro-lesion.',
       'تحديد المسار بدقة يوضح المعطيات للطبيب المرجعي دون الحكم الذاتي على أي آفة دقيقة.',
     ),
@@ -5926,7 +6687,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
             'التعرض المخاطي يتحقق دون الحاجة لوخز، واستعمال مطهر جلدي ارتجالياً أمر غير سليم.',
           ),
           correctiveTakeaway: localized(
-            'Ne réduisez jamais les AES aux seules aiguilles et n’improvisiez pas d’agent chimique.',
+            'Ne réduisez أبدًا les AES aux seules aiguilles et n’improvisiez pas d’agent chimique.',
             'Never equate AES exclusively with needles or improvise chemical agents.',
             'لا تحصر الحوادث في الإبر ولا ترتجل استعمال مواد مطهرة.',
           ),
@@ -6415,7 +7176,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
             'كلا الفعلين (جعل الجرح ينزف ووضع عاصبة أعلى الموضع) ممنوع صراحة في الدليل ص 13 §7.1.',
           ),
           correctiveTakeaway: localized(
-            'Ne jamais céder à ces deux réflexes sous l’effet du stress.',
+            'Ne أبدًا céder à ces deux réflexes sous l’effet du stress.',
             'Never yield to either of those stress reflexes.',
             'لا تستجب لهذين التصرفين أبداً تحت تأثير التوتر.',
           ),
@@ -7133,7 +7894,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
     optionFeedback: [{
       optionId: 'consult-notes-sufficient',
       explanation: localized(
-        'Décrire les circonstances structure le relais mais ne pose jamais d’évaluation clinique ni d’indication de bilan.',
+        'Décrire les circonstances structure le relais mais ne pose أبدًا d’évaluation clinique ni d’indication de bilan.',
         'Factual handover prepares assessment—it never performs risk evaluation or prescribes initial testing.',
         'وصف الظروف يهيئ الإحالة ولا يقوم بتقييم سريري أو وصف فحوصات.',
       ),
@@ -7339,7 +8100,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
             'يخص الدليل §7.3 الطبيب المرجعي بجمع معطيات المصدر والمصاب، كما أن تأجيل الاستشارة يضعف التقييم المبكر.',
           ),
           correctiveTakeaway: localized(
-            'Ne jamais ouvrir le dossier source soi-même ni reporter passivement une évaluation post-AES.',
+            'Ne أبدًا ouvrir le dossier source soi-même ni reporter passivement une évaluation post-AES.',
             'Never browse source charts directly or passively postpone post-exposure medical review.',
             'لا تفتح ملف المصدر بنفسك ولا تؤجل التقييم الطبي بعد التعرض.',
           ),
@@ -7419,12 +8180,12 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
     ),
     instructions: localized('Choisissez une seule réponse.', 'Choose one answer.', 'اختر إجابة واحدة.'),
     hint: localized(
-      'Le suivi coordonne 5 dimensions (clinique, biologique, thérapeutique, soutien, continuité) ; seule la personne autorisée adapte ou clôt ce plan après réévaluation.',
-      'Follow-up spans 5 dimensions (clinical, lab, therapy support, psychological, continuity); only authorized clinicians adjust or conclude that plan.',
-      'تشمل المتابعة خمسة أبعاد متكاملة؛ وتحدد الجهة الطبية المخولة خطتها وتعديلها أو إنهاءها فقط.',
+      'Vérifiez trois points : l’absence de symptôme suffit-elle ? Le suivi couvre-t-il plusieurs volets après la visite initiale ? Qui décide de son évolution ?',
+      'Check three questions: do symptoms alone tell the full story? Does care continue across multiple aspects after visit one? Who decides whether a plan changes?',
+      'تحقق من ثلاثة أسئلة: هل تكفي الأعراض وحدها؟ هل تستمر الرعاية عبر عدة جوانب بعد الزيارة الأولى؟ ومن يقرر تعديل الخطة؟',
     ),
     feedback: localized(
-      'L’absence de symptôme ne clôture jamais un suivi post-AES : seul le professionnel autorisé fixe, adapte et termine le plan clinique et biologique.',
+      'L’absence de symptôme ne clôture أبدًا un suivi post-AES : seul le professionnel autorisé fixe, adapte et termine le plan clinique et biologique.',
       'Symptom absence never closes post-AES follow-up: only authorized clinicians set, adapt, or conclude the clinical and biological plan.',
       'غياب الأعراض لا ينهي متابعة ما بعد التعرض أبداً؛ إذ يحدد الطبيب المخوّل الخطة السريرية والمخبرية أو ينهيها.',
     ),
@@ -7440,7 +8201,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
         'لا يحدد هذا النشاط مواعيد فحوصات رقمية أو عتبات مخبرية أو تفسيراً ذاتياً؛ فالجداول قيد التحقق السريري.',
       ),
       rationale: localized(
-        'Une consultation initiale enclenche un parcours évolutif dépendant du risque d’exposition et du statut source (Guide pp. 17, 19), jamais un plan clos par simple ressenti ou par l’application.',
+        'Une consultation initiale enclenche un parcours évolutif dépendant du risque d’exposition et du statut source (Guide pp. 17, 19), أبدًا un plan clos par simple ressenti ou par l’application.',
         'An initial visit starts a multi-dimensional trajectory shaped by risk and source status (Guide pp. 17, 19), never an app- or self-concluded schedule.',
         'تبدأ الاستشارة مسار متابعة يراعي الخطر وحالة المصدر (الدليل ص 17 و19)، ولا يحدده التطبيق أو الفرد منفرداً.',
       ),
@@ -7463,30 +8224,30 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
     options: [{
       id: 'followup-no-symptoms-done',
       text: localized(
-        'L’absence de symptômes après la première visite permet d’arrêter seul les rendez-vous prévus.',
-        'Having zero symptoms after the first consultation allows stopping scheduled appointments on your own.',
-        'غياب الأعراض بعد الزيارة الأولى يتيح إيقاف المواعيد المقررة بصورة ذاتية.',
+        'L’absence de symptômes après la visite initiale permet d’arrêter seul le suivi médical prévu.',
+        'Having no symptoms after the initial visit allows stopping the planned follow-up on your own.',
+        'غياب الأعراض بعد الزيارة الأولى يتيح إيقاف مواعيد المتابعة المقررة بصورة ذاتية.',
       ),
     }, {
       id: 'followup-clinician-defined-plan',
       text: localized(
-        'Se sentir bien ne suffit pas : le suivi coordonne cinq volets et seul le professionnel autorisé l’adapte ou le clôt.',
-        'Feeling well never closes care: follow-up spans five coordinated dimensions adjusted or concluded only by an authorized clinician.',
-        'الشعور بالتحسن لا يكفي: تنسّق المتابعة خمسة أبعاد ولا يعدّلها أو ينهيها إلا المهني المخوّل.',
+        'Se sentir bien ne clôt pas le suivi : seul le professionnel autorisé l’adapte ou le termine.',
+        'Feeling well never closes care: only an authorized clinician adapts or concludes the follow-up.',
+        'التحسن لا ينهي المتابعة: وحده الطبيب المخوّل يعدّل خطة المتابعة أو ينهيها.',
       ),
     }, {
       id: 'followup-app-sets-calendar',
       text: localized(
-        'Noter la première consultation dans l’application fixe automatiquement toutes les dates sérologiques définitives.',
-        'Logging the first consultation in the app automatically establishes a final serology calendar.',
-        'توثيق الاستشارة الأولى في التطبيق يحدد تلقائياً كل مواعيد التحاليل المصلية النهائية.',
+        'Enregistrer la visite dans l’application génère automatiquement le calendrier sérologique final.',
+        'Logging the first visit in the app automatically creates a final serology testing calendar.',
+        'توثيق الزيارة الأولى في التطبيق ينشئ تلقائياً كل مواعيد التحاليل المصلية.',
       ),
     }, {
       id: 'followup-only-if-pep',
       text: localized(
-        'Le suivi ne concerne que les personnes ayant commencé un traitement antirétroviral.',
-        'Follow-up applies exclusively to workers who started antiretroviral medication.',
-        'تقتصر المتابعة فقط على من بدؤوا علاجاً وقائياً مضاداً للفيروسات.',
+        'Le suivi post-AES ne s’applique qu’aux soignants ayant débuté un traitement antirétroviral.',
+        'Post-exposure follow-up applies only to workers who started an antiretroviral PEP regimen.',
+        'تقتصر المتابعة بعد التعرض فقط على من بدؤوا علاجاً وقائياً مضاداً للفيروسات.',
       ),
     }],
     correctOptionId: 'followup-clinician-defined-plan',
@@ -7507,7 +8268,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
     }, {
       optionId: 'followup-app-sets-calendar',
       explanation: localized(
-        'L’application n’établit jamais de calendrier clinique personnalisé ; celui-ci relève uniquement du clinicien et des protocoles validés.',
+        'L’application n’établit أبدًا de calendrier clinique personnalisé ; celui-ci relève uniquement du clinicien et des protocoles validés.',
         'The app never establishes personalized lab schedules; clinicians define follow-up under validated protocols.',
         'لا يحدد التطبيق جداول سريرية شخصية؛ بل يقررها الطبيب ضمن البروتوكولات المعتمدة.',
       ),
@@ -7524,7 +8285,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
     status: 'draft',
     contentCategory: 'clinical',
     review: {
-      version: '1.2.0',
+      version: '1.3.0',
       sourceReferences: ['source-guide-national-aes-2025'],
     },
   }, {
@@ -7541,12 +8302,12 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
       'طابق كل عنصر بالفئة الموافقة له.',
     ),
     hint: localized(
-      'Repérez les volets clinique/thérapeutique, biologique (calendrier défini médicalement), soutien psychologique/continuité, et le mythe « aucun symptôme = terminé ».',
-      'Sort clinical/therapeutic monitoring, clinician-defined lab follow-up, psychological/continuity care, and the “feeling fine = finished” myth.',
-      'ميّز الجانب السريري والعلاجي، والبيولوجي، والدعم النفسي والاستمرارية، وفكرة «غياب الأعراض = انتهاء المتابعة».',
+      'Pour chaque situation, demandez-vous quel type de besoin elle illustre ou s’il s’agit d’une décision autonome non fondée.',
+      'For each situation, ask what kind of support or supervision it illustrates—or whether it represents an unsupported self-decision.',
+      'لكل حالة، تساءل عن نوع الدعم أو الإشراف الذي تمثّله، أو عمّا إذا كانت تمثّل قراراً ذاتياً غير مبرر.',
     ),
     feedback: localized(
-      'Visualiser les 5 volets du suivi aide à comprendre pourquoi l’absence de symptôme ne remplace jamais une réévaluation professionnelle.',
+      'Visualiser les 5 volets du suivi aide à comprendre pourquoi l’absence de symptôme ne remplace أبدًا une réévaluation professionnelle.',
       'Understanding all 5 follow-up dimensions explains why symptom absence never closes medical follow-up independently.',
       'يساعد استيعاب الأبعاد الخمسة على فهم سبب عدم كفاية غياب الأعراض لإنهاء المتابعة.',
     ),
@@ -7586,7 +8347,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
       text: localized('Prescriptions d’analyses biologiques planifiées selon le risque et le protocole.', 'Biological follow-up tests prescribed according to exposure risk and approved protocol.', 'فحوصات مخبرية تُبرمج وتُفسَّر وفق الخطر والبروتوكول المعتمد.'),
     }, {
       id: 'm401-left-psy-cont',
-      text: localized('Soutien psychologique face à l’anxiété et coordination continue avec l’équipe référente.', 'Psychological support for post-exposure stress and sustained coordination with the referring team.', 'دعم نفسي للتوتر بعد الحادث وتنسيق مستمر مع الفريق المرجعي.'),
+      text: localized('Soutien psychologique, confidentialité des échanges et continuité informationnelle avec l’équipe référente.', 'Psychological support, confidential communication, and informational continuity with the referring team.', 'دعم نفسي وسرية التواصل واستمرارية المعلومات مع الفريق المرجعي.'),
     }, {
       id: 'm401-left-myth',
       text: localized('Décider seul d’arrêter les rendez-vous parce que l’on se sent en pleine forme.', 'Stopping scheduled visits independently simply because one feels completely symptom-free.', 'وقف المواعيد ذاتياً لمجرد الشعور الجيد وغياب الأعراض.'),
@@ -7599,7 +8360,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
       text: localized('Volet biologique prescrit (calendrier médical)', 'Physician-led biological follow-up (clinician timetable)', 'البعد المخبري الموصوف (خطة طبية معتمدة)'),
     }, {
       id: 'm401-right-psy-cont',
-      text: localized('Soutien psychologique et continuité de prise en charge', 'Psychological support and organizational continuity', 'الدعم النفسي واستمرارية الرعاية'),
+      text: localized('Soutien psychologique et continuité informationnelle confidentielle', 'Psychological support and confidential informational continuity', 'الدعم النفسي واستمرارية المعلومات والسرية'),
     }, {
       id: 'm401-right-myth',
       text: localized('Idée reçue à écarter (« aucun symptôme ≠ suivi terminé »)', 'Misconception to reject (“no symptoms ≠ follow-up finished”)', 'تصور خاطئ يُرفض («غياب الأعراض ≠ انتهاء المتابعة»)'),
@@ -7615,8 +8376,8 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
     status: 'draft',
     contentCategory: 'clinical',
     review: {
-      version: '1.2.0',
-      sourceReferences: ['source-guide-national-aes-2025', 'source-baraketi-2026'],
+      version: '1.3.0',
+      sourceReferences: ['source-guide-national-aes-2025', 'source-baraketi-2026', 'source-tunisia-privacy-law-2004-63'],
     },
   }, {
     id: 'activity-m401-followup-discontinuation-scenario',
@@ -7699,7 +8460,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
             'يربط الدليل §7.4 المتابعة بمستوى الخطر وحالة المصدر؛ ولا يكفي غياب الأعراض للانقطاع.',
           ),
           correctiveTakeaway: localized(
-            'Ne jamais interrompre un suivi post-AES de sa propre initiative.',
+            'Ne أبدًا interrompre un suivi post-AES de sa propre initiative.',
             'Never discontinue post-AES follow-up unilaterally.',
             'لا توقف المتابعة بعد التعرض بقرار فردي.',
           ),
@@ -8636,7 +9397,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
             'يربط الدليل (ص 22 §8.3) حماية العين والوجه والمئزر باحتمال التلامس والتناثر.',
           ),
           correctiveTakeaway: localized(
-            'Ne jamais figer le même niveau minimal de protection devant un risque d’éclaboussure.',
+            'Ne أبدًا figer le même niveau minimal de protection devant un risque d’éclaboussure.',
             'Never apply a static minimal kit when draining fluid creates splash risk.',
             'لا تثبّت الحد الأدنى من الحماية أمام فعل ينطوي على خطر التناثر.',
           ),
@@ -8719,7 +9480,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
             'السرعة أو الابتعاد بالرأس لا يحميان الأغشية المخاطية من التناثر البيولوجي (§8.3 ص 22).',
           ),
           correctiveTakeaway: localized(
-            'Ne jamais compter sur l’adresse ou la rapidité pour remplacer une barrière de projection.',
+            'Ne أبدًا compter sur l’adresse ou la rapidité pour remplacer une barrière de projection.',
             'Never substitute rushing or posture for facial/eye splash barriers when needed.',
             'لا تعتمد أبداً على السرعة بديلاً عن حواجز حماية العين والوجه عند وجود خطر التناثر.',
           ),
@@ -8752,7 +9513,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
             'تبقى نظافة اليدين ركيزةً ثابتة قبل كل رعاية وبعدها (§8.3) بصرف النظر عن بساطة النشاط السابق.',
           ),
           correctiveTakeaway: localized(
-            'Le socle commun (hygiène des mains) ne saute jamais entre deux tâches, même non sanglantes.',
+            'Le socle commun (hygiène des mains) ne saute أبدًا entre deux tâches, même non sanglantes.',
             'Universal hand hygiene is never skipped between care tasks, even when the first task is dry.',
             'لا تُختصر نظافة اليدين أبداً بين رعايتين حتى لو كانت الأولى جافة وخالية من الدم.',
           ),
@@ -8777,7 +9538,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
             'إغفال نظافة اليدين بين الرعايتين يكسر الأساس المشترك للاحتياطات القياسية (§8.3).',
           ),
           correctiveTakeaway: localized(
-            'Un soin sec ne dispense jamais de l’hygiène des mains avant la prise en charge suivante.',
+            'Un soin sec ne dispense أبدًا de l’hygiène des mains avant la prise en charge suivante.',
             'A dry initial task never removes the requirement for hand hygiene before the next care step.',
             'الرعاية الجافة الأولى لا تعفي أبداً من نظافة اليدين قبل الإجراء التالي.',
           ),
@@ -9149,7 +9910,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
             'يرفض الدليل (§8.3 ص 22) إعادة التغطية ويوصي بحاوية قريبة غير مملوءة بإفراط؛ والتسرع ينقل الخطر لما بعد السحب.',
           ),
           correctiveTakeaway: localized(
-            'Ne jamais démarrer un soin piquant avec un point d’élimination indisponible ou déjà plein.',
+            'Ne أبدًا démarrer un soin piquant avec un point d’élimination indisponible ou déjà plein.',
             'Never start a sharps procedure without a safe, close, un-overfilled collector ready.',
             'لا تبدأ إجراءً بأداة حادة قبل جاهزية حاوية قريبة آمنة غير ممتلئة.',
           ),
@@ -9232,7 +9993,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
             'ينبه الدليل ص 22 (§8.3) إلى عدم ملء الحاويات بإفراط؛ فإدخال أداة في حاوية ممتلئة يعرض للوخز المباشر.',
           ),
           correctiveTakeaway: localized(
-            'Un collecteur plein au seuil n’est plus utilisable : ne jamais tasser ni forcer l’ouverture.',
+            'Un collecteur plein au seuil n’est plus utilisable : ne أبدًا tasser ni forcer l’ouverture.',
             'An overfilled bin must never be forced or tapped down.',
             'الحاوية الممتلئة لا تُستعمل ولا يُضغط محتواها أبداً.',
           ),
@@ -9290,7 +10051,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
             'ترك أداة حادة مستعملة أو إعادة تغطيتها بسرعة يعرض الممرض والزملاء وفريق النظافة للوخز (§8.3).',
           ),
           correctiveTakeaway: localized(
-            'Ne jamais abandonner une aiguille souillée sur un plateau ni la recapuchonner dans l’urgence.',
+            'Ne أبدًا abandonner une aiguille souillée sur un plateau ni la recapuchonner dans l’urgence.',
             'Never leave a contaminated sharp unattended or recap under time pressure.',
             'لا تترك أبداً إبرة مستعملة على الصينية ولا تعد تغطيتها تحت ضغط الوقت.',
           ),
@@ -9335,7 +10096,1083 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
       version: '1.2.0',
       sourceReferences: ['source-guide-national-aes-2025'],
     },
-  }],
+  }, {
+    id: 'activity-m402-dimensions-matching',
+    type: 'matching',
+    prompt: localized(
+      'Associez chaque dimension du suivi post-AES à sa description.',
+      'Match each post-AES follow-up dimension to its description.',
+      'اربط كل بُعد من أبعاد المتابعة بعد التعرض للدم بوصفه.',
+    ),
+    instructions: localized(
+      'Appairez chaque dimension avec ce qu’elle couvre concrètement.',
+      'Pair each dimension with what it concretely covers.',
+      'طابق كل بُعد مع ما يغطيه بشكل ملموس.',
+    ),
+    hint: localized(
+      'Le suivi biologique concerne les examens de laboratoire quand ils sont indiqués ; le soutien psychologique concerne les réactions émotionnelles à l’exposition.',
+      'Biological follow-up concerns laboratory tests when indicated; psychological support concerns emotional reactions to exposure.',
+      'المتابعة المخبرية تتعلق بالفحوصات المخبرية عند الحاجة؛ والدعم النفسي يتصل بالتفاعلات العاطفية تجاه التعرض.',
+    ),
+    feedback: localized(
+      'Les cinq dimensions se complètent sans être cinq étapes obligatoires pour chacun.',
+      'The five dimensions complete each other without being five mandatory steps for everyone.',
+        'تكمل الأبعاد الخمسة بعضها البعض دون أن تكون خمس خطوات إلزامية لكل أحد.',
+    ),
+    feedbackSpec: {
+      outcome: localized(
+        'Association correcte des cinq dimensions aux descriptions.',
+        'Correct association of the five dimensions with their descriptions.',
+        'ربط صحيح للأبعاد الخمسة بالأوصاف.',
+      ),
+      rationale: localized(
+        'Chaque dimension couvre un domaine distinct du suivi professionnel, et l’adaptation individuelle traverse les cinq.',
+        'Each dimension covers a distinct domain of professional follow-up, and individual adaptation crosses all five.',
+        'يغطي كل بُعد مجالاً مختلفاً من المتابعة المهنية، ويمتد التكيّف الفردي عبر الأبعاد الخمسة.',
+      ),
+      correctiveTakeaway: localized(
+        'Ne confondez pas le suivi biologique avec un test automatique pour tous les cas exposés.',
+        'Do not confuse biological follow-up with an automatic test for every exposed case.',
+        'لا تخلط بين المتابعة المخبرية واختبار تلقائي لكل الحالات المعرّضة.',
+      ),
+      clinicalBoundary: localized(
+        'Cette activité ne prescrit aucun examen ni traitement ; elle décrit des catégories éducatives.',
+        'This activity prescribes no test or treatment; it describes educational categories.',
+        'لا يصف هذا النشاط أي فحص أو علاج؛ فهو يصف فئات تعليمية.',
+      ),
+      retryGuidance: localized(
+        'Relisez les descriptions des cinq dimensions avant de réessayer.',
+        'Reread the five dimension descriptions before trying again.',
+        'اقرأ أوصاف الأبعاد الخمسة قبل إعادة المحاولة.',
+      ),
+    },
+    pairingPolicy: 'one_to_one',
+    leftItems: [{
+      id: 'm402-left-clinical',
+      text: localized('Suivi clinique', 'Clinical follow-up', 'المتابعة السريرية'),
+    }, {
+      id: 'm402-left-biological',
+      text: localized('Suivi biologique', 'Biological follow-up', 'المتابعة المخبرية'),
+    }, {
+      id: 'm402-left-therapeutic',
+      text: localized('Suivi thérapeutique', 'Therapeutic follow-up', 'المتابعة العلاجية'),
+    }, {
+      id: 'm402-left-psychological',
+      text: localized('Soutien psychologique', 'Psychological support', 'الدعم النفسي'),
+    }, {
+      id: 'm402-left-informational',
+      text: localized('Continuité informationnelle', 'Informational continuity', 'استمرارية المعلومات'),
+    }],
+    rightItems: [{
+      id: 'm402-right-observation',
+      text: localized('Évaluation et observation professionnelles de l’état de santé', 'Professional assessment and observation of health status', 'التقييم والملاحظة المهنيين لحالة الصحة'),
+    }, {
+      id: 'm402-right-lab',
+      text: localized('Examens de laboratoire quand indiqués par le professionnel', 'Laboratory tests when indicated by the professional', 'فحوصات مخبرية عند الإشارة إليها من قبل المختص'),
+    }, {
+      id: 'm402-right-treatment',
+      text: localized('Tolérance et observance d’un traitement prescrit', 'Tolerance and adherence to prescribed treatment', 'تحمل العلاج والالتزام بالعلاج الموصوف'),
+    }, {
+      id: 'm402-right-support',
+      text: localized('Prise en charge des conséquences émotionnelles de l’exposition', 'Addressing emotional consequences of exposure', 'معالجة العواقب العاطفية للتعرض'),
+    }, {
+      id: 'm402-right-continuity',
+      text: localized('Circulation claire des informations et confidentialité', 'Clear information flow and confidentiality', 'تدفق واضح للمعلومات والسرية'),
+    }],
+    correctPairs: [
+      { leftId: 'm402-left-clinical', rightId: 'm402-right-observation' },
+      { leftId: 'm402-left-biological', rightId: 'm402-right-lab' },
+      { leftId: 'm402-left-therapeutic', rightId: 'm402-right-treatment' },
+      { leftId: 'm402-left-psychological', rightId: 'm402-right-support' },
+      { leftId: 'm402-left-informational', rightId: 'm402-right-continuity' },
+    ],
+    retryPolicy: { allowRetry: true },
+    objectiveIds: ['objective-followup-five-dimensions'],
+    status: 'draft',
+    contentCategory: 'clinical',
+    review: {
+      version: '0.1.0',
+      sourceReferences: ['source-guide-national-aes-2025'],
+    },
+  }, {
+    id: 'activity-m402-two-pathways-scenario',
+    type: 'scenario_branch',
+    prompt: localized(
+      'Deux infirmières vivent la même exposition. L’une a un suivi planifié, l’autre non. Comparez leurs parcours sans présumer de la conduite clinique.',
+      'Two nurses experience the same exposure. One has planned follow-up, the other does not. Compare their pathways without presuming clinical action.',
+        'تعيش ممرضتان نفس التعرض. لدى إحداهما متابعة مخططة، والأخرى لا. قارن بين مساريهما دون افتراض الإجراء السريري.',
+    ),
+    instructions: localized(
+      'Choisissez une option, lisez le retour, puis réfléchissez à la responsabilité du professionnel.',
+      'Choose an option, read the feedback, then reflect on the professional’s responsibility.',
+        'اختر خيارًا، اقرأ الملاحظات، ثم فكر في مسؤولية المختص.',
+    ),
+    hint: localized(
+      'Le suivi relève du professionnel habilité ; l’infirmière signale et reste en contact sans décider des examens.',
+        'Follow-up belongs to the authorized professional; the nurse reports and stays in contact without deciding on tests.',
+        'المتابعة تختص بالمختص المخول؛ والممرضة تبلغ وتبقى على اتصال دون اتخاذ قرارات بشأن الفحوصات.',
+    ),
+    feedback: localized(
+      'Chaque situation mérite une évaluation professionnelle; l’absence de rendez-vous écrit ne signifie pas l’absence de suivi.',
+        'Each situation deserves professional evaluation; lack of a written appointment does not mean absence of follow-up.',
+        'تحتاج كل حالة لتقييم مهني؛ وعدم وجود موعد مكتوب لا يعني غياب المتابعة.',
+    ),
+    feedbackSpec: {
+      outcome: localized(
+        'Reconnaître que le suivi varie selon la situation sans calendrier universel.',
+        'Recognize that follow-up varies by situation without a universal schedule.',
+        'التعرّف على أن المتابعة تختلف حسب الحالة دون جدول ثابت.',
+      ),
+      rationale: localized(
+        'Le suivi est adapté au type d’exposition, au statut de la source et aux besoins personnels, coordonné par le professionnel.',
+        'Follow-up is adapted to exposure type, source status, and personal needs, coordinated by the professional.',
+        'تُكيّف المتابعة حسب نوع التعرض وحالة المصدر والاحتياجات الشخصية، ومنسقة من قبل المختص.',
+      ),
+      correctiveTakeaway: localized(
+        'Chaque professionnel peut avoir un suivi différent adapté à sa situation.',
+        'Each professional may have a different follow-up adapted to their situation.',
+        'قد يكون لكل مهني متابعة مختلفة تُكيّف حسب وضعه.',
+      ),
+      clinicalBoundary: localized(
+        'Ce scénario ne choisit aucun examen, traitement ou calendrier.',
+        'This scenario chooses no test, treatment or schedule.',
+        'لا يختار هذا السيناريو أي فحص أو علاج أو جدول.',
+      ),
+      retryGuidance: localized(
+        'Relisez la section sur l’adaptation individuelle avant de réessayer.',
+        'Reread the individual adaptation section before trying again.',
+        'اقرأ قسم التكيّف الفردي قبل إعادة المحاولة.',
+      ),
+    },
+    scenarioLabel: localized(
+      'Cas fictif : deux infirmières, même exposition',
+      'Fictional case: two nurses, same exposure',
+        'حالة افتراضية: ممرضتان، نفس التعرض',
+    ),
+    branches: [{
+      id: 'm402-branch-same-pathway',
+      label: localized('Même suivi pour les deux', 'Same follow-up for both', 'نفس المتابعة للممرضتين'),
+      outcomeText: localized('Chaque situation mérite une évaluation professionnelle adaptée.', 'Each situation deserves adapted professional evaluation.', 'تحتاج كل حالة لتقييم مهني ملائم.'),
+      nextBranchId: undefined,
+    }, {
+      id: 'm402-branch-adapted-pathway',
+      label: localized('Suivi adapté par le professionnel', 'Follow-up adapted by the professional', 'متابعة مكيّفة من قبل المختص'),
+      outcomeText: localized('Le suivi est adapté à chaque situation par le professionnel habilité.', 'Follow-up is adapted to each situation by the authorized professional.', 'تُكيّف المتابعة حسب كل حالة بواسطة المختص المخول.'),
+      nextBranchId: undefined,
+    }],
+    initialBranchId: 'm402-branch-adapted-pathway',
+    terminalBranchIds: ['m402-branch-same-pathway', 'm402-branch-adapted-pathway'],
+    fictionalCase: true,
+    initialNodeId: 'm402-node-start',
+    nodes: [{
+      id: 'm402-node-start',
+      text: localized(
+        'Infirmière A et infirmière B subissent toutes deux une piqûre accidentelle au doigt. Infirmière A a un rendez-vous de suivi dans trois jours ; infirmière B n’a aucun rendez-vous écrit. Que devriez-vous comprendre de ces deux parcours ?',
+        'Nurse A and Nurse B both suffer an accidental finger prick. Nurse A has a follow-up appointment in three days; Nurse B has no written appointment. What should you understand about these two pathways?',
+        'تعرضت الممرضة أ والممرضة ب لوخزة إصبع عرضية. لدى الممرضة أ موعد متابعة بعد ثلاثة أيام؛ وليس لدى الممرضة ب أي موعد مكتوب. ماذا يجب أن تفهم عن هذين المسارين؟',
+      ),
+      choices: [{
+        id: 'm402-choice-same-pathway',
+        text: localized(
+          'Les deux infirmières devraient recevoir exactement le même suivi, avec les mêmes examens et le même calendrier.',
+          'Both nurses should receive exactly the same follow-up, with the same tests and schedule.',
+          'يجب أن تتلقى الممرضتان نفس المتابعة بالضبط، مع نفس الفحوصات والجدول نفسه.',
+        ),
+        feedback: {
+          rationale: localized(
+            'Chaque suivi est adapté à la situation individuelle ; il n’y a pas de calendrier uniforme pour tous.',
+            'Each follow-up is adapted to the individual situation; there is no uniform schedule for everyone.',
+            'يتم تكييف كل متابعة حسب الحالة الفردية؛ ولا يوجد جدول موحد للجميع.',
+          ),
+          correctiveTakeaway: localized(
+            'L’absence de rendez-vous écrit ne signifie pas l’absence de suivi ; le professionnel décide de la suite.',
+            'Lack of a written appointment does not mean absence of follow-up; the professional decides what comes next.',
+            'عدم وجود موعد مكتوب لا يعني غياب المتابعة؛ ويقرر المختص الخطوات التالية.',
+          ),
+          clinicalBoundary: localized(
+            'Ce scénario ne choisit aucun examen, traitement ou calendrier.',
+            'This scenario chooses no test, treatment or schedule.',
+            'لا يختار هذا السيناريو أي فحص أو علاج أو جدول.',
+          ),
+        },
+        nextNodeId: 'm402-node-corrected',
+      }, {
+        id: 'm402-choice-adapted-pathway',
+        text: localized(
+          'Chaque infirmière peut avoir un suivi différent adapté à sa situation, coordonné par le professionnel habilité.',
+          'Each nurse may have a different follow-up adapted to her situation, coordinated by the authorized professional.',
+          'قد يكون لكل ممرضة متابعة مختلفة تُكيّف حسب وضعها، ومنسقة من قبل المختص المخول.',
+        ),
+        feedback: {
+          rationale: localized(
+            'Correct. Le suivi est adapté au type d’exposition, au statut de la source et aux besoins personnels, sans calendrier imposé à tous.',
+            'Correct. Follow-up is adapted to exposure type, source status, and personal needs, without a schedule imposed on everyone.',
+            'صحيح. تُكيّف المتابعة حسب نوع التعرض وحالة المصدر والاحتياجات الشخصية، دون جدول مفروض على الجميع.',
+          ),
+          correctiveTakeaway: localized(
+            'Le suivi varie selon chaque situation et reste sous la responsabilité du professionnel.',
+            'Follow-up varies by situation and remains the professional’s responsibility.',
+            'تختلف المتابعة حسب كل حالة وتظل مسؤولية المختص.',
+          ),
+          clinicalBoundary: localized(
+            'Aucun examen ou traitement n’est choisi dans ce scénario.',
+            'No test or treatment is chosen in this scenario.',
+            'لا يُختار أي فحص أو علاج في هذا السيناريو.',
+          ),
+        },
+        nextNodeId: 'm402-node-terminal',
+      }],
+    }, {
+      id: 'm402-node-corrected',
+      text: localized(
+        'Après cette correction, que retenez-vous sur le suivi des deux infirmières ?',
+        'After this correction, what do you remember about the two nurses’ follow-up?',
+        'بعد هذا التصحيح، ماذا تتذكر عن متابعة الممرضتين؟',
+      ),
+      choices: [{
+        id: 'm402-choice-corrected-final',
+        text: localized(
+          'Le suivi est adapté à chaque situation et coordonné par le professionnel habilité.',
+          'Follow-up is adapted to each situation and coordinated by the authorized professional.',
+          'المتابعة تُكيّف حسب كل حالة وتُنسق بواسطة المختص المخول.',
+        ),
+        feedback: {
+          rationale: localized(
+            'Bien. Les deux parcours sont valides tant qu’ils sont encadrés par le professionnel.',
+            'Good. Both pathways are valid as long as they are supervised by the professional.',
+            'جيد. كلا المسارين صالحان طالما كانا تحت إشراف المختص.',
+          ),
+          correctiveTakeaway: localized(
+            'Adaptation individuelle et responsabilité professionnelle.',
+            'Individual adaptation and professional responsibility.',
+            'التكيّف الفردي والمسؤولية المهنية.',
+          ),
+          clinicalBoundary: localized(
+            'Aucune décision clinique n’est prise ici.',
+            'No clinical decision is made here.',
+            'لا يُتخذ أي قرار سريري هنا.',
+          ),
+        },
+        nextNodeId: 'm402-node-terminal',
+      }],
+    }, {
+      id: 'm402-node-terminal',
+      text: localized('Compris', 'Understood', 'مفهوم'),
+      choices: [],
+      terminal: {
+        state: 'completed',
+        debrief: localized(
+          'Le suivi médical après une AES coordonne cinq dimensions complémentaires, adaptées à chaque situation par le professionnel habilité, sans calendrier fixe ni test automatique.',
+          'Medical follow-up after an AES coordinates five complementary dimensions, adapted to each situation by the authorized professional, without a fixed schedule or automatic test.',
+          'تنسق المتابعة الطبية بعد حادث التعرض للدم خمسة أبعاد متكاملة، تُكيّف حسب كل حالة بواسطة المختص المخول، دون جدول ثابت أو اختبار تلقائي.',
+        ),
+      },
+    }],
+    retryPolicy: { allowRetry: true },
+    objectiveIds: ['objective-followup-five-dimensions'],
+    status: 'draft',
+    contentCategory: 'clinical',
+    review: {
+      version: '0.1.0',
+      sourceReferences: ['source-guide-national-aes-2025'],
+    },
+  }, {
+    id: 'activity-m402-constructed-recall',
+    type: 'constructed_recall',
+    prompt: localized(
+      'Sans relire les sections précédentes, citez de mémoire les cinq dimensions du suivi médical après une AES.',
+      'Without rereading the earlier sections, name from memory the five dimensions of medical follow-up after an AES.',
+        'دون إعادة قراءة الأقسام السابقة، سمّ من الذاكرة الأبعاد الخمسة للمتابعة الطبية بعد حادث التعرض للدم.',
+    ),
+    instructions: localized(
+      'Formulez les cinq dimensions avec vos propres mots, puis comparez avec le résumé ci-dessous.',
+      'State the five dimensions in your own words, then compare with the summary below.',
+        'صيغ الأبعاد الخمسة بكلماتك، ثم قارن مع الملخص أدناه.',
+    ),
+    modelAnswer: localized(
+      '1. Suivi clinique (évaluation et observation professionnelles). 2. Suivi biologique (examens de laboratoire quand indiqués). 3. Suivi thérapeutique (tolérance et observance si traitement prescrit). 4. Soutien psychologique (conséquences émotionnelles de l’exposition). 5. Continuité informationnelle et communicationnelle (communication claire, confidentialité, coordination).',
+        '1. Clinical follow-up (professional assessment and observation). 2. Biological follow-up (laboratory tests when indicated). 3. Therapeutic follow-up (tolerance and adherence if treatment prescribed). 4. Psychological support (emotional consequences of exposure). 5. Informational and communication continuity (clear communication, confidentiality, coordination).',
+        '1. المتابعة السريرية (التقييم والملاحظة المهنيين). 2. المتابعة المخبرية (فحوصات مخبرية عند الحاجة). 3. المتابعة العلاجية (تحمل العلاج والالتزام إذا وُصف علاج). 4. الدعم النفسي (العواقب العاطفية للتعرض). 5. استمرارية المعلومات والاتصال (اتصال واضح، سرية، تنسيق).',
+    ),
+    comparisonGuidance: localized(
+      'Vérifiez que vous avez nommé les cinq dimensions sans confondre le suivi biologique avec un test obligatoire pour tous.',
+        'Check that you named the five dimensions without confusing biological follow-up with a mandatory test for everyone.',
+        'تحقق من أنك سمّيت الأبعاد الخمسة دون خلط المتابعة المخبرية باختبار إلزامي للجميع.',
+    ),
+    reflectionPrompt: localized(
+      'Pourquoi est-il important que le suivi soit adapté à chaque situation plutôt que identique pour tous ?',
+        'Why is it important that follow-up be adapted to each situation rather than identical for everyone?',
+        'لماذا من المهم أن تُكيّف المتابعة حسب كل حالة بدلاً من أن تكون متطابقة للجميع؟',
+    ),
+    feedback: localized(
+      'Les cinq dimensions sont : suivi clinique, suivi biologique, suivi thérapeutique (si prescrit), soutien psychologique et continuité informationnelle.',
+        'The five dimensions are: clinical follow-up, biological follow-up, therapeutic follow-up (if prescribed), psychological support, and informational continuity.',
+        'الأبعاد الخمسة هي: المتابعة السريرية، والمتابعة المخبرية، والمتابعة العلاجية (إذا وُصفت)، والدعم النفسي، واستمرارية المعلومات.',
+    ),
+    feedbackSpec: {
+      outcome: localized(
+        'Nommer les cinq dimensions de mémoire.',
+        'Name the five dimensions from memory.',
+        'تسمية الأبعاد الخمسة من الذاكرة.',
+      ),
+      rationale: localized(
+        'Chaque dimension couvre un domaine distinct du suivi professionnel.',
+        'Each dimension covers a distinct domain of professional follow-up.',
+        'يغطي كل بُعد مجالاً مختلفاً من المتابعة المهنية.',
+      ),
+      correctiveTakeaway: localized(
+        'Récapitulatif : clinique, biologique, thérapeutique, psychologique, informationnel.',
+        'Recap: clinical, biological, therapeutic, psychological, informational.',
+        'ملخص: سريري، مخبري، علاجي، نفسي، معلوماتي.',
+      ),
+      clinicalBoundary: localized(
+        'Cette activité ne prescrit aucun examen ni traitement ; elle décrit des catégories éducatives.',
+        'This activity prescribes no test or treatment; it describes educational categories.',
+        'لا يصف هذا النشاط أي فحص أو علاج؛ فهو يصف فئات تعليمية.',
+      ),
+      retryGuidance: localized(
+        'Relisez les cinq descriptions de dimensions avant de réessayer.',
+        'Reread the five dimension descriptions before trying again.',
+        'اقرأ أوصاف الأبعاد الخمسة قبل إعادة المحاولة.',
+      ),
+    },
+    objectiveIds: ['objective-followup-five-dimensions'],
+    status: 'draft',
+    contentCategory: 'clinical',
+    review: {
+      version: '0.1.0',
+      sourceReferences: ['source-guide-national-aes-2025'],
+    },
+  }, {
+    id: 'activity-m403-results-comparison',
+    type: 'multi_select',
+    prompt: localized(
+      'Quelles informations relèvent de votre observation directe en tant que personne exposée ?',
+      'Which pieces of information fall under your direct observation as the exposed person?',
+      'أي المعطيات تدخل تحت ملاحظتك المباشرة كشخص معرّض؟',
+    ),
+    instructions: localized(
+      'Sélectionnez tous les énoncés que vous, en tant que personne exposée, pouvez observer ou rapporter vous-même. Les autres relèvent de l’interprétation professionnelle.',
+      'Select all statements that you, as the exposed person, can observe or report yourself. The others require professional interpretation.',
+        'حدد جميع العبارات التي يمكنك، كشخص معرّض، ملاحظتها أو الإبلاغ عنها بنفسك. وما سواها يدخل في نطاق التفسير المهني.',
+    ),
+    hint: localized(
+      'Concentrez-vous sur ce que vous voyez, ressentez et signalez : circonstances de l’exposition, sensation, signalement. Le sens clinique et la décision relèvent du professionnel.',
+      'Focus on what you see, feel and report: exposure circumstances, sensation, reporting. Clinical meaning and decisions belong to the professional.',
+        'ركّز على ما تراه وتشعر به وتبلغ عنه: ظروف التعرض والإحساس والإبلاغ. والدلالة السريرية والقرار من شأن المختص.',
+    ),
+    feedback: localized(
+      'Les circonstances factuelles, ce que vous ressentez et le signalement relèvent de vous. Le sens clinique du résultat, le diagnostic et la décision de suivi relèvent exclusivement du professionnel.',
+      'Factual circumstances, what you feel, and reporting fall to you. The clinical meaning of the result, diagnosis and follow-up decision belong exclusively to the professional.',
+        'الظروف الواقعية، وما تشعر به، والإبلاغ تقع عليك. والدلالة السريرية للنتيجة والتشخيص وقرار المتابعة تقع حصرًا على المختص.',
+    ),
+    feedbackSpec: {
+      outcome: localized(
+        'Identifier les faits observables par la personne exposée, distincts de l’interprétation clinique.',
+        'Identify observable facts by the exposed person, distinct from clinical interpretation.',
+        'تحديد الوقائع الملحوظة من قبل الشخص المعرّض، والمعينة من التفسير السريري.',
+      ),
+      rationale: localized(
+        'La séparation entre faits rapportés et interprétation professionnelle préserve la responsabilité du clinicien et évite l’auto-interprétation.',
+        'Separating reported facts from professional interpretation preserves clinician responsibility and prevents self-interpretation.',
+        'فصل الوقائع المبلغ عنها عن التفسير المهني يحافظ على مسؤولية الطبيب ويمنع التفسير الذاتي.',
+      ),
+      correctiveTakeaway: localized(
+        'Vous rapportez les circonstances et les symptômes ; le professionnel interprète le résultat et décide de la suite.',
+        'You report circumstances and symptoms; the professional interprets the result and decides next steps.',
+        'تبلغ عن الظروف والأعراض؛ ويفسر المختص النتيجة ويقرر الخطوات التالية.',
+      ),
+      clinicalBoundary: localized(
+        'Cette activité ne permet ni de poser un diagnostic ni de décider de la conduite du suivi.',
+        'This activity does not allow diagnosing or deciding on follow-up management.',
+        'لا تتيح هذه النشاط التشخيص ولا اتخاذ قرار إدارة المتابعة.',
+      ),
+      retryGuidance: localized(
+        'Relisez la distinction entre ce que vous observez et ce qu’interprète le professionnel avant de réessayer.',
+        'Reread the distinction between what you observe and what the professional interprets before trying again.',
+        'اقرأ التمييز بين ما تلاحظه وما يفسره المختص قبل إعادة المحاولة.',
+      ),
+    },
+    options: [{
+      id: 'm403-opt-circumstances',
+      text: localized(
+        'Les circonstances factuelles de l’exposition (geste, matériel, zone corporelle, moment)',
+        'The factual circumstances of the exposure (action, equipment, body area, time)',
+        'الظروف الواقعية للتعرض (الإجراء، المعدات، منطقة الجسم، التوقيت)',
+      ),
+    }, {
+      id: 'm403-opt-sensation',
+      text: localized(
+        'Ce que vous ressentez (douleur, anxiété, difficulté à reprendre le travail)',
+        'What you feel (pain, anxiety, difficulty returning to work)',
+        'ما تشعر به (ألم، قلق، صعوبة في العودة إلى العمل)',
+      ),
+    }, {
+      id: 'm403-opt-reporting',
+      text: localized(
+        'Le fait de signaler l’événement à l’équipe de soins',
+        'Reporting the event to the care team',
+        'الإبلاغ عن الحدث لفريق الرعاية',
+      ),
+    }, {
+      id: 'm403-opt-clinical-meaning',
+      text: localized(
+        'Le sens clinique du résultat (ce qu’il dit de l’état de santé)',
+        'The clinical meaning of the result (what it says about health status)',
+        'الدلالة السريرية للنتيجة (ما تقوله عن الحالة الصحية)',
+      ),
+    }, {
+      id: 'm403-opt-diagnosis',
+      text: localized(
+        'Le diagnostic d’infection basé sur le résultat',
+        'Diagnosis of infection based on the result',
+        'تشخيص العدوى بناءً على النتيجة',
+      ),
+    }, {
+      id: 'm403-opt-followup-decision',
+      text: localized(
+        'La décision de continuer, d’adapter ou d’arrêter le suivi',
+        'The decision to continue, adapt or stop follow-up',
+        'قرار الاستمرار في المتابعة أو تكييفها أو وقفها',
+      ),
+    }],
+    correctOptionIds: ['m403-opt-circumstances', 'm403-opt-sensation', 'm403-opt-reporting'],
+    minimumSelections: 1,
+    maximumSelections: 3,
+    optionFeedback: [{
+      optionId: 'm403-opt-clinical-meaning',
+      explanation: localized(
+        'Le sens clinique du résultat relève de l’interprétation professionnelle, pas de l’observation directe.',
+        'The clinical meaning of the result requires professional interpretation, not direct observation.',
+        'الدلالة السريرية للنتيجة تتطلب التفسير المهني، لا الملاحظة المباشرة.',
+      ),
+    }, {
+      optionId: 'm403-opt-diagnosis',
+      explanation: localized(
+        'Le diagnostic est de la compétence exclusive du professionnel dûment autorisé.',
+        'Diagnosis is the exclusive competence of the appropriately authorized professional.',
+        'التشخيص من كفاءة المختص المخول حصرًا.',
+      ),
+    }, {
+      optionId: 'm403-opt-followup-decision',
+      explanation: localized(
+        'La décision de poursuite ou d’arrêt du suivi appartient au professionnel, أبدًا à la personne exposée seule.',
+        'The decision to continue or stop follow-up belongs to the professional, never to the exposed person alone.',
+        'قرار الاستمرار في المتابعة أو وقفها يعود للمختص، أبدًا إلى الشخص المعرّض وحده.',
+      ),
+    }],
+    retryPolicy: { allowRetry: true },
+    objectiveIds: ['objective-followup-results-interpretation'],
+    status: 'draft',
+    contentCategory: 'clinical',
+    review: {
+      version: '0.1.0',
+      sourceReferences: ['source-guide-national-aes-2025'],
+    },
+  }, {
+    id: 'activity-m403-questions-constructed-recall',
+    type: 'constructed_recall',
+    prompt: localized(
+      'Avant votre prochaine consultation, formulez une ou deux questions claires et sans blame à adresser à votre clinicien. Par exemple : “Que signifie ce résultat dans mon cas ?”, “Pourquoi un nouvel examen est-il proposé ?”, “Quand dois-je revenir ?”.',
+      'Before your next consultation, formulate one or two clear, non-blaming questions to address to your clinician. For example: “What does this result mean in my case?”, “Why is a new examination proposed?”, “When should I come back?”.',
+        'قبل استشارتك القادمة، صغ سؤالًا واحدًا أو سؤالين واضحين وغير لومانيين لتوجيههما إلى طبيبك المعالج. على سبيل المثال: « ماذا تعني هذه النتيجة في حالتي؟ »، « لماذا يُقترح فحص جديد؟ »، « متى أعود؟ ».',
+    ),
+    instructions: localized(
+      'Écrivez vos questions avec vos propres mots, puis comparez avec le modèle ci-dessous. Ce que vous écrivez ici n’est pas enregistré ni évalué.',
+      'Write your questions in your own words, then compare with the model below. What you write here is not recorded or evaluated.',
+        'اكتب أسئلتك بكلماتك، ثم قارن مع النموذج أدناه. ما تكتبه هنا لا يُسجل ولا يُقيّم.',
+    ),
+    modelAnswer: localized(
+      '1. Que signifie ce résultat dans ma situation personnelle ? 2. Pourquoi cet examen supplémentaire est-il proposé, et qu’apportera-t-il ? 3. Quand dois-je revenir pour la prochaine étape du suivi ?',
+      '1. What does this result mean in my personal situation? 2. Why is this additional examination proposed, and what will it add? 3. When should I come back for the next step of follow-up?',
+        '1. ماذا تعني هذه النتيجة في وضعي الشخصي؟ 2. لماذا يُقترح هذا الفحص التكميلي، وماذا سيضيف؟ 3. متى أعود للخطوة التالية من المتابعة؟',
+      ),
+    comparisonGuidance: localized(
+      'Vérifiez que vos questions sont claires, sans blame, et adressées au clinicien. Évitez d’interpréter vous-même le résultat ou de décider de modifier le suivi.',
+      'Check that your questions are clear, non-blaming, and addressed to the clinician. Avoid interpreting the result yourself or deciding to modify follow-up.',
+        'تحقق من أن أسئلتك واضحة، وغير لومانية، وموجهة إلى الطبيب المعالج. وتجنب تفسير النتيجة بنفسك أو اتخاذ قرار بتعديل المتابعة.',
+      ),
+    reflectionPrompt: localized(
+      'Pourquoi est-il préférable de poser des questions au clinicien plutôt que d’interpréter le résultat soi-même ?',
+      'Why is it preferable to ask the clinician questions rather than interpret the result yourself?',
+        'لماذا من الأفضل طرح الأسئلة على الطبيب المعالج بدلاً من تفسير النتيجة بنفسك؟',
+      ),
+    feedback: localized(
+      'Posez des questions claires et sans blame à votre clinicien. L’interprétation et la décision de suivi restent de sa responsabilité.',
+      'Ask clear, non-blaming questions to your clinician. Interpretation and follow-up decision remain their responsibility.',
+        'اطرح أسئلة واضحة وغير لومانية على طبيبك المعالج. ويبقى التفسير وقرار المتابعة مسؤولية الطبيب.',
+    ),
+    feedbackSpec: {
+      outcome: localized(
+        'Formuler une ou deux questions claires et non-blamantes pour le clinicien.',
+        'Formulate one or two clear, non-blaming questions for the clinician.',
+        'صياغة سؤال أو سؤالين واضحين وغير لومانيين للطبيب.',
+      ),
+      rationale: localized(
+        'Préparer des questions permet d’obtenir l’interprétation professionnelle sans s’autodiagnostiquer ni modifier le suivi seul.',
+        'Preparing questions allows obtaining professional interpretation without self-diagnosing or modifying follow-up alone.',
+        'إعداد الأسئلة يتيح الحصول على التفسير المهني دون التشخيص الذاتي أو تعديل المتابعة وحدك.',
+      ),
+      correctiveTakeaway: localized(
+        'Vos questions servent le dialogue avec le professionnel ; elles ne remplacent pas son jugement.',
+        'Your questions serve the dialogue with the professional; they do not replace their judgment.',
+        'تساعد أسئلتك في الحوار مع المختص؛ ولا تحل محل حكمه.',
+      ),
+      clinicalBoundary: localized(
+        'Cette activité est privée et non enregistrée. Elle ne constitue pas un avis médical ni une décision de suivi.',
+        'This activity is private and not recorded. It does not constitute medical advice or a follow-up decision.',
+        'هذه النشاط خاصة وغير مسجلة. ولا تشكل نصيحة طبية ولا قرار متابعة.',
+      ),
+      retryGuidance: localized(
+        'Relisez l’exemple de questions avant de reformuler les vôtres.',
+        'Reread the example questions before reformulating yours.',
+        'اقرأ مثال الأسئلة قبل إعادة صياغة أسئلتك.',
+      ),
+    },
+    objectiveIds: ['objective-followup-results-interpretation'],
+    status: 'draft',
+    contentCategory: 'clinical',
+    review: {
+      version: '0.1.0',
+      sourceReferences: ['source-guide-national-aes-2025'],
+    },
+  }, {
+    id: 'activity-m403-scenario-branch',
+    type: 'scenario_branch',
+    prompt: localized(
+      'Une infirmière reçoit un résultat intermédiaire rassurant après une exposition percutanée. Elle est tentée de sauter son prochain rendez-vous de suivi. Que doit-elle comprendre ?',
+      'A nurse receives a reassuring intermediate result after a percutaneous exposure. She is tempted to skip her next follow-up appointment. What should she understand?',
+        'تتلقى ممرضة نتيجة وسطية مطمئنة بعد تعرض عبر الجلد. وترغب في تفويت موعد متابعتها القادمة. ماذا يجب أن تفهم؟',
+    ),
+    instructions: localized(
+      'Choisissez une option, lisez le retour, puis réfléchissez à la responsabilité du professionnel.',
+      'Choose an option, read the feedback, then reflect on the professional’s responsibility.',
+        'اختر خيارًا، اقرأ الملاحظات، ثم فكر في مسؤولية المختص.',
+    ),
+    hint: localized(
+      'Le suivi se poursuit quelle que soit l’apparence rassurante du résultat. La décision revient au professionnel habilité.',
+      'Follow-up continues regardless of how reassuring the result appears. The decision belongs to the appropriately authorized professional.',
+        'تستمر المتابعة بغض النظر عن مدى طمأنة النتيجة. ويقرر قرار المتابعة المختص المخول.',
+    ),
+    feedback: localized(
+      'Un résultat rassurant n’autorise pas d’arrêter le suivi seul. La décision d’adapter ou de mettre fin au suivi revient exclusivement au professionnel.',
+      'A reassuring result does not authorize stopping follow-up alone. The decision to adapt or end follow-up belongs exclusively to the professional.',
+        'لا تخول النتيجة المطمئنة التوقف عن المتابعة وحدك. ويرجع قرار تكييف أو إنهاء المتابعة حصرًا إلى المختص.',
+    ),
+    feedbackSpec: {
+      outcome: localized(
+        'Reconnaître qu’un résultat rassurant n’arrête pas le suivi et que la décision revient au professionnel.',
+        'Recognize that a reassuring result does not stop follow-up and that the decision belongs to the professional.',
+        'التعرف على أن النتيجة المطمئنة لا توقف المتابعة وأن القرار يعود للمختص.',
+      ),
+      rationale: localized(
+        'Le suivi est adapté à chaque situation par le professionnel ; l’apparence rassurante d’un résultat n’est pas une autorisation d’interrompre.',
+        'Follow-up is adapted to each situation by the professional; a reassuring appearance of a result is not authorization to interrupt.',
+        'تُكيّف المتابعة لكل حالة بواسطة المختص؛ والمظهر المطمئن للنتيجة ليس تفويضًا بمقاطعتها.',
+      ),
+      correctiveTakeaway: localized(
+        'Maintenir le rendez-vous de suivi et en parler au professionnel.',
+        'Keep the follow-up appointment and discuss it with the professional.',
+        'الحفاظ على موعد المتابعة ومناقشته مع المختص.',
+      ),
+      clinicalBoundary: localized(
+        'Ce scénario est fictif et pédagogique. Il ne décide pas de la conduite clinique ni du suivi médical.',
+        'This scenario is fictional and educational. It does not decide clinical management or medical follow-up.',
+        'هذا السيناريو افتراضي وتعليمي. ولا يقرر الإدارة السريرية ولا المتابعة الطبية.',
+      ),
+      retryGuidance: localized(
+        'Relisez la section sur le résultat rassurant avant de réessayer.',
+        'Reread the section on reassuring results before trying again.',
+        'اقرأ قسم النتيجة المطمئنة قبل إعادة المحاولة.',
+      ),
+    },
+    scenarioLabel: localized(
+      'Cas fictif : infirmière tentée de sauter le suivi',
+      'Fictional case: nurse tempted to skip follow-up',
+        'حالة افتراضية: ممرضة تميل إلى تفويت المتابعة',
+    ),
+    branches: [{
+      id: 'm403-branch-skip',
+      label: localized('Sauter le rendez-vous car le résultat est rassurant', 'Skip the appointment because the result is reassuring', 'تجاوز الموعد لأن النتيجة مطمئنة'),
+      outcomeText: localized(
+        'Le résultat rassurant ne signifie pas que le suivi est terminé. Le rendez-vous doit être maintenu et discuté avec le professionnel.',
+        'The reassuring result does not mean follow-up is over. The appointment should be kept and discussed with the professional.',
+        'لا تعني النتيجة المطمئنة انتهاء المتابعة. ويجب الحفاظ على الموعد ومناقشته مع المختص.',
+      ),
+      nextBranchId: 'm403-node-corrected',
+    }, {
+      id: 'm403-branch-keep',
+      label: localized('Maintenir le rendez-vous et en parler au professionnel', 'Keep the appointment and discuss with the professional', 'الحفاظ على الموعد والمناقشة مع المختص'),
+      outcomeText: localized(
+        'C’est la bonne attitude. Le suivi est adapté par le professionnel ; vous restez en contact et préparez vos questions.',
+        'That is the right attitude. Follow-up is adapted by the professional; you stay in contact and prepare your questions.',
+        'هذه هي الموقف الصحيح. وتُكيّف المتابعة بواسطة المختص؛ وتبقى على اتصال وتُحضّر أسئلتك.',
+      ),
+      nextBranchId: 'm403-node-terminal',
+    }],
+    initialBranchId: 'm403-branch-skip',
+    terminalBranchIds: ['m403-node-corrected', 'm403-node-terminal'],
+    fictionalCase: true,
+    initialNodeId: 'm403-node-start',
+    nodes: [{
+      id: 'm403-node-start',
+      text: localized(
+        'Une infirmière reçoit un résultat intermédiaire rassurant après une exposition percutanée. Elle est tentée de sauter son prochain rendez-vous de suivi, en se disant que tout va bien. Que doit-elle comprendre ?',
+        'A nurse receives a reassuring intermediate result after a percutaneous exposure. She is tempted to skip her next follow-up appointment, thinking everything is fine. What should she understand?',
+        'تتلقى ممرضة نتيجة وسطية مطمئنة بعد تعرض عبر الجلد. وترغب في تفويت موعد متابعتها القادمة، قائلة إن كل شيء على ما يرام. ماذا يجب أن تفهم؟',
+      ),
+      choices: [{
+        id: 'm403-choice-skip',
+        text: localized(
+          'Sauter le rendez-vous : le résultat est rassurant, donc le suivi n’est plus nécessaire.',
+          'Skip the appointment: the result is reassuring, so follow-up is no longer necessary.',
+          'تجاوز الموعد: النتيجة مطمئنة، لذا لم تعد المتابعة ضرورية.',
+        ),
+        feedback: {
+          rationale: localized(
+            'Un résultat rassurant ne clôture pas le suivi. Seul le professionnel peut décider de l’arrêter après évaluation.',
+            'A reassuring result does not close follow-up. Only the professional can decide to end it after evaluation.',
+            'لا تُغلق النتيجة المطمئنة المتابعة. ولا يقرر إنهاءها إلا المختص بعد التقييم.',
+          ),
+          correctiveTakeaway: localized(
+            'Maintenir le rendez-vous et en discuter avec le professionnel.',
+            'Keep the appointment and discuss it with the professional.',
+            'الحفاظ على الموعد ومناقشته مع المختص.',
+          ),
+          clinicalBoundary: localized(
+            'Aucune décision clinique n’est prise ici.',
+            'No clinical decision is made here.',
+            'لا يُتخذ أي قرار سريري هنا.',
+          ),
+        },
+        nextNodeId: 'm403-node-corrected',
+      }, {
+        id: 'm403-choice-keep',
+        text: localized(
+          'Maintenir le rendez-vous et en parler au professionnel, car le suivi est adapté par lui.',
+          'Keep the appointment and discuss with the professional, because follow-up is adapted by them.',
+          'الحفاظ على الموعد والحديث مع المختص، لأن المتابعة تُكيّف بواسطة المختص.',
+        ),
+        feedback: {
+          rationale: localized(
+            'Correct. Le suivi continue quelle que soit l’apparence du résultat, et la décision revient au professionnel habilité.',
+            'Correct. Follow-up continues regardless of the result’s appearance, and the decision belongs to the appropriately authorized professional.',
+            'صحيح. وتستمر المتابعة بغض النظر عن مظهر النتيجة، ويعود قرار المتابعة إلى المختص المخول.',
+          ),
+          correctiveTakeaway: localized(
+            'Le suivi est une responsabilité partagée : vous signalez, le professionnel décide.',
+            'Follow-up is a shared responsibility: you report, the professional decides.',
+            'المتابعة مسؤولية مشتركة: أنت تبلغ، والمختص يقرر.',
+          ),
+          clinicalBoundary: localized(
+            'Aucune décision clinique n’est prise ici.',
+            'No clinical decision is made here.',
+            'لا يُتخذ أي قرار سريري هنا.',
+          ),
+        },
+        nextNodeId: 'm403-node-terminal',
+      }],
+    }, {
+      id: 'm403-node-corrected',
+      text: localized(
+        'Après ce rappel, que retenez-vous sur le suivi après un résultat rassurant ?',
+        'After this reminder, what do you remember about follow-up after a reassuring result?',
+        'بعد هذا التذكير، ماذا تتذكر عن المتابعة بعد نتيجة مطمئنة؟',
+      ),
+      choices: [{
+        id: 'm403-choice-corrected-final',
+        text: localized(
+          'Le suivi continue ; seul le professionnel habilité peut décider de l’adapter ou de l’arrêter.',
+          'Follow-up continues; only the appropriately authorized professional can decide to adapt or stop it.',
+          'تستمر المتابعة؛ ويقرر المختص المخول وحده تكييفها أو وقفها.',
+        ),
+        feedback: {
+          rationale: localized(
+            'Bien. Le résultat rassurant ne signifie pas la fin du suivi ; la décision clinique revient au professionnel.',
+            'Good. The reassuring result does not mean the end of follow-up; the clinical decision belongs to the professional.',
+            'جيد. ولا تعني النتيجة المطمئنة نهاية المتابعة؛ ويعود القرار السريري إلى المختص.',
+          ),
+          correctiveTakeaway: localized(
+            'Garder le contact avec le professionnel et préparer ses questions.',
+            'Stay in contact with the professional and prepare your questions.',
+            'البقاء على اتصال مع المختص وإعداد أسئلتك.',
+          ),
+          clinicalBoundary: localized(
+            'Aucune décision clinique n’est prise ici.',
+            'No clinical decision is made here.',
+            'لا يُتخذ أي قرار سريري هنا.',
+          ),
+        },
+        nextNodeId: 'm403-node-terminal',
+      }],
+    }, {
+      id: 'm403-node-terminal',
+      text: localized('Compris', 'Understood', 'مفهوم'),
+      choices: [],
+      terminal: {
+        state: 'completed',
+        debrief: localized(
+          'Un résultat rassurant n’autorise pas d’arrêter le suivi seul. La décision d’adapter ou de mettre fin au suivi revient exclusivement au professionnel habilité, après évaluation.',
+          'A reassuring result does not authorize stopping follow-up alone. The decision to adapt or end follow-up belongs exclusively to the appropriately authorized professional, after evaluation.',
+          'لا تخول النتيجة المطمئنة التوقف عن المتابعة وحدك. ويرجع قرار تكييف أو إنهاء المتابعة حصرًا إلى المختص المخول، بعد التقييم.',
+        ),
+      },
+    }],
+    retryPolicy: { allowRetry: true },
+    objectiveIds: ['objective-followup-results-interpretation'],
+    status: 'draft',
+    contentCategory: 'clinical',
+    review: {
+      version: '0.1.0',
+      sourceReferences: ['source-guide-national-aes-2025'],
+    },
+  },
+  {
+      id: 'activity-m404-barriers-matching',
+      type: 'matching',
+      prompt: localized(
+        'Associez chaque obstacle à la continuité du suivi à la façon appropriée de le communiquer au professionnel.',
+        'Match each barrier to follow-up continuity with the appropriate way to communicate it to the professional.',
+        'رابط كل عقبة تحول دون استمرارية المتابعة بالطريقة المناسبة لإبلاغ المختص بها.',
+      ),
+      instructions: localized(
+        'Ces réponses sont des exemples de communication réalistes ; elles ne prescrivent aucune solution clinique et ne modifient pas le suivi.',
+        'These responses are examples of realistic communication; they prescribe no clinical solution and do not modify follow-up.',
+        'هذه الردود أمثلة على التواصل الواقعي؛ وهي لا تُصف أي حل سريري ولا تعدل المتابعة.',
+      ),
+      hint: localized(
+        'Le travailleur communique l’obstacle ; le professionnel décide de la suite.',
+        'The worker communicates the barrier; the professional decides what comes next.',
+        'يبلغ العامل عن العائق؛ ويقرر المختص ما يلي.',
+      ),
+      feedback: localized(
+        'Associer un obstacle à une manière de le communiquer ne décide pas de la conduite du suivi.',
+        'Matching a barrier to a communication method does not decide follow-up management.',
+        'ارتباط عقبة بطريقة إبلاغها لا يقرر إدارة المتابعة.',
+      ),
+      feedbackSpec: {
+        outcome: localized(
+          'Associer chaque obstacle à une réponse de communication réaliste.',
+          'Match each barrier to a realistic communication response.',
+          'اربط كل عقبة برد اتصال واقعي.',
+        ),
+        rationale: localized(
+          'Reconnaître un obstacle et savoir l’énoncer est une participation ; le professionnel décide de l’adaptation du suivi.',
+          'Recognizing a barrier and knowing how to state it is participation; the professional decides follow-up adaptation.',
+          'التعرف على عقبة ومعرفة كيفية ذكرها هو مشاركة؛ والمختص يقرر تكييف المتابعة.',
+        ),
+        correctiveTakeaway: localized(
+          'Signalez l’obstacle au professionnel sans proposer de solution clinique.',
+          'Report the barrier to the professional without proposing a clinical solution.',
+          'أبلغ عن العائق للمختص دون اقتراح حل سريري.',
+        ),
+        clinicalBoundary: localized(
+          'Cette activité ne prescrit aucune solution clinique ni ne modifie le suivi.',
+          'This activity prescribes no clinical solution and does not modify follow-up.',
+          'لا تُصف هذه النشاط أي حل سريري ولا تعدل المتابعة.',
+        ),
+        retryGuidance: localized(
+          'Relisez la distinction entre obstacle à communiquer et décision clinique avant de réessayer.',
+          'Reread the distinction between barrier to communicate and clinical decision before trying again.',
+          'اقرأ التمييز بين العائق الواجب إبلاغه والقرار السريري قبل إعادة المحاولة.',
+        ),
+      },
+      pairingPolicy: 'one_to_one',
+      leftItems: [{
+        id: 'barrier-fear',
+        text: localized('Peur ou anxiété après l’exposition', 'Fear or anxiety after exposure', 'الخوف أو القلق بعد التعرض'),
+      }, {
+        id: 'barrier-stigma',
+        text: localized('Crainte du jugement ou de la stigmatisation', 'Fear of judgment or stigma', 'الخوف من الحكم أو الوصمة'),
+      }, {
+        id: 'barrier-work',
+        text: localized('Contraintes professionnelles et horaires de travail', 'Work constraints and schedules', 'القيود المهنية وساعات العمل'),
+      }, {
+        id: 'barrier-transport',
+        text: localized('Difficultés de transport ou d’accès', 'Transport or access difficulties', 'صعوبات النقل أو الوصول'),
+      }, {
+        id: 'barrier-unclear',
+        text: localized('Instructions professionnelles peu claires', 'Unclear professional instructions', 'تعليمات المختص غير الواضحة'),
+      }],
+      rightItems: [{
+        id: 'resp-anxiety',
+        text: localized('Signaler votre anxiété au médecin référent', 'Report your anxiety to the referring physician', 'إبلاغ طبيبك المختص بقلقك'),
+      }, {
+        id: 'resp-no-blame',
+        text: localized('Expliquer votre situation sans accuser personne', 'Explain your situation without blaming anyone', 'شرح حالتك دون إلقاء اللوم على أحد'),
+      }, {
+        id: 'resp-schedule',
+        text: localized('Demander un rendez-vous adapté à vos contraintes', 'Request an appointment suited to your constraints', 'طلب موعد يناسب قيودك'),
+      }, {
+        id: 'resp-transport',
+        text: localized('Informer le professionnel de vos difficultés de déplacement', 'Inform the professional of your travel difficulties', 'إبلاغ المختص بصعوبات تنقلك'),
+      }, {
+        id: 'resp-clarify',
+        text: localized('Demander que les consignes vous soient réexpliquées', 'Ask for the instructions to be re-explained', 'طلب إعادة شرح التعليمات'),
+      }],
+      correctPairs: [{
+        leftId: 'barrier-fear',
+        rightId: 'resp-anxiety',
+      }, {
+        leftId: 'barrier-stigma',
+        rightId: 'resp-no-blame',
+      }, {
+        leftId: 'barrier-work',
+        rightId: 'resp-schedule',
+      }, {
+        leftId: 'barrier-transport',
+        rightId: 'resp-transport',
+      }, {
+        leftId: 'barrier-unclear',
+        rightId: 'resp-clarify',
+      }],
+      retryPolicy: { allowRetry: true },
+      objectiveIds: ['objective-followup-recognize-barriers'],
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'activity-m404-scenario-clarification',
+      type: 'scenario_branch',
+      prompt: localized(
+        'Une professionnelle de santé reçoit, à l’issue d’un suivi, une consigne qu’elle juge peu claire. Elle hésite entre appliquer la consigne telle qu’elle la comprend et demander une précision au professionnel. Que doit-elle comprendre ?',
+        'A health professional receives, at the end of follow-up, an instruction they consider unclear. They hesitate between applying the instruction as they understand it and asking the professional for clarification. What should they understand?',
+        'تتلقى أخصائية صحة، في نهاية المتابعة، تعليمًا تراه غير واضح. وهي تتردد بين تطبيق التعليم كما تفهمه وبين طلب توضيح من المختص. ماذا يجب أن تفهم؟',
+      ),
+      instructions: localized(
+        'Choisissez une option, lisez le retour, puis réfléchissez à la façon de demander une précision de manière constructive.',
+        'Choose an option, read the feedback, then reflect on how to request clarification constructively.',
+        'اختر خيارًا، اقرأ الملاحظات، ثم فكر في كيفية طلب توضيح بشكل بنّاء.',
+      ),
+      hint: localized(
+        'Demander une précision n’est pas remettre en cause le professionnel ; c’est s’assurer que la consigne est bien comprise.',
+        'Asking for clarification is not challenging the professional; it is ensuring the instruction is well understood.',
+        'طلب التوضيح ليس معارضة للمختص؛ بل هو التأكد من فهم التعليم جيدًا.',
+      ),
+      feedback: localized(
+        'La communication claire et sans blame préserve la sécurité du suivi. La décision clinique reste au professionnel.',
+        'Clear, non-blaming communication preserves follow-up safety. The clinical decision remains with the professional.',
+        'التواصل الواضح وغير اللوماني يحافظ على سلامة المتابعة. والقرار السريري يبقى للمختص.',
+      ),
+      feedbackSpec: {
+        outcome: localized(
+          'Reconnaître qu’une consigne peu claire doit être précisée avec le professionnel.',
+          'Recognize that an unclear instruction must be clarified with the professional.',
+          'التعرف على أن التعليم غير الواضح يجب توضيحه مع المختص.',
+        ),
+        rationale: localized(
+          'Demander une précision est une participation responsable : elle évite toute application erronée et préserve le rôle décisionnel du professionnel.',
+          'Requesting clarification is responsible participation: it avoids misapplication and preserves the professional’s decision-making role.',
+          'طلب التوضيح هو مشاركة مسؤولة: فهو يتجنب التطبيق الخاطئ ويحافظ على دور المختص في اتخاذ القرار.',
+        ),
+        correctiveTakeaway: localized(
+          'Demandez une précision avant d’agir, puis suivez la décision du professionnel.',
+          'Ask for clarification before acting, then follow the professional’s decision.',
+          'اطلب توضيحًا قبل التصرف، ثم اتبع قرار المختص.',
+        ),
+        clinicalBoundary: localized(
+          'Ce scénario ne choisit aucun examen, traitement ou calendrier clinique.',
+          'This scenario chooses no test, treatment or clinical schedule.',
+          'لا يختار هذا السيناريو أي فحص أو علاج أو جدول سريري.',
+        ),
+        retryGuidance: localized(
+          'Relisez la section sur le dialogue professionnel avant de réessayer.',
+          'Reread the section on professional dialogue before trying again.',
+          'اقرأ قسم الحوار المهني قبل إعادة المحاولة.',
+        ),
+      },
+      scenarioLabel: localized(
+        'Cas fictif : consigne peu claire après le suivi',
+        'Fictional case: unclear instruction after follow-up',
+        'حالة افتراضية: تعليم غير واضح بعد المتابعة',
+      ),
+      branches: [{
+        id: 'm404-branch-apply-own',
+        label: localized('Appliquer la consigne telle que vous la comprenez', 'Apply the instruction as you understand it', 'تطبيق التعليم كما تفهمه'),
+        outcomeText: localized(
+          'Vous risquez de mal appliquer la consigne. Il est plus sûr de demander une précision au professionnel avant d’agir.',
+          'You risk misapplying the instruction. It is safer to ask the professional for clarification before acting.',
+          'تخاطر بتطبيق التعليم بشكل خاطئ. والأكثر أمانًا هو طلب توضيح من المختص قبل التصرف.',
+        ),
+        nextBranchId: 'm404-node-corrected',
+      }, {
+        id: 'm404-branch-ask-clarify',
+        label: localized('Demander une précision au professionnel avant d’agir', 'Ask the professional for clarification before acting', 'طلب توضيح من المختص قبل التصرف'),
+        outcomeText: localized(
+          "C’est la bonne attitude. Vous vous assurez que la consigne est comprise et vous gardez le contact avec le professionnel.",
+          'That is the right attitude. You ensure the instruction is understood and stay in contact with the professional.',
+          'هذه هي الموقف الصحيح. أنت تتحقق من فهم التعليم وتبقى على اتصال بالمختص.',
+        ),
+        nextBranchId: 'm404-node-terminal',
+      }],
+      initialBranchId: 'm404-branch-apply-own',
+      terminalBranchIds: ['m404-node-corrected', 'm404-node-terminal'],
+      fictionalCase: true,
+      initialNodeId: 'm404-node-start',
+      nodes: [{
+        id: 'm404-node-start',
+        text: localized(
+          'Une professionnelle reçoit une consigne peu claire après son suivi. Elle doit décider si elle l’applique telle quelle ou si elle demande une précision.',
+          'A professional receives an unclear instruction after her follow-up. She must decide whether to apply it as is or ask for clarification.',
+          'تتلقى أخصائية تعليمًا غير واضح بعد متابعتها. ويجب أن تقرر هل تطبقه كما هو أم تطلب توضيحًا.',
+        ),
+        choices: [{
+          id: 'm404-choice-apply-own',
+          text: localized('Appliquer la consigne telle quelle', 'Apply the instruction as is', 'تطبيق التعليم كما هو'),
+          feedback: {
+            rationale: localized(
+              'Appliquer sans vérifier risque une mauvaise compréhension. Demander une précision préserve la sécurité du suivi.',
+              'Applying without checking risks misunderstanding. Requesting clarification preserves follow-up safety.',
+              'التطبيق دون التحقق يخاطر بسوء الفهم. وطلب التوضيح يحافظ على سلامة المتابعة.',
+            ),
+            correctiveTakeaway: localized(
+              'Demandez toujours une précision quand l’instruction n’est pas claire.',
+              'Always ask for clarification when the instruction is unclear.',
+              'اطلب دائمًا توضيحًا عندما يكون التعليم غير واضح.',
+            ),
+            clinicalBoundary: localized('Aucune décision clinique n’est prise ici.', 'No clinical decision is made here.', 'لا يُتخذ أي قرار سريري هنا.'),
+          },
+          nextNodeId: 'm404-node-corrected',
+        }, {
+          id: 'm404-choice-ask-clarify',
+          text: localized('Demander une précision avant d’agir', 'Ask for clarification before acting', 'طلب توضيح قبل التصرف'),
+          feedback: {
+            rationale: localized(
+              'C’est la bonne attitude. Vous vérifiez la compréhension et gardez le contact avec le professionnel.',
+              'That is the right attitude. You verify understanding and stay in contact with the professional.',
+              'هذه هي الموقف الصحيح. أنت تتحقق من الفهم وتبقى على اتصال بالمختص.',
+            ),
+            correctiveTakeaway: localized(
+              'Demandez une précision, puis appliquez selon la décision del profesional.',
+              'Ask for clarification, then apply according to the professional’s decision.',
+              'اطلب توضيحًا، ثم طبق وفقًا لقرار المختص.',
+            ),
+            clinicalBoundary: localized('Aucune décision clinique n’est prise ici.', 'No clinical decision is made here.', 'لا يُتخذ أي قرار سريري هنا.'),
+          },
+          nextNodeId: 'm404-node-terminal',
+        }],
+      }, {
+        id: 'm404-node-corrected',
+        text: localized(
+          'Après ce rappel, que retenez-vous sur la demande de précision ?',
+          'After this reminder, what do you remember about requesting clarification?',
+          'بعد هذا التذكير، ماذا تتذكر عن طلب التوضيح؟',
+        ),
+        choices: [{
+          id: 'm404-choice-corrected-final',
+          text: localized(
+            'Demander une précision au professionnel avant d’agir, sans modifier le suivi seul.',
+            'Ask the professional for clarification before acting, without modifying follow-up alone.',
+            'طلب توضيح من المختص قبل التصرف، دون تعديل المتابعة بمفردك.',
+          ),
+          feedback: {
+            rationale: localized(
+              'Demander une précision est une participation constructive ; le professionnel décide de la conduite à tenir.',
+              'Requesting clarification is constructive participation; the professional decides on the course of action.',
+              'طلب التوضيح هو مشاركة بنّاءة؛ والمختص يقرر المسار الواجب اتباعه.',
+            ),
+            correctiveTakeaway: localized(
+              'Demandez, puis appliquez selon la décision del profesional.',
+              'Ask, then apply according to the professional’s decision.',
+              'اطلب، ثم طبق وفقًا لقرار المختص.',
+            ),
+            clinicalBoundary: localized('Aucune décision clinique n’est prise ici.', 'No clinical decision is made here.', 'لا يُتخذ أي قرار سريري هنا.'),
+          },
+          nextNodeId: 'm404-node-terminal',
+        }],
+      }, {
+        id: 'm404-node-terminal',
+        text: localized('Compris', 'Understood', 'مفهوم'),
+        choices: [],
+        terminal: {
+          state: 'completed',
+          debrief: localized(
+            'Demander une précision quand une consigne est peu claire est une participation responsable. Le professionnel interprète et décide ; vous communiquez et restez en contact.',
+            'Requesting clarification when an instruction is unclear is responsible participation. The professional interprets and decides; you communicate and stay in contact.',
+            'طلب توضيح عندما يكون التعليم غير واضح هو مشاركة مسؤولة. والمختص يفسر ويقرر؛ وأنت تبلغ وتبقى على اتصال.',
+          ),
+        },
+      }],
+      retryPolicy: { allowRetry: true },
+      objectiveIds: ['objective-followup-request-clarification', 'objective-followup-maintain-contact'],
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'activity-m404-questions-constructed-recall',
+      type: 'constructed_recall',
+      prompt: localized(
+        'Avant votre prochaine consultation de suivi, formulez une ou deux questions claires et sans blame que vous pourriez poser au clinicien. Par exemple : “Que signifie ce résultat dans mon cas ?”, “Pourquoi cet examen est-il proposé ?”, “Quand dois-je revenir ?”.',
+        'Before your next follow-up consultation, formulate one or two clear, non-blaming questions you could ask the clinician. For example: “What does this result mean in my case?”, “Why is this examination proposed?”, “When should I come back?”.',
+        'قبل استشارتك القادمة للمتابعة، صغ سؤالًا واحدًا أو سؤالين واضحين وغير لومانيين يمكنك طرحهما على طبيبك المعالج. على سبيل المثال: « ماذا تعني هذه النتيجة في حالتي؟ »، « لماذا يُقترح هذا الفحص؟ »، « متى أعود؟ ».',
+      ),
+      instructions: localized(
+        'Écrivez vos questions avec vos propres mots, puis comparez avec le modèle ci-dessous. Ce que vous écrivez ici n’est pas enregistré ni évalué.',
+        'Write your questions in your own words, then compare with the model below. What you write here is not recorded or evaluated.',
+        'اكتب أسئلتك بكلماتك، ثم قارن مع النموذج أدناه. ما تكتبه هنا لا يُسجل ولا يُقيّم.',
+      ),
+      modelAnswer: localized(
+        '1. Que signifie ce résultat dans ma situation personnelle ? 2. Pourquoi cet examen supplémentaire est-il proposé, et qu’apportera-t-il ? 3. Quand dois-je revenir pour la prochaine étape du suivi ?',
+        '1. What does this result mean in my personal situation? 2. Why is this additional examination proposed, and what will it add? 3. When should I come back for the next step of follow-up?',
+        '1. ماذا تعني هذه النتيجة في وضعي الشخصي؟ 2. لماذا يُقترح هذا الفحص التكميلي، وماذا سيضيف؟ 3. متى أعود للخطوة التالية من المتابعة؟',
+      ),
+      comparisonGuidance: localized(
+        'Vérifiez que vos questions sont claires, sans blame, et adressées au clinicien. Évitez d’interpréter vous-même le résultat ou de décider de modifier le suivi.',
+        'Check that your questions are clear, non-blaming, and addressed to the clinician. Avoid interpreting the result yourself or deciding to modify follow-up.',
+        'تحقق من أن أسئلتك واضحة، وغير لومانية، وموجهة إلى الطبيب المعالج. وتجنب تفسير النتيجة بنفسك أو اتخاذ قرار بتعديل المتابعة.',
+      ),
+      reflectionPrompt: localized(
+        'Pourquoi est-il préférable de poser des questions au clinicien plutôt que d’interpréter le résultat soi-même ?',
+        'Why is it preferable to ask the clinician questions rather than interpret the result yourself?',
+        'لماذا من الأفضل طرح الأسئلة على الطبيب المعالج بدلاً من تفسير النتيجة بنفسك؟',
+      ),
+      feedback: localized(
+        'Posez des questions claires et sans blame à votre clinicien. L’interprétation et la décision de suivi restent de sa responsabilité.',
+        'Ask clear, non-blaming questions to your clinician. Interpretation and follow-up decision remain their responsibility.',
+        'اطرح أسئلة واضحة وغير لومانية على طبيبك المعالج. ويبقى التفسير وقرار المتابعة مسؤولية الطبيب.',
+      ),
+      feedbackSpec: {
+        outcome: localized(
+          'Formuler une ou deux questions claires et sans blame pour le clinicien.',
+          'Formulate one or two clear, non-blaming questions for the clinician.',
+          'صياغة سؤال أو سؤالين واضحين وغير لومانيين للطبيب.',
+        ),
+        rationale: localized(
+          'Préparer des questions permet d’obtenir l’interprétation professionnelle sans s’autodiagnostiquer ni modifier le suivi seul.',
+          'Preparing questions allows obtaining professional interpretation without self-diagnosing or modifying follow-up alone.',
+          'إعداد الأسئلة يتيح الحصول على التفسير المهني دون التشخيص الذاتي أو تعديل المتابعة وحدك.',
+        ),
+        correctiveTakeaway: localized(
+          'Vos questions servent le dialogue avec le professionnel ; elles ne remplacent pas son jugement.',
+          'Your questions serve the dialogue with the professional; they do not replace their judgment.',
+          'تساعد أسئلتك في الحوار مع المختص؛ ولا تحل محل حكمه.',
+        ),
+        clinicalBoundary: localized(
+          'Cette activité est privée et non enregistrée. Elle ne constitue pas un avis médical ni une décision de suivi.',
+          'This activity is private and not recorded. It does not constitute medical advice or a follow-up decision.',
+          'هذه النشاط خاصة وغير مسجلة. ولا تشكل نصيحة طبية ولا قرار متابعة.',
+        ),
+        retryGuidance: localized(
+          'Relisez l’exemple de questions avant de reformuler les vôtres.',
+          'Reread the example questions before reformulating yours.',
+          'اقرأ مثال الأسئلة قبل إعادة صياغة أسئلتك.',
+        ),
+      },
+      objectiveIds: ['objective-followup-prepare-questions'],
+      status: 'draft',
+      contentCategory: 'clinical',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    },
+  ],
   objectives: [{
     id: 'objective-active-retrieval',
     statement: localized(
@@ -9790,7 +11627,163 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
       version: '1.2.0',
       sourceReferences: ['source-guide-national-aes-2025'],
     },
-  }],
+  }, {
+    id: 'objective-followup-five-dimensions',
+    statement: localized(
+      'Distinguer les cinq dimensions complémentaires du suivi post-AES et comprendre pourquoi chaque situation est adaptée par le professionnel.',
+      'Distinguish the five complementary dimensions of post-AES follow-up and understand why each situation is adapted by the professional.',
+      'تمييز الأبعاد الخمسة المتكاملة للمتابعة بعد حادث التعرض للدم وفهم لماذا تُكيّف كل حالة بواسطة المختص.',
+    ),
+    cognitiveLevel: 'understand',
+    moduleId: 'module-understand-followup',
+    lessonId: 'module-understand-followup-lesson-02',
+    assessmentActivityIds: [
+      'activity-m402-dimensions-matching',
+      'activity-m402-two-pathways-scenario',
+      'activity-m402-constructed-recall',
+    ],
+    tags: ['follow-up', 'dimensions', 'clinical-boundary'],
+    institutionSpecific: false,
+    status: 'draft',
+    contentCategory: 'clinical',
+    curriculumScope: 'core',
+    review: {
+      version: '0.1.0',
+      sourceReferences: ['source-guide-national-aes-2025'],
+    },
+  }, {
+    id: 'objective-followup-results-interpretation',
+    statement: localized(
+      'Interpréter un résultat de suivi comme une information à un instant T, sans en déduire un diagnostic ni arrêter le suivi de sa propre initiative.',
+      'Interpret a follow-up result as information at one point in time, without deducing a diagnosis or stopping follow-up on your own initiative.',
+        'تفسير نتيجة المتابعة كمعلومة في لحظة زمنية، دون الاستدلال منها على تشخيص أو إيقاف المتابعة بمبادرة ذاتية.',
+    ),
+    cognitiveLevel: 'understand',
+    moduleId: 'module-understand-followup',
+    lessonId: 'module-understand-followup-lesson-03',
+    prerequisiteObjectiveIds: [],
+    assessmentActivityIds: [
+      'activity-m403-results-comparison',
+      'activity-m403-questions-constructed-recall',
+      'activity-m403-scenario-branch',
+    ],
+    tags: ['follow-up', 'results-interpretation', 'clinical-boundary'],
+    institutionSpecific: false,
+    status: 'draft',
+    contentCategory: 'clinical',
+    curriculumScope: 'core',
+    review: {
+      version: '0.1.0',
+      sourceReferences: ['source-guide-national-aes-2025'],
+    },
+  },
+  {
+      id: 'objective-followup-communicate-information',
+      statement: localized(
+        'Identifier les informations et difficultés à communiquer au professionnel durant le suivi.',
+        'Identify the information and difficulties to communicate to the professional during follow-up.',
+        'تحديد المعلومات والصعوبات التي يجب إبلاغ المختص بها خلال المتابعة.',
+      ),
+      cognitiveLevel: 'understand',
+      moduleId: 'module-understand-followup',
+      lessonId: 'module-understand-followup-lesson-04',
+      prerequisiteObjectiveIds: [],
+      assessmentActivityIds: ['activity-m404-barriers-matching', 'activity-m404-scenario-clarification', 'activity-m404-questions-constructed-recall'],
+      tags: ['follow-up', 'communication', 'clinical-boundary'],
+      institutionSpecific: false,
+      status: 'draft',
+      contentCategory: 'clinical',
+      curriculumScope: 'core',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'objective-followup-prepare-questions',
+      statement: localized(
+        'Préparer des questions claires et sans blame à poser au clinicien lors de la consultation.',
+        'Prepare clear, non-blaming questions to ask the clinician during the consultation.',
+        'إعداد أسئلة واضحة وغير لومانية لطرحها على الطبيب المعالج خلال الاستشارة.',
+      ),
+      cognitiveLevel: 'understand',
+      moduleId: 'module-understand-followup',
+      lessonId: 'module-understand-followup-lesson-04',
+      prerequisiteObjectiveIds: [],
+      assessmentActivityIds: ['activity-m404-questions-constructed-recall'],
+      tags: ['follow-up', 'questions', 'clinical-boundary'],
+      institutionSpecific: false,
+      status: 'draft',
+      contentCategory: 'clinical',
+      curriculumScope: 'core',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'objective-followup-recognize-barriers',
+      statement: localized(
+        'Reconnaître les obstacles à la continuité du suivi et savoir comment les communiquer au professionnel.',
+        'Recognize barriers to follow-up continuity and know how to communicate them to the professional.',
+        'التعرف على العقبات التي تحول دون استمرارية المتابعة ومعرفة كيفية إبلاغ المختص بها.',
+      ),
+      cognitiveLevel: 'understand',
+      moduleId: 'module-understand-followup',
+      lessonId: 'module-understand-followup-lesson-04',
+      prerequisiteObjectiveIds: [],
+      assessmentActivityIds: ['activity-m404-barriers-matching'],
+      tags: ['follow-up', 'barriers', 'continuity'],
+      institutionSpecific: false,
+      status: 'draft',
+      contentCategory: 'clinical',
+      curriculumScope: 'core',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'objective-followup-request-clarification',
+      statement: localized(
+        'Expliquer comment demander des précisions quand les consignes du professionnel ne sont pas claires.',
+        'Explain how to ask for clarification when the professional’s instructions are unclear.',
+        'شرح كيفية طلب توضيح عندما لا تكون تعليمات المختص واضحة.',
+      ),
+      cognitiveLevel: 'understand',
+      moduleId: 'module-understand-followup',
+      lessonId: 'module-understand-followup-lesson-04',
+      prerequisiteObjectiveIds: [],
+      assessmentActivityIds: ['activity-m404-scenario-clarification'],
+      tags: ['follow-up', 'clarification', 'communication'],
+      institutionSpecific: false,
+      status: 'draft',
+      contentCategory: 'clinical',
+      curriculumScope: 'core',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    }, {
+      id: 'objective-followup-maintain-contact',
+      statement: localized(
+        'Comprendre comment garder le contact avec le professionnel approprié et demander un réexamen en cas de difficulté.',
+        'Understand how to stay in contact with the appropriate professional and request reassessment if a difficulty arises.',
+        'فهم كيفية البقاء على اتصال بالمختص المناسب وطلب إعادة تقييم عند حدوث صعوبة.',
+      ),
+      cognitiveLevel: 'understand',
+      moduleId: 'module-understand-followup',
+      lessonId: 'module-understand-followup-lesson-04',
+      prerequisiteObjectiveIds: [],
+      assessmentActivityIds: ['activity-m404-scenario-clarification'],
+      tags: ['follow-up', 'contact', 'continuity'],
+      institutionSpecific: false,
+      status: 'draft',
+      contentCategory: 'clinical',
+      curriculumScope: 'core',
+      review: {
+        version: '0.1.0',
+        sourceReferences: ['source-guide-national-aes-2025'],
+      },
+    },
+  ],
   glossaryTerms: [
     {
       id: 'term-aes',
@@ -10840,28 +12833,29 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
     publisherOrJournal: 'American Journal of Infection Control',
     editionOrVersion: 'Published online 30 October 2026 (bibliographic/abstract record only)',
     language: 'en',
-    publicationDate: '2026',
+    publicationDate: '2026-10-30',
     publicationDateStatus: 'verified',
     sectionOrPage: 'American Journal of Infection Control, published 30 October 2026; PMID 42962767; abstract/bibliographic record only',
     evidenceClassification: 'primary_study',
     provenanceClass: 'peer_reviewed_research',
     jurisdiction: 'Tunisia',
     relevantContext: 'Tunisian follow-up discontinuation, associated factors and reported reasons.',
-    limitations: 'Evidence is limited to bibliographic metadata and abstract. Repository records list DOI 10.1016/j.ajic.2025.09.020 and 10.1016/j.ajic.2026.10.021; the discrepancy is unresolved and neither DOI is asserted as canonical here. No schedule or test is established.',
+    limitations: 'Evidence is limited to PubMed bibliographic metadata and abstract. Abstract text not independently retrieved; full text not retrieved or inspected. DOI 10.1016/j.ajic.2025.09.020 is deactivated as a superseded non-canonical variant; canonical DOI 10.1016/j.ajic.2026.10.021 is asserted. Retrieval status remains reported_url_only (abstract metadata present, full text not retrieved). No schedule, threshold, or diagnostic rule is established from this source.',
     url: 'https://pubmed.ncbi.nlm.nih.gov/42962767/',
     pmid: '42962767',
+    doi: '10.1016/j.ajic.2026.10.021',
     retrievalStatus: 'reported_url_only',
     registryUsageStatus: 'active_lesson_evidence',
     verificationStatus: 'verified_secondary_record',
     bibliographicDiscrepancy: {
       field: 'doi',
-      status: 'unresolved_conflict',
+      status: 'metadata_tension',
       recordedValues: [
-        '10.1016/j.ajic.2025.09.020',
-        '10.1016/j.ajic.2026.10.021',
+        '10.1016/j.ajic.2025.09.020 (superseded non-canonical variant)',
+        '10.1016/j.ajic.2026.10.021 (canonical)',
       ],
-      summary: 'Repository research documents record two incompatible AJIC DOI strings under PMID 42962767; canonical DOI remains omitted and unasserted.',
-      requiredEvidence: 'Authoritative Elsevier ScienceDirect / PubMed API primary-record inspection confirming PMID 42962767, AJIC volume/issue, and Baraketi et al. full text.',
+      summary: 'Canonical AJIC DOI for PMID 42962767 established as 10.1016/j.ajic.2026.10.021 (published online 30 October 2026). The earlier string 10.1016/j.ajic.2025.09.020 is deactivated as a superseded non-canonical in-press variant. Tension remains because the superseded variant may still circulate in repository records.',
+      requiredEvidence: 'Authoritative Elsevier ScienceDirect / PubMed API primary-record inspection confirming PMID 42962767, AJIC volume/issue, and publication date; abstract metadata only, full text not retrieved.',
     },
   }],
   supplementaryLessonIds: [
@@ -11136,12 +13130,16 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
     claimId: 'claim-professional-follow-up-boundary',
     lessonId: 'lesson-professional-follow-up-boundary',
     objectiveId: 'objective-professional-follow-up-boundary',
-    claim: 'The Guide describes post-AES follow-up as a professional care process whose indications depend on transmission risk and source status.',
-    sourceIds: ['source-guide-national-aes-2025', 'source-baraketi-2026'],
-    locator: 'Guide National AES 2025, printed p. 17 §7.4 “Suivi après un accident d’exposition au sang” and p. 19 §7.6 “Circuit de la prise en charge”; Baraketi et al. 2026, PMID 42962767 (abstract/bibliographic scope only; DOI discrepancy unresolved).',
+    claim: 'The Guide describes post-AES follow-up as a professional care process whose indications depend on transmission risk and source status, including psychological support (§7.5); Organic Law No. 2004-63 Article 23 supports the general confidentiality duty for personal data handling.',
+    sourceIds: ['source-guide-national-aes-2025', 'source-baraketi-2026', 'source-tunisia-privacy-law-2004-63'],
+    locator: 'Guide National AES 2025, printed p. 17 §7.4 “Suivi après un accident d’exposition au sang”, p. 18 §7.5 “Prise en charge psychologique” and p. 19 §7.6 “Circuit de la prise en charge”; Organic Law No. 2004-63, Article 23 (PDF p. 5, confidentiality duty only); Baraketi et al. 2026, PMID 42962767 (abstract/bibliographic scope only; DOI discrepancy unresolved).',
     sourceLocators: [{
       sourceId: 'source-guide-national-aes-2025',
-      exactLocator: 'Guide National AES 2025, printed p. 17 §7.4 and p. 19 §7.6',
+      exactLocator: 'Guide National AES 2025, printed p. 17 §7.4, p. 18 §7.5 and p. 19 §7.6',
+      supportStatus: 'verified',
+    }, {
+      sourceId: 'source-tunisia-privacy-law-2004-63',
+      exactLocator: 'Organic Law No. 2004-63, Article 23 (PDF p. 5, confidentiality duty only)',
       supportStatus: 'verified',
     }, {
       sourceId: 'source-baraketi-2026',
@@ -11152,7 +13150,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
     clinicalSensitivity: 'clinical_sensitive',
     readinessCategory: 'category_b',
     status: 'verified',
-    limitations: 'The directly inspected Guide supports follow-up purposes and risk/source-dependent professional care, not a universal testing or follow-up schedule. Baraketi is limited to its abstract/bibliographic discontinuation scope; repository DOI variants 10.1016/j.ajic.2025.09.020 and 10.1016/j.ajic.2026.10.021 remain unresolved and are not used to establish a schedule.',
+    limitations: 'The directly inspected Guide supports follow-up purposes, psychological support, and risk/source-dependent professional care, not a universal testing or follow-up schedule (internal §7.4.3 vs Tableau III S12 HIV-PEP contradiction remains blocked under G-1/CR-10). Organic Law No. 2004-63 Article 23 supports general confidentiality only (not AES reporting routes or retention schedules). Baraketi is limited to its abstract/bibliographic discontinuation scope; repository DOI variants 10.1016/j.ajic.2025.09.020 and 10.1016/j.ajic.2026.10.021 remain unresolved and are not used to establish a schedule.',
     unresolvedReason: 'Baraketi et al. AJIC DOI conflict (10.1016/j.ajic.2025.09.020 vs 10.1016/j.ajic.2026.10.021) requires authoritative publisher/PubMed API verification alongside G-1 / CR-10 & G-2 clinical schedule review.',
   }, {
     claimId: 'claim-active-retrieval-v1-3',
@@ -11171,8 +13169,136 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
     readinessCategory: 'category_a',
     status: 'secondary_record',
     limitations: 'Non-clinical study-strategy evidence from secondary bibliographic metadata; awaiting editorial, nursing-educational and bilingual review.',
-  }],
-  lessonReviewPackages: [{
+  }, {
+    claimId: 'claim-followup-five-dimensions',
+    lessonId: 'module-understand-followup-lesson-02',
+    objectiveId: 'objective-followup-five-dimensions',
+    claim: 'Post-AES follow-up includes five complementary dimensions — clinical observation, biological investigations when indicated, therapeutic adherence when prescribed, psychological support, and informational/communication continuity — adapted to each situation without a universal schedule or automatic laboratory test.',
+    sourceIds: ['source-guide-national-aes-2025', 'source-tunisia-privacy-law-2004-63', 'source-baraketi-2026'],
+    locator: 'Guide National AES 2025, p. 17 §7.4, p. 18 §7.5 and p. 19 §7.6; Organic Law No. 2004-63, Article 23 (confidentiality duty only); Baraketi et al. 2026, PMID 42962767 (discontinuation factors, abstract/bibliographic scope only).',
+    sourceLocators: [{
+      sourceId: 'source-guide-national-aes-2025',
+      exactLocator: 'Guide National AES 2025, p. 17 §7.4, p. 18 §7.5 and p. 19 §7.6',
+      supportStatus: 'verified',
+    }, {
+      sourceId: 'source-tunisia-privacy-law-2004-63',
+      exactLocator: 'Organic Law No. 2004-63, Article 23 (PDF p. 5, confidentiality duty only)',
+      supportStatus: 'verified',
+    }, {
+      sourceId: 'source-baraketi-2026',
+      exactLocator: 'Baraketi et al. 2026, PMID 42962767 (abstract/bibliographic scope only; DOI discrepancy unresolved)',
+      supportStatus: 'secondary_record',
+      supportNote: 'Supports discontinuation-factor context only; DOI conflict remains unresolved and is not used to establish a schedule.',
+    }],
+    clinicalSensitivity: 'clinical_sensitive',
+    readinessCategory: 'category_b',
+    status: 'secondary_record',
+    limitations: 'The Guide supports follow-up as a professional, risk/source-dependent process across five dimensions without fixed schedules. Baraketi is limited to discontinuation factors in abstract scope; the internal §7.4.3 vs Tableau III contradiction (G-1/CR-10) remains a separate evidence gate and is not taught here.',
+    unresolvedReason: 'G-1/CR-10 Tunisian follow-up schedule contradiction remains a separate clinical evidence gate; Baraketi DOI now canonical.',
+  }, {
+    claimId: 'claim-followup-results-moment-in-time',
+    lessonId: 'module-understand-followup-lesson-03',
+    objectiveId: 'objective-followup-results-interpretation',
+    claim: 'A result is information at one point in time; its interpretation depends on exposure context and professional judgment. Different examinations provide different kinds of information. An additional examination does not by itself establish a diagnosis. A reassuring result does not authorize independently stopping follow-up.',
+    sourceIds: ['source-guide-national-aes-2025'],
+    locator: 'Guide National AES 2025, p. 17 §7.4 “Suivi après un accident d’exposition au sang”, p. 18 §7.5 “Prise en charge psychologique” and p. 19 §7.6 “Circuit de la prise en charge”.',
+    sourceLocators: [{
+      sourceId: 'source-guide-national-aes-2025',
+      exactLocator: 'Guide National AES 2025, p. 17 §7.4, p. 18 §7.5 and p. 19 §7.6',
+      supportStatus: 'verified',
+    }],
+    clinicalSensitivity: 'clinical_sensitive',
+    readinessCategory: 'category_b',
+    status: 'secondary_record',
+    limitations: 'The directly inspected Guide supports follow-up as a professional, context-dependent process without fixed schedules or automatic tests. The five A23 objectives are educational propositions requiring clinical confirmation; they are not verbatim Tunisian guideline statements. Baraketi discontinuation context is cited only via its abstract/bibliographic scope (PMID 42962767).',
+    unresolvedReason: 'Clinical confirmation, bilingual FR/AR review, and editorial review remain pending (G-1/CR-10 & G-2 and CR-Q07 gates preserved).',
+  },
+  {
+    claimId: 'claim-followup-communicate-information',
+    lessonId: 'module-understand-followup-lesson-04',
+    objectiveId: 'objective-followup-communicate-information',
+    claim: 'The National AES Guide supports communicating factual exposure circumstances, sensations, and reporting to the professional during follow-up, without autonomous clinical decision-making.',
+    sourceIds: ['source-guide-national-aes-2025'],
+    locator: 'Guide National AES 2025, pp. 17–19 §7.4–7.6',
+    sourceLocators: [{
+      sourceId: 'source-guide-national-aes-2025',
+      exactLocator: 'Guide National AES 2025, pp. 17–19 §7.4–7.6',
+      supportStatus: 'verified',
+    }],
+    clinicalSensitivity: 'clinical_sensitive',
+    readinessCategory: 'category_b',
+    status: 'secondary_record',
+    limitations: 'Educational proposition requiring clinical confirmation; not a verbatim Tunisian guideline statement.',
+  },
+  ],
+  lessonReviewPackages: [
+    {
+      lessonId: 'module-understand-followup-lesson-04',
+      objectiveId: 'objective-followup-communicate-information',
+      contentVersion: '0.1.0',
+      sourceIds: ['source-guide-national-aes-2025', 'source-baraketi-2026'],
+      targetAudience: localized(
+        'Professionnels infirmiers et étudiants en soins infirmiers tunisiens concernés par le suivi post-AES.',
+        'Tunisian nursing professionals and nursing students concerned by post-AES follow-up.',
+        'المهنيون التونسيون في التمريض وطلاب التمريض المعنيين بالمتابعة بعد حادث التعرض للدم.',
+      ),
+      completeLocales: ['fr', 'en', 'ar'],
+      clinicalSensitivity: 'clinical_sensitive',
+      readinessCategory: 'category_b',
+      reviewerQuestions: [
+        localized(
+          'Le texte v0.1.0 distingue-t-il nettement ce que la personne exposée peut communiquer (circonstances, sensations, signalement) de ce que seul le professionnel décide (interprétation, diagnostic, calendrier, traitement) ?',
+          'Does v0.1.0 clearly distinguish what the exposed person may communicate (circumstances, sensations, reporting) from what only the professional decides (interpretation, diagnosis, schedule, treatment)?',
+          'هل يميز النص الإصدار 0.1.0 بوضوح بين ما يمكن للشخص المعرّض إبلاغه (الظروف، والإحساس، والإبلاغ) وما يقرره المختص وحده (التفسير، والتشخيص، والجدول، والعلاج)?',
+        ),
+      ],
+      terminologyUncertainties: [
+        localized(
+          'Termes de déclaration et de suivi (CR-Q07: التصريح vs البلاغ / الإبلاغ) en attente de résolution par un reviewer bilingue qualifié.',
+          'Declaration and follow-up terminology (CR-Q07: التصريح vs البلاغ / الإبلاغ) pending resolution by a qualified bilingual reviewer.',
+          'مصطلحات الإعلان والمتابعة (CR-Q07: التصريح مقابل البلاغ / الإبلاغ) قيد الانتظار لحلها بواسطة مراجع ثنائي اللغة مؤهل.',
+        ),
+      ],
+      missingApprovalEvidence: [
+        'named Tunisian clinical reviewer',
+        'qualified Arabic/French bilingual reviewer',
+        'nursing-educational reviewer qualification',
+        'educational/editorial reviewer',
+        'legal/privacy reviewer (Law 2004-63 Article 23, Decree 2000-1985 Article 7)',
+      ],
+      reviewDomains: [
+        {
+          domain: 'clinical',
+          status: 'pending',
+          requiredEvidence: [
+            'named Tunisian clinical review of follow-up participation boundaries and the four educational propositions',
+            'CR-18 physician-defined follow-up scope confirmation',
+          ],
+        },
+        {
+          domain: 'bilingual_linguistic',
+          status: 'pending',
+          requiredEvidence: [
+            'FR/AR semantic equivalence of all learner-facing text',
+            'CR-Q07 terminology if declaration terms are used',
+          ],
+        },
+        {
+          domain: 'editorial',
+          status: 'pending',
+          requiredEvidence: ['objective, activity, visual diagram and feedback review'],
+        },
+        {
+          domain: 'legal_privacy',
+          status: 'pending',
+          requiredEvidence: [
+            'Law 2004-63 Article 23 confidentiality scope',
+            'Decree 2000-1985 Article 7 occupational-health professional responsibility',
+          ],
+        },
+      ],
+    }, {
+
     lessonId: 'lesson-active-retrieval-v1-3',
     objectiveId: 'objective-active-retrieval-v1-3',
     contentVersion: '1.3.3',
@@ -11784,6 +13910,77 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
     lessonId: 'lesson-professional-follow-up-boundary',
     objectiveId: 'objective-professional-follow-up-boundary',
     contentVersion: '1.3.0',
+    sourceIds: ['source-guide-national-aes-2025', 'source-baraketi-2026', 'source-tunisia-privacy-law-2004-63'],
+    targetAudience: localized(
+      'Professionnels infirmiers tunisiens et étudiants en soins infirmiers',
+      'Tunisian nursing professionals and nursing students',
+      'المهنيون التونسيون في التمريض وطلاب التمريض',
+    ),
+    completeLocales: ['fr', 'en', 'ar'],
+    clinicalSensitivity: 'clinical_sensitive',
+    readinessCategory: 'category_b',
+    reviewerQuestions: [localized(
+      'La version v1.3.0 (révision A12 : citation §7.5 soutien psychologique, dimension 5 alignée sur la continuité informationnelle et la confidentialité — Loi 2004-63 art. 23, indices non révélateurs et options équilibrées du QCM, carte source sans PMID/DOI) reste-t-elle fidèle au suivi professionnel sans imposer de calendrier G-1/CR-10 ni résoudre indûment BARAKETI-DOI-CONFLICT ?',
+      'Does v1.3.0 (A12 refinement: §7.5 psychological support citation, Dimension 5 aligned with informational continuity and confidentiality — Law 2004-63 Art. 23, non-leaking hints and balanced MCQ options, source card without PMID/DOI) support clinician-led continuity without imposing G-1/CR-10 lab dates or resolving BARAKETI-DOI-CONFLICT prematurely?',
+      'هل يلتزم الإصدار 1.3.0 (تحسينات A12: إضافة مرجع §7.5 للدعم النفسي، ومواءمة البعد الخامس مع استمرارية المعلومات والسرية — القانون الأساسي عدد 63 لسنة 2004 الفصل 23، وتلميحات غير كاشفة وخيارات متوازنة، وبطاقة مصدر دون PMID/DOI) بمتابعة الطبيب المختص دون فرض مواعيد G-1/CR-10 أو حسم تعارض مرجع Baraketi؟',
+    )],
+    terminologyUncertainties: [localized(
+      '« Suivi clinique/biologique », « continuité informationnelle et confidentialité », « plan professionnel » et « interruption de suivi » en arabe',
+      'Clinical/biological follow-up, informational continuity and confidentiality, professional plan, and follow-up discontinuation terminology in Arabic',
+      'مصطلحات المتابعة السريرية/المخبرية واستمرارية المعلومات والسرية والخطة المهنية والانقطاع عن المتابعة بالعربية',
+    )],
+    missingApprovalEvidence: [
+      'named Tunisian clinical reviewer',
+      'qualified Arabic/French bilingual reviewer',
+      'educational/editorial reviewer',
+      'Baraketi evidence limited to PMID 42962767 bibliographic/abstract scope; canonical DOI established',
+    ],
+    reviewDomains: [
+      { domain: 'clinical', status: 'pending', requiredEvidence: ['follow-up 5-pillar scope (§7.4/§7.5/§7.6), G-1/CR-10 contradiction record, and Baraketi DOI conflict record'] },
+      { domain: 'bilingual_linguistic', status: 'pending', requiredEvidence: ['FR/AR semantic equivalence and terminology review'] },
+      { domain: 'editorial', status: 'pending', requiredEvidence: ['objective, multi-format activities, SVG diagram and continuity scope review'] },
+      { domain: 'legal_privacy', status: 'pending', requiredEvidence: ['Organic Law 2004-63 Article 23 confidentiality boundary review'] },
+    ],
+  }, {
+    lessonId: 'module-understand-followup-lesson-02',
+    objectiveId: 'objective-followup-five-dimensions',
+    contentVersion: '0.1.0',
+    sourceIds: ['source-guide-national-aes-2025', 'source-tunisia-privacy-law-2004-63', 'source-baraketi-2026'],
+    targetAudience: localized(
+      'Professionnels infirmiers tunisiens et étudiants en soins infirmiers',
+      'Tunisian nursing professionals and nursing students',
+      'المهنيون التونسيون في التمريض وطلاب التمريض',
+    ),
+    completeLocales: ['fr', 'en', 'ar'],
+    clinicalSensitivity: 'clinical_sensitive',
+    readinessCategory: 'category_b',
+    reviewerQuestions: [localized(
+      'La version v0.1.0 (cinq dimensions complémentaires du suivi post-AES sans calendrier fixe, adaptation individuelle comme principe transverse, confidentialité selon la loi 2004-63 art. 23, scénarios de deux infirmières, activité de rappel construit et appariement des dimensions) reste-t-elle dans le cadre éducatif sans imposer de test biologique automatique ni de calendrier G-1/CR-10 ?',
+      'Does v0.1.0 (five complementary post-AES follow-up dimensions without a fixed schedule, individual adaptation as a cross-cutting principle, confidentiality per Law 2004-63 Art. 23, two-nurse scenarios, constructed-recall activity, and dimension matching) stay within the educational frame without imposing an automatic biological test or G-1/CR-10 schedule?',
+        'هل يظل الإصدار 0.1.0 (الأبعاد الخمسة المتكاملة للمتابعة بعد التعرض دون جدول ثابت، والتكيّف الفردي كمبدأ عرضي، والسرية وفق القانون 2004-63 المادة 23، وسيناريوهات ممرضتين، ونشاط الاستدعاء المبني، ومطابقة الأبعاد) ضمن الإطار التعليمي دون فرض اختبار مخبري تلقائي أو جدول G-1/CR-10؟',
+    )],
+    terminologyUncertainties: [localized(
+      '« Suivi clinique/biologique », « continuité informationnelle et confidentialité », « plan professionnel » et « interruption de suivi » en arabe',
+      'Clinical/biological follow-up, informational continuity and confidentiality, professional plan, and follow-up discontinuation terminology in Arabic',
+      'مصطلحات المتابعة السريرية/المخبرية واستمرارية المعلومات والسرية والخطة المهنية والانقطاع عن المتابعة بالعربية',
+    )],
+    missingApprovalEvidence: [
+      'named Tunisian clinical reviewer',
+      'qualified Arabic/French bilingual reviewer',
+      'educational/editorial reviewer',
+      'legal_privacy reviewer for Organic Law 2004-63 Article 23 boundary',
+      'Baraketi evidence limited to PMID 42962767 bibliographic/abstract scope; canonical DOI established',
+    ],
+    reviewDomains: [
+      { domain: 'clinical', status: 'pending', requiredEvidence: ['follow-up 5-pillar scope (§7.4/§7.5/§7.6), G-1/CR-10 contradiction record, and Baraketi DOI conflict record'] },
+      { domain: 'bilingual_linguistic', status: 'pending', requiredEvidence: ['FR/AR semantic equivalence and terminology review'] },
+      { domain: 'editorial', status: 'pending', requiredEvidence: ['objective, multi-format activities, SVG diagram and continuity scope review'] },
+      { domain: 'legal_privacy', status: 'pending', requiredEvidence: ['Organic Law 2004-63 Article 23 confidentiality boundary review'] },
+    ],
+  }, {
+    lessonId: 'module-understand-followup-lesson-03',
+    objectiveId: 'objective-followup-results-interpretation',
+    contentVersion: '0.1.0',
     sourceIds: ['source-guide-national-aes-2025', 'source-baraketi-2026'],
     targetAudience: localized(
       'Professionnels infirmiers tunisiens et étudiants en soins infirmiers',
@@ -11794,26 +13991,30 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
     clinicalSensitivity: 'clinical_sensitive',
     readinessCategory: 'category_b',
     reviewerQuestions: [localized(
-      'La version v1.3.0 (explication segmentée, carte source simplifiée sans PMID/DOI dans le texte apprenant, modèle à 5 volets, QCM à 4 options, appariement et scénario) reste-t-elle fidèle au suivi professionnel sans imposer de calendrier G-1/CR-10 ni résoudre indûment BARAKETI-DOI-CONFLICT ?',
-      'Does v1.3.0 (segmented explanation, simplified source card without PMID/DOI in learner text, 5-dimension follow-up framework, 4-option MCQ, matching, and continuity scenario) support clinician-led continuity without imposing G-1/CR-10 lab dates or resolving BARAKETI-DOI-CONFLICT prematurely?',
-      'هل يلتزم الإصدار 1.3.0 (الشرح المقسّم وبطاقة المصدر المبسطة دون PMID/DOI في نص المتعلم ونموذج الأبعاد الخمسة والاختيار المتعدد والمطابقة والسيناريو) بمتابعة الطبيب المختص دون فرض مواعيد G-1/CR-10 أو حسم تعارض مرجع Baraketi؟',
+      'La version v0.1.0 (résultat comme information à un instant T, interprétation dépendante du contexte et du jugement professionnel, distinction observation/interprétation, résultat rassurant ne clôturant pas le suivi, préparation de questions au clinicien) reste-t-elle dans le cadre éducatif sans seuil numérique, sans calendrier de suivi, et sans implication diagnostique ?',
+      'Does v0.1.0 (result as information at one point in time, interpretation dependent on context and professional judgment, observation vs interpretation distinction, reassuring result not closing follow-up, preparing questions for clinician) stay within the educational frame without numerical thresholds, without a follow-up schedule, and without diagnostic implication?',
+        'هل يظل الإصدار 0.1.0 (النتيجة كمعلومة في لحظة زمنية، والتفسير مرهون بالسياق والتقدير المهني، والتفريق بين الملاحظة والتفسير، وأن النتيجة المطمئنة لا تنهي المتابعة، وإعداد أسئلة للطبيب المعالج) ضمن الإطار التعليمي دون عتبات عددية، أو جدول متابعة، أو تداعٍ تشخيصي؟',
     )],
     terminologyUncertainties: [localized(
-      '« Suivi clinique/biologique », « plan professionnel » et « interruption de suivi » en arabe',
-      'Clinical/biological follow-up, professional plan, and follow-up discontinuation terminology in Arabic',
-      'مصطلحات المتابعة السريرية/المخبرية والخطة المهنية والانقطاع عن المتابعة بالعربية',
+      '« Résultat au fil du suivi », « interprétation professionnelle », « résultat rassurant », « questions au clinicien » en arabe',
+      'Result throughout follow-up, professional interpretation, reassuring result, questions for clinician terminology in Arabic',
+        'مصطلحات النتيجة على امتداد المتابعة، والتفسير المهني، والنتيجة المطمئنة، والأسئلة للطبيب المعالج بالعربية.',
     )],
     missingApprovalEvidence: [
       'named Tunisian clinical reviewer',
       'qualified Arabic/French bilingual reviewer',
       'educational/editorial reviewer',
-      'Baraketi evidence limited to PMID 42962767 bibliographic/abstract scope; DOI discrepancy not adjudicated',
+      'Baraketi evidence limited to PMID 42962767 bibliographic/abstract scope; canonical DOI established but full text not retrieved',
     ],
     reviewDomains: [
-      { domain: 'clinical', status: 'pending', requiredEvidence: ['follow-up 5-pillar scope, G-1/CR-10 boundary, and Baraketi DOI conflict record'] },
+      { domain: 'clinical', status: 'pending', requiredEvidence: ['results-interpretation scope without numerical thresholds or diagnostic algorithms', 'reassuring-result boundary not authorizing self-stopped follow-up'] },
       { domain: 'bilingual_linguistic', status: 'pending', requiredEvidence: ['FR/AR semantic equivalence and terminology review'] },
-      { domain: 'editorial', status: 'pending', requiredEvidence: ['objective, multi-format activities, SVG diagram and continuity scope review'] },
+      { domain: 'editorial', status: 'pending', requiredEvidence: ['objective, comparison/constructed-recall/scenario activities, visual integration and evidence traceability review'] },
     ],
+    // Note: legal_privacy review is not applicable to M4-03 content, which contains no
+    // Law 2004-63 Art. 23 confidentiality/declaration provisions (those belong to M4-02).
+    // M4-03 concerns results interpretation, professional role, and clinician-question
+    // preparation only; all content remains pending clinical, bilingual and editorial review.
   }],
   status: 'published',
   review: {

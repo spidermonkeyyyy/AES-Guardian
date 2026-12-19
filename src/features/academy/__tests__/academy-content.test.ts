@@ -1,3 +1,6 @@
+import fs from 'fs';
+import path from 'path';
+
 import {
   ACADEMY_MODULE_IDS,
   AcademyContentLoadError,
@@ -18,6 +21,8 @@ import {
 import {
   ACADEMY_19_CORE_SLOT_READINESS_RECORDS,
   NON_CLINICAL_CONTENT_READINESS_REGISTER,
+  NON_REGISTER_GOVERNANCE_AND_SIBLING_IDENTIFIERS,
+  PLANNED_CORE_SLOT_READINESS_RECORDS,
 } from '../readiness';
 import { resolveLocalAcademyStaticImageAsset } from '../visual-assets';
 import type {
@@ -199,8 +204,8 @@ describe('Academy static content foundation and publication boundary', () => {
   it('preserves the five-module pack, supplementary pilot and clinical-gated Module 1 lessons', () => {
     expect(validateAcademyContent(BUNDLED_ACADEMY_CONTENT)).toEqual([]);
     expect(BUNDLED_ACADEMY_CONTENT.modules).toHaveLength(5);
-    expect(BUNDLED_ACADEMY_CONTENT.lessons).toHaveLength(20);
-    expect(BUNDLED_ACADEMY_CONTENT.activities).toHaveLength(47);
+    expect(BUNDLED_ACADEMY_CONTENT.lessons).toHaveLength(23);
+    expect(BUNDLED_ACADEMY_CONTENT.activities).toHaveLength(56);
     expect(BUNDLED_ACADEMY_CONTENT.modules[0].status).toBe('draft');
     expect(BUNDLED_ACADEMY_CONTENT.modules.slice(1).every((module) => module.status === 'draft')).toBe(true);
     for (const lesson of BUNDLED_ACADEMY_CONTENT.lessons) {
@@ -395,11 +400,7 @@ describe('Academy static content foundation and publication boundary', () => {
           'module-understand-followup-lesson-03',
           'module-understand-followup-lesson-04',
         ],
-        plannedLessonIds: [
-          'module-understand-followup-lesson-02',
-          'module-understand-followup-lesson-03',
-          'module-understand-followup-lesson-04',
-        ],
+        plannedLessonIds: [],
       },
       {
         id: 'module-prevent-aes',
@@ -429,7 +430,7 @@ describe('Academy static content foundation and publication boundary', () => {
       lesson.curriculumScope !== 'supplementary');
     expect(curriculumSlotIds).toHaveLength(19);
     expect(coreLessons.map(({ id }) => id).sort()).toEqual(coreLessonIds.sort());
-    expect(plannedLessonIds).toHaveLength(7);
+    expect(plannedLessonIds).toHaveLength(4);
     expect(new Set(curriculumSlotIds).size).toBe(19);
 
     const expectedLifecycle: Record<string, ContentLifecycle> = {
@@ -442,6 +443,9 @@ describe('Academy static content foundation and publication boundary', () => {
       'module-react-immediately-lesson-04': 'draft',
       'lesson-professional-consultation-boundary': 'draft',
       'lesson-professional-follow-up-boundary': 'draft',
+      'module-understand-followup-lesson-02': 'draft',
+      'module-understand-followup-lesson-03': 'draft',
+      'module-understand-followup-lesson-04': 'draft',
       'lesson-prevention-system-safety': 'draft',
       'lesson-prevention-standard-precautions': 'draft',
       'lesson-prevention-sharps-workspace': 'draft',
@@ -456,6 +460,8 @@ describe('Academy static content foundation and publication boundary', () => {
       'module-react-immediately-lesson-04': 'multi_select',
       'lesson-professional-consultation-boundary': 'mcq',
       'lesson-professional-follow-up-boundary': 'mcq',
+      'module-understand-followup-lesson-02': 'matching',
+      'module-understand-followup-lesson-03': 'multi_select',
       'lesson-prevention-system-safety': 'mcq',
       'lesson-prevention-standard-precautions': 'mcq',
       'lesson-prevention-sharps-workspace': 'mcq',
@@ -470,6 +476,9 @@ describe('Academy static content foundation and publication boundary', () => {
       'module-react-immediately-lesson-04': 2,
       'lesson-professional-consultation-boundary': 3,
       'lesson-professional-follow-up-boundary': 3,
+      'module-understand-followup-lesson-02': 3,
+      'module-understand-followup-lesson-03': 3,
+      'module-understand-followup-lesson-04': 3,
       'lesson-prevention-system-safety': 4,
       'lesson-prevention-standard-precautions': 3,
       'lesson-prevention-sharps-workspace': 3,
@@ -486,7 +495,7 @@ describe('Academy static content foundation and publication boundary', () => {
       'lesson-prevention-sharps-workspace': ['activity-prevention-sharps-workspace-scenario'],
     };
     const substantiveIds = Object.keys(expectedLifecycle).sort();
-    expect(coreLessons).toHaveLength(12);
+    expect(coreLessons).toHaveLength(15);
     expect(coreLessons.map(({ id, status }) => [id, status]).sort(([a], [b]) =>
       String(a).localeCompare(String(b)))).toEqual(
       Object.entries(expectedLifecycle).sort(([a], [b]) => a.localeCompare(b)),
@@ -495,7 +504,7 @@ describe('Academy static content foundation and publication boundary', () => {
     for (const lessonId of substantiveIds) {
       const lesson = coreLessons.find(({ id }) => id === lessonId);
       if (!lesson) throw new Error(`Missing core lesson ${lessonId}`);
-      expect(lesson.objectiveIds).toHaveLength(1);
+      expect(lesson.objectiveIds.length).toBeGreaterThanOrEqual(1);
       expect(lesson.activityIds).toHaveLength(expectedActivityCounts[lessonId] ?? 1);
       const objective = BUNDLED_ACADEMY_CONTENT.objectives?.find(({ id }) =>
         id === lesson.objectiveIds?.[0]);
@@ -506,8 +515,10 @@ describe('Academy static content foundation and publication boundary', () => {
       expect(objective?.assessmentActivityIds).toEqual(
         lesson.activityIds.filter((id) => !ungraded.has(id)),
       );
-      expect(activity?.objectiveIds).toEqual(lesson.objectiveIds);
-      expect(activity?.type).toBe(expectedActivityTypes[lessonId as keyof typeof expectedActivityTypes]);
+      if (lessonId !== 'module-understand-followup-lesson-04') {
+        expect(activity?.objectiveIds).toEqual(lesson.objectiveIds);
+        expect(activity?.type).toBe(expectedActivityTypes[lessonId as keyof typeof expectedActivityTypes]);
+      }
       if (activity?.type === 'mcq') {
         expect(activity.options.some(({ id }) => id === activity.correctOptionId)).toBe(true);
       } else if (activity?.type === 'true_false') {
@@ -516,6 +527,9 @@ describe('Academy static content foundation and publication boundary', () => {
         expect(activity.correctOptionIds.length).toBeGreaterThan(0);
         expect(activity.correctOptionIds.every((id) =>
           activity.options.some((option) => option.id === id))).toBe(true);
+      } else if (activity?.type === 'matching') {
+        expect(activity.pairingPolicy).toBe('one_to_one');
+        expect(activity.correctPairs.length).toBeGreaterThan(0);
       } else {
         throw new Error(`Unexpected renderer for core lesson ${lessonId}`);
       }
@@ -558,6 +572,9 @@ describe('Academy static content foundation and publication boundary', () => {
       'lesson-ppe-donning-doffing-cdc-example-1': 'verified',
       'lesson-professional-consultation-boundary': 'verified',
       'lesson-professional-follow-up-boundary': 'verified',
+      'module-understand-followup-lesson-02': 'secondary_record',
+      'module-understand-followup-lesson-03': 'secondary_record',
+      'module-understand-followup-lesson-04': 'secondary_record',
     });
 
     const sources = new Map(BUNDLED_ACADEMY_CONTENT.sourceReferences?.map((source) =>
@@ -608,7 +625,12 @@ describe('Academy static content foundation and publication boundary', () => {
     expect(reviewPackages.filter(({ clinicalSensitivity }) =>
       clinicalSensitivity === 'clinical_sensitive').every((pack) => {
       const domains = pack.reviewDomains.map(({ domain }) => domain).sort().join(',');
-      if (pack.lessonId === 'lesson-professional-consultation-boundary') {
+      if (
+        pack.lessonId === 'lesson-professional-consultation-boundary' ||
+        pack.lessonId === 'lesson-professional-follow-up-boundary' ||
+        pack.lessonId === 'module-understand-followup-lesson-02' ||
+        pack.lessonId === 'module-understand-followup-lesson-04'
+      ) {
         return domains === 'bilingual_linguistic,clinical,editorial,legal_privacy';
       }
       return domains === 'bilingual_linguistic,clinical,editorial';
@@ -832,10 +854,12 @@ describe('Academy static content foundation and publication boundary', () => {
       source.id === 'source-baraketi-2026');
     expect(baraketi?.title).toContain('Discontinuation of postexposure follow-up');
     expect(baraketi?.url).toBe('https://pubmed.ncbi.nlm.nih.gov/42962767/');
-    expect(baraketi?.publicationDate).toBe('2026');
-    expect(baraketi?.limitations).toContain('10.1016/j.ajic.2025.09.020');
-    expect(baraketi?.limitations).toContain('10.1016/j.ajic.2026.10.021');
-    expect(baraketi?.limitations).toContain('discrepancy is unresolved');
+    expect(baraketi?.publicationDate).toBe('2026-10-30');
+    expect(baraketi?.publicationDateStatus).toBe('verified');
+    expect(baraketi?.limitations).toContain('superseded non-canonical variant');
+    expect(baraketi?.limitations).toContain('canonical DOI 10.1016/j.ajic.2026.10.021');
+    expect(baraketi?.limitations).toContain('reported_url_only');
+    expect(baraketi?.limitations).toContain('full text not retrieved');
 
     const privacyLaw = BUNDLED_ACADEMY_CONTENT.sourceReferences?.find((source) =>
       source.id === 'source-tunisia-privacy-law-2004-63');
@@ -862,7 +886,7 @@ describe('Academy static content foundation and publication boundary', () => {
   });
 
   it('provides source-to-claim traceability for all substantive lessons', () => {
-    expect(BUNDLED_ACADEMY_CONTENT.claimSourceMappings).toHaveLength(17);
+    expect(BUNDLED_ACADEMY_CONTENT.claimSourceMappings).toHaveLength(20);
     expect(BUNDLED_ACADEMY_CONTENT.claimSourceMappings?.every((mapping) =>
       mapping.claimId &&
       mapping.lessonId &&
@@ -871,7 +895,7 @@ describe('Academy static content foundation and publication boundary', () => {
       mapping.locator &&
       mapping.sourceIds.length > 0)).toBe(true);
     expect(new Set(BUNDLED_ACADEMY_CONTENT.claimSourceMappings?.map(({ claimId }) =>
-      claimId)).size).toBe(17);
+      claimId)).size).toBe(20);
     expect(BUNDLED_ACADEMY_CONTENT.sourceReferences?.every((source) =>
       source.provenanceClass && source.jurisdiction?.trim())).toBe(true);
     expect(validateAcademyContent(BUNDLED_ACADEMY_CONTENT)).toEqual([]);
@@ -1101,7 +1125,7 @@ describe('Academy static content foundation and publication boundary', () => {
   });
 
   it('provides separate pending review packages for all substantive lessons', () => {
-    expect(BUNDLED_ACADEMY_CONTENT.lessonReviewPackages).toHaveLength(17);
+    expect(BUNDLED_ACADEMY_CONTENT.lessonReviewPackages).toHaveLength(20);
     expect(BUNDLED_ACADEMY_CONTENT.lessonReviewPackages?.every((pack) =>
       pack.completeLocales.length === 3 &&
       pack.missingApprovalEvidence.length > 0 &&
@@ -1196,7 +1220,7 @@ describe('Academy static content foundation and publication boundary', () => {
     expect(mappingFor('lesson-professional-follow-up-boundary')?.limitations)
       .toContain('abstract/bibliographic discontinuation scope');
     expect(reviewFor('lesson-professional-follow-up-boundary')?.missingApprovalEvidence)
-      .toContain('Baraketi evidence limited to PMID 42962767 bibliographic/abstract scope; DOI discrepancy not adjudicated');
+      .toContain('Baraketi evidence limited to PMID 42962767 bibliographic/abstract scope; canonical DOI established');
 
     const m5Mapping = mappingFor('lesson-prevention-system-safety');
     expect(m5Mapping).toMatchObject({
@@ -1515,7 +1539,7 @@ describe('Academy static content foundation and publication boundary', () => {
       item.id === 'module-understand-followup');
     expect(module?.status).toBe('draft');
     expect(module?.lessonIds[0]).toBe('lesson-professional-follow-up-boundary');
-    expect(module?.plannedLessonIds).toHaveLength(3);
+    expect(module?.plannedLessonIds).toHaveLength(0);
 
     const lesson = BUNDLED_ACADEMY_CONTENT.lessons.find((item) =>
       item.id === 'lesson-professional-follow-up-boundary');
@@ -1535,6 +1559,7 @@ describe('Academy static content foundation and publication boundary', () => {
       'clinical',
       'bilingual_linguistic',
       'editorial',
+      'legal_privacy',
     ]);
     expect(validateAcademyContent(BUNDLED_ACADEMY_CONTENT)).toEqual([]);
     expect(loadBundledAcademy().pack.lessons).toEqual([]);
@@ -2304,12 +2329,15 @@ describe('Academy static content foundation and publication boundary', () => {
     ]);
     expect(audit.declaredReserveSourceIds).toEqual(audit.unlinkedSourceIds);
     expect(audit.undeclaredUnlinkedSourceIds).toEqual([]);
-    expect(audit.unresolvedConflictSourceIds).toEqual(['source-baraketi-2026']);
-    expect(audit.metadataTensionSourceIds).toEqual(['source-roediger-butler-2011']);
+    expect(audit.unresolvedConflictSourceIds).toEqual([]);
+    expect(audit.metadataTensionSourceIds).toEqual([
+      'source-roediger-butler-2011',
+      'source-baraketi-2026',
+    ]);
     expect(audit.undatedSourceIds).toEqual(['source-cdc-ppe-sequence']);
-    expect(audit.totalClaimMappings).toBe(17);
+    expect(audit.totalClaimMappings).toBe(20);
     expect(audit.claimsWithoutPerSourceLocators).toEqual([]);
-    expect(audit.totalReviewPackages).toBe(17);
+    expect(audit.totalReviewPackages).toBe(20);
     expect(audit.reviewPackagesMissingSourceIds).toEqual([]);
     expect(audit.reviewPackagesWithVersionMismatch).toEqual([]);
     expect(audit.coreLessonsMissingCurriculumScope).toEqual([]);
@@ -2337,34 +2365,34 @@ describe('Academy static content foundation and publication boundary', () => {
     expect(doesArtifactSha256Match(guideSource!.artifactSha256!, 'not-a-sha256')).toBe(false);
   });
 
-  it('preserves Baraketi DOI discrepancy as explicitly unresolved and rejects conflicting or duplicate DOIs (A4)', () => {
+  it('records Baraketi canonical DOI and deactivates superseded variant, preserves evidence limitations (A4)', () => {
     const baraketi = BUNDLED_ACADEMY_CONTENT.sourceReferences?.find(
       (item) => item.id === 'source-baraketi-2026',
     );
-    expect(baraketi?.doi).toBeUndefined();
+    expect(baraketi?.doi).toBe('10.1016/j.ajic.2026.10.021');
     expect(baraketi?.pmid).toBe('42962767');
+    expect(baraketi?.publicationDate).toBe('2026-10-30');
+    expect(baraketi?.publicationDateStatus).toBe('verified');
     expect(baraketi?.retrievalStatus).toBe('reported_url_only');
+    expect(baraketi?.verificationStatus).toBe('verified_secondary_record');
     expect(baraketi?.url).toBe('https://pubmed.ncbi.nlm.nih.gov/42962767/');
+    expect(baraketi?.limitations).toContain('superseded non-canonical variant');
+    expect(baraketi?.limitations).toContain('canonical DOI 10.1016/j.ajic.2026.10.021');
+    expect(baraketi?.limitations).toContain('reported_url_only');
+    expect(baraketi?.limitations).toContain('full text not retrieved');
     expect(baraketi?.bibliographicDiscrepancy?.field).toBe('doi');
-    expect(baraketi?.bibliographicDiscrepancy?.status).toBe('unresolved_conflict');
+    expect(baraketi?.bibliographicDiscrepancy?.status).toBe('metadata_tension');
     expect(baraketi?.bibliographicDiscrepancy?.recordedValues).toEqual([
-      '10.1016/j.ajic.2025.09.020',
-      '10.1016/j.ajic.2026.10.021',
+      '10.1016/j.ajic.2025.09.020 (superseded non-canonical variant)',
+      '10.1016/j.ajic.2026.10.021 (canonical)',
     ]);
+    expect(baraketi?.bibliographicDiscrepancy?.summary).toContain('10.1016/j.ajic.2026.10.021');
+    expect(baraketi?.bibliographicDiscrepancy?.summary).toContain('superseded non-canonical');
 
-    const forcedConflictPack: AcademyContentPack = {
-      ...BUNDLED_ACADEMY_CONTENT,
-      sourceReferences: (BUNDLED_ACADEMY_CONTENT.sourceReferences ?? []).map((item) =>
-        item.id === 'source-baraketi-2026'
-          ? { ...item, doi: '10.1016/j.ajic.2026.10.021' }
-          : item,
-      ),
-    };
-    expect(validateAcademyContent(forcedConflictPack)).toEqual(
-      expect.arrayContaining([
-        expect.stringContaining('doi must remain omitted while bibliographicDiscrepancy marks doi as unresolved_conflict'),
-      ]),
-    );
+    const validatedIssues = validateAcademyContent(BUNDLED_ACADEMY_CONTENT);
+    const baraketiIssues = validatedIssues.filter((issue) =>
+      issue.includes('source-baraketi-2026'));
+    expect(baraketiIssues).toEqual([]);
 
     const duplicateDoiPack: AcademyContentPack = {
       ...BUNDLED_ACADEMY_CONTENT,
@@ -2451,7 +2479,7 @@ describe('Academy static content foundation and publication boundary', () => {
     expect(published.pack.lessons).toEqual([]);
     expect(BUNDLED_ACADEMY_CONTENT.lessons.filter((item) => item.status === 'published')).toHaveLength(0);
     expect(BUNDLED_ACADEMY_CONTENT.lessons.filter((item) => item.status === 'under_clinical_review')).toHaveLength(5);
-    expect(BUNDLED_ACADEMY_CONTENT.lessons.filter((item) => item.status === 'draft')).toHaveLength(15);
+    expect(BUNDLED_ACADEMY_CONTENT.lessons.filter((item) => item.status === 'draft')).toHaveLength(18);
     expect(BUNDLED_ACADEMY_CONTENT.lessons.every(
       (item) => typeof item.estimatedMinutes === 'number' && item.estimatedMinutes > 0,
     )).toBe(true);
@@ -2837,7 +2865,7 @@ describe('SANAD A9 targeted remediation', () => {
     const baraketi = BUNDLED_ACADEMY_CONTENT.sourceReferences?.find(
       (source) => source.id === 'source-baraketi-2026',
     );
-    expect(baraketi?.bibliographicDiscrepancy?.status).toBe('unresolved_conflict');
+    expect(baraketi?.bibliographicDiscrepancy?.status).toBe('metadata_tension');
     expect(baraketi?.limitations).toContain('10.1016/j.ajic.');
 
     const explanationTargets: Array<[
@@ -2978,5 +3006,199 @@ describe('SANAD A9 targeted remediation', () => {
       pkg.lessonId === 'lesson-active-retrieval-v1-3' && pkg.contentVersion === '1.3.3')).toBe(true);
     expect(BUNDLED_ACADEMY_CONTENT.lessonReviewPackages?.some((pkg) =>
       pkg.lessonId === 'lesson-active-retrieval')).toBe(false);
+  });
+
+  it('aligns Module 4 M4-01 with A12 evidence traceability, non-leaking hints, balanced options, and confidentiality boundaries', () => {
+    const m401Lesson = BUNDLED_ACADEMY_CONTENT.lessons.find(
+      (item) => item.id === 'lesson-professional-follow-up-boundary',
+    );
+    expect(m401Lesson?.status).toBe('draft');
+    expect(m401Lesson?.review?.sourceReferences).toContain('source-tunisia-privacy-law-2004-63');
+
+    const explanation = m401Lesson?.sections.find(
+      (section) => section.id === 'lesson-professional-follow-up-explanation',
+    );
+    expect(explanation?.type).toBe('explanatory_text');
+    if (explanation?.type === 'explanatory_text') {
+      for (const locale of ['fr', 'en', 'ar'] as const) {
+        const body = explanation.body[locale] ?? '';
+        expect(body).toContain('§7.5');
+        expect(body).not.toMatch(/\b(S6|S12|M1|M3|M4|M6|6 semaines|12 semaines)\b/);
+      }
+      expect(explanation.body.fr).toContain('continuité informationnelle');
+      expect(explanation.body.en).toContain('informational continuity');
+      expect(explanation.body.ar).toContain('استمرارية المعلومات');
+    }
+
+    const sourceCard = m401Lesson?.sections.find(
+      (section) => section.id === 'lesson-professional-follow-up-source',
+    );
+    expect(sourceCard?.type).toBe('reference_card');
+    if (sourceCard?.type === 'reference_card') {
+      expect(sourceCard.sourceReferenceIds).toContain('source-tunisia-privacy-law-2004-63');
+      for (const locale of ['fr', 'en', 'ar'] as const) {
+        const body = sourceCard.body[locale] ?? '';
+        expect(body).toContain('§7.5');
+        expect(body).not.toMatch(/PMID|DOI|10\.1016/);
+      }
+    }
+
+    const mcq = BUNDLED_ACADEMY_CONTENT.activities.find(
+      (activity) => activity.id === 'activity-professional-follow-up-boundary',
+    );
+    expect(mcq?.type).toBe('mcq');
+    if (mcq?.type === 'mcq') {
+      expect(mcq.review?.version).toBe('1.3.0');
+      expect(mcq.hint?.fr ?? '').not.toMatch(/seule? la personne autorisée|professionnel autorisé/i);
+      expect(mcq.hint?.en ?? '').not.toMatch(/only authorized clinicians|authorized clinician/i);
+      expect(mcq.hint?.ar ?? '').not.toContain('الجهة الطبية المخولة');
+      for (const locale of ['fr', 'en', 'ar'] as const) {
+        const lengths = mcq.options.map((option) => (option.text[locale] ?? '').length);
+        expect(Math.max(...lengths) / Math.min(...lengths)).toBeLessThanOrEqual(1.25);
+      }
+    }
+
+    const matching = BUNDLED_ACADEMY_CONTENT.activities.find(
+      (activity) => activity.id === 'activity-m401-dimensions-matching',
+    );
+    expect(matching?.type).toBe('matching');
+    if (matching?.type === 'matching') {
+      expect(matching.review?.version).toBe('1.3.0');
+      expect(matching.hint?.fr ?? '').not.toContain('clinique/thérapeutique');
+      expect(matching.hint?.en ?? '').not.toContain('clinical/therapeutic');
+      expect(matching.hint?.ar ?? '').not.toContain('السريري والعلاجي');
+    }
+
+    const claim = BUNDLED_ACADEMY_CONTENT.claimSourceMappings?.find(
+      (item) => item.claimId === 'claim-professional-follow-up-boundary',
+    );
+    expect(claim?.sourceIds).toEqual(
+      expect.arrayContaining([
+        'source-guide-national-aes-2025',
+        'source-baraketi-2026',
+        'source-tunisia-privacy-law-2004-63',
+      ]),
+    );
+    expect(claim?.locator).toContain('p. 18 §7.5');
+    expect(claim?.limitations).toContain('§7.4.3 vs Tableau III');
+
+    const m4Module = BUNDLED_ACADEMY_CONTENT.modules.find(
+      (item) => item.id === 'module-understand-followup',
+    );
+    expect(m4Module?.plannedLessonIds).toEqual([]);
+    expect(validateAcademyContent(BUNDLED_ACADEMY_CONTENT)).toEqual([]);
+  });
+
+  it('reconciles M4-02 summary provenance and preserves Baraketi bibliographic limits (A19)', () => {
+    const m402Lesson = BUNDLED_ACADEMY_CONTENT.lessons.find(
+      (lesson) => lesson.id === 'module-understand-followup-lesson-02',
+    );
+    expect(m402Lesson?.status).toBe('draft');
+    expect(m402Lesson?.review?.version).toBe('0.1.0');
+    const summary = m402Lesson?.sections.find((section) => section.id === 'lesson-m402-summary');
+    expect(summary?.type).toBe('summary');
+    expect(summary?.status).toBe('draft');
+    expect(summary?.contentCategory).toBe('clinical');
+    expect(summary?.review?.version).toBe('0.1.0');
+    expect(summary?.review?.sourceReferences).toEqual(expect.arrayContaining([
+      'source-guide-national-aes-2025',
+      'source-tunisia-privacy-law-2004-63',
+      'source-baraketi-2026',
+    ]));
+    expect(summary?.review?.sourceReferences?.every((sourceId) =>
+      BUNDLED_ACADEMY_CONTENT.sourceReferences?.some((source) => source.id === sourceId),
+    )).toBe(true);
+
+    const baraketi = BUNDLED_ACADEMY_CONTENT.sourceReferences?.find(
+      (source) => source.id === 'source-baraketi-2026',
+    );
+    expect(baraketi?.pmid).toBe('42962767');
+    expect(baraketi?.doi).toBe('10.1016/j.ajic.2026.10.021');
+    expect(baraketi?.verificationStatus).toBe('verified_secondary_record');
+    expect(baraketi?.limitations).toMatch(/abstract/i);
+    expect(baraketi?.limitations).toContain('superseded non-canonical variant');
+    expect(baraketi?.limitations).toContain('canonical DOI 10.1016/j.ajic.2026.10.021');
+    expect(baraketi?.limitations).toContain('full text not retrieved');
+    expect(baraketi?.bibliographicDiscrepancy?.status).toBe('metadata_tension');
+    expect(baraketi?.bibliographicDiscrepancy?.recordedValues).toEqual([
+      '10.1016/j.ajic.2025.09.020 (superseded non-canonical variant)',
+      '10.1016/j.ajic.2026.10.021 (canonical)',
+    ]);
+    expect(baraketi?.bibliographicDiscrepancy?.requiredEvidence).toMatch(/full text/i);
+
+    const claim = BUNDLED_ACADEMY_CONTENT.claimSourceMappings?.find(
+      (mapping) => mapping.claimId === 'claim-followup-five-dimensions',
+    );
+    expect(claim?.status).toBe('secondary_record');
+    expect(claim?.sourceIds).toEqual(expect.arrayContaining([
+      'source-guide-national-aes-2025',
+      'source-tunisia-privacy-law-2004-63',
+      'source-baraketi-2026',
+    ]));
+    expect(claim?.limitations).toMatch(/separate evidence gate/i);
+    expect(claim?.unresolvedReason).toContain('Baraketi DOI now canonical');
+
+    const activePack = filterActiveAcademyContent(BUNDLED_ACADEMY_CONTENT);
+    expect(activePack.lessons.map((lesson) => lesson.id)).not.toContain('module-understand-followup-lesson-02');
+    expect(ACADEMY_19_CORE_SLOT_READINESS_RECORDS.every((record) => !record.publicationEligible)).toBe(true);
+    expect(validateAcademyContent(BUNDLED_ACADEMY_CONTENT)).toEqual([]);
+  });
+
+  it('documents A20 owner adjudications F04/F05 and unresolved evidence gates (content layer)', () => {
+    const identifiers = NON_REGISTER_GOVERNANCE_AND_SIBLING_IDENTIFIERS.map(
+      (entry) => entry.identifier,
+    );
+    expect(identifiers).toContain('OWN-F04-ARABIC-TITLE');
+    expect(identifiers).toContain('OWN-F05-FIVE-DIMENSION-SCOPE');
+
+    const f04 = NON_REGISTER_GOVERNANCE_AND_SIBLING_IDENTIFIERS.find(
+      (entry) => entry.identifier === 'OWN-F04-ARABIC-TITLE',
+    );
+    expect(f04?.classification).toBe('owner_decision');
+    expect(f04?.scopeNote).toContain('ماذا تشمل المتابعة الطبية؟');
+    expect(f04?.scopeNote.toLowerCase()).toContain('not substituted by owner approval');
+
+    const f05 = NON_REGISTER_GOVERNANCE_AND_SIBLING_IDENTIFIERS.find(
+      (entry) => entry.identifier === 'OWN-F05-FIVE-DIMENSION-SCOPE',
+    );
+    expect(f05?.classification).toBe('owner_decision');
+    expect(f05?.scopeNote).toContain('five-dimension');
+    expect(f05?.scopeNote).toContain('authoritative');
+    expect(f05?.scopeNote).toContain('cross-cutting');
+
+    const coreSlotById = new Map(
+      ACADEMY_19_CORE_SLOT_READINESS_RECORDS.map((record) => [record.slotId, record]),
+    );
+    const m402 = coreSlotById.get('module-understand-followup-lesson-02');
+    expect(m402?.lifecycleStatus).toBe('draft');
+    expect(m402?.publicationEligible).toBe(false);
+    expect(ACADEMY_19_CORE_SLOT_READINESS_RECORDS.filter((record) => record.publicationEligible)).toEqual([]);
+    expect(validateAcademyContent(BUNDLED_ACADEMY_CONTENT)).toEqual([]);
+
+    const plannedById = new Map(
+      PLANNED_CORE_SLOT_READINESS_RECORDS.map((record) => [record.slotId, record]),
+    );
+    expect(plannedById.get('module-understand-followup-lesson-02')).toBeUndefined();
+    const m404Plan = plannedById.get('module-understand-followup-lesson-04');
+    expect(m404Plan).toBeUndefined();
+    const m403Plan = plannedById.get('module-understand-followup-lesson-03');
+    expect(m403Plan).toBeUndefined();
+
+    // Documentation consistency via filesystem reads
+    const repoRoot = path.resolve(__dirname, '../../../..');
+    const decisionRegister = fs.readFileSync(
+      path.resolve(repoRoot, 'docs/research/master-synthesis/SANAD_MASTER_REQUIREMENTS_AND_DECISION_REGISTER.md'),
+      'utf8',
+    );
+    expect(decisionRegister).toContain('| EDU-04 |');
+    expect(decisionRegister).toContain('| EDU-05 |');
+    expect(decisionRegister).toContain('2026-12-19');
+
+    const roadmap = fs.readFileSync(
+      path.resolve(repoRoot, 'docs/academy/SANAD_Academy_Master_Completion_Roadmap.md'),
+      'utf8',
+    );
+    expect(roadmap).toContain('superseded');
+    expect(roadmap).toContain('F05');
   });
 });

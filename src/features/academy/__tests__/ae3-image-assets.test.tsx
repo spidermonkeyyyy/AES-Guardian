@@ -8,6 +8,7 @@ import { setLocale } from '../../../localization';
 import type { RootStackParamList } from '../../../navigation/routes';
 import * as AcademyLoader from '../loader';
 import { loadPublishedAcademyContent } from '../loader';
+import { ACADEMY_19_CORE_SLOT_READINESS_RECORDS, BUNDLED_ACADEMY_CONTENT } from '..';
 import { PREVIEW_ACADEMY_CONTENT } from '../preview';
 import {
   filterActiveAcademyContent,
@@ -156,6 +157,8 @@ describe('SANAD AE3 Workstream A — Registered SVG image-section rendering', ()
       .toBe('m3-consultation-handover');
     expect(resolveLocalAcademyStaticImageAsset('bundled://educational/m4-followup-continuity')?.kind)
       .toBe('m4-followup-continuity');
+    expect(resolveLocalAcademyStaticImageAsset('bundled://educational/m4-followup-dimensions')?.kind)
+      .toBe('m4-followup-dimensions');
     expect(resolveLocalAcademyStaticImageAsset('bundled://hand-hygiene')?.kind)
       .toBe('hand-hygiene');
     expect(resolveLocalAcademyStaticImageAsset('https://example.test/diagram.svg')).toBeNull();
@@ -286,6 +289,202 @@ describe('SANAD AE3 Workstream A — Registered SVG image-section rendering', ()
     }
   });
 
+  it('renders the M4-02 five-dimension ring with localized accessibility, legend, artwork primitives, and Arabic RTL', async () => {
+    const m402Lesson = BUNDLED_ACADEMY_CONTENT.lessons.find(
+      (lesson) => lesson.id === 'module-understand-followup-lesson-02',
+    );
+    const m402Visual = m402Lesson?.sections.find((section) => section.id === 'lesson-m402-visual');
+    expect(m402Visual?.type).toBe('image');
+    if (!m402Visual || m402Visual.type !== 'image') throw new Error('M4-02 visual section missing');
+
+    const expectedLegend: Record<'fr' | 'en' | 'ar', string> = {
+      fr: 'Cinq dimensions complémentaires reliées entre elles : clinique, biologique, thérapeutique (si prescrit), psychologique, continuité informationnelle et communicationnelle',
+      en: 'Five complementary, interconnected dimensions: clinical, biological, therapeutic (if prescribed), psychological, informational and communication continuity',
+      ar: 'خمسة أبعاد متكاملة ومترابطة: السريرية، المخبرية، العلاجية (إذا وصفت)، النفسية، واستمرارية المعلومات والاتصال',
+    };
+
+    for (const locale of ['fr', 'en', 'ar'] as const) {
+      const section: ImageContentSection = withPublishedReview({
+        ...m402Visual,
+        id: 'ae3-img-m4-dimensions',
+        status: 'published',
+      });
+      jest.spyOn(AcademyLoader, 'loadBundledAcademy').mockReturnValue(
+        loadPublishedAcademyContent(createImagePack(section), { locale }),
+      );
+      setLocale(locale);
+
+      const screen = renderLesson('ae3-lesson', 'ae3-mod', false, true);
+      const frame = await screen.findByTestId(
+        'academy-image-svg-m4-followup-dimensions-ae3-img-m4-dimensions',
+      );
+      expect(frame.props.accessibilityLabel).toBe(m402Visual.altText[locale]);
+      expect(screen.getByText(expectedLegend[locale])).toBeTruthy();
+      expect(screen.queryByTestId('academy-image-unavailable-ae3-img-m4-dimensions')).toBeNull();
+
+      // Actual artwork primitives, not just kind registration: dashed ring, 5 dimension nodes, 10 arrowheads.
+      const hostNodes = frame.findAll((node) => typeof node.type === 'string');
+      expect(
+        hostNodes.some(
+          (node) =>
+            node.props?.cx === 160 &&
+            node.props?.cy === 90 &&
+            node.props?.r === 64 &&
+            Array.isArray(node.props?.strokeDasharray) &&
+            node.props.strokeDasharray.join(',') === '4,4',
+        ),
+      ).toBe(true);
+      expect(
+        hostNodes.filter(
+          (node) => node.props?.width === 40 && node.props?.height === 18 && node.props?.rx === 5,
+        ),
+      ).toHaveLength(5);
+      // react-native-svg lowers the ten arrowhead Polygons to host Paths.
+      expect(hostNodes.filter((node) => String(node.type) === 'RNSVGPath')).toHaveLength(10);
+      expect(
+        hostNodes.some((node) => node.props?.cx === 160 && node.props?.cy === 90 && node.props?.r === 24),
+      ).toBe(true);
+
+      const legend = screen.getByTestId('academy-image-legend-ae3-img-m4-dimensions');
+      const legendHostRows = legend.findAll(
+        (node) => typeof node.type === 'string' && node.props?.style !== undefined,
+      );
+      const rowDirections = legendHostRows
+        .map((node) => StyleSheet.flatten(node.props.style).flexDirection)
+        .filter((direction) => direction === 'row' || direction === 'row-reverse');
+      expect(rowDirections).toHaveLength(4);
+      expect(rowDirections.every((direction) => direction === (locale === 'ar' ? 'row-reverse' : 'row')))
+        .toBe(true);
+
+      const legendText = screen.getByText(expectedLegend[locale]);
+      expect(StyleSheet.flatten(legendText.props.style).writingDirection)
+        .toBe(locale === 'ar' ? 'rtl' : 'ltr');
+      const caption = screen.getByTestId('academy-image-caption-ae3-img-m4-dimensions');
+      expect(m402Visual.caption?.[locale]).toBeTruthy();
+      expect(caption.props.children).toBe(m402Visual.caption?.[locale]);
+      expect(StyleSheet.flatten(caption.props.style).writingDirection)
+        .toBe(locale === 'ar' ? 'rtl' : 'ltr');
+      screen.unmount();
+      jest.restoreAllMocks();
+    }
+  });
+
+  it('keeps M4-02 metadata, visual link, unresolved gates, and unpublished boundaries consistent', () => {
+    const m402Lesson = BUNDLED_ACADEMY_CONTENT.lessons.find(
+      (lesson) => lesson.id === 'module-understand-followup-lesson-02',
+    );
+    expect(m402Lesson).toBeTruthy();
+    if (!m402Lesson) throw new Error('M4-02 lesson missing');
+
+    expect(m402Lesson.moduleId).toBe('module-understand-followup');
+    expect(m402Lesson.title.ar).toBe('ماذا تشمل المتابعة الطبية؟');
+    expect(m402Lesson.status).toBe('draft');
+    expect(m402Lesson.curriculumScope).toBe('core');
+    expect(m402Lesson.readinessCategory).toBe('category_b');
+    expect(m402Lesson.objectiveIds).toEqual(['objective-followup-five-dimensions']);
+    expect(m402Lesson.review?.version).toBe('0.1.0');
+    expect(m402Lesson.review?.sourceReferences).toEqual(
+      expect.arrayContaining([
+        'source-guide-national-aes-2025',
+        'source-tunisia-privacy-law-2004-63',
+        'source-baraketi-2026',
+      ]),
+    );
+    expect(m402Lesson.review?.publicationEvidence ?? []).toEqual([]);
+    expect(m402Lesson.learningSequence).toContainEqual({
+      type: 'section',
+      id: 'lesson-m402-visual',
+    });
+
+    const visual = m402Lesson.sections.find((section) => section.id === 'lesson-m402-visual');
+    expect(visual?.type).toBe('image');
+    if (!visual || visual.type !== 'image') throw new Error('M4-02 visual section missing');
+    expect(visual.assetReference).toBe('bundled://educational/m4-followup-dimensions');
+    expect(visual.status).toBe('draft');
+    expect(visual.contentCategory).toBe('clinical');
+    expect(resolveLocalAcademyStaticImageAsset(visual.assetReference)?.kind)
+      .toBe('m4-followup-dimensions');
+
+    for (const [locale, patterns] of [
+      ['fr', [/anneau/i, /flèches à double sens/i, /clinique/i, /biologique/i, /thérapeutique lorsque prescrit/i, /psychologique/i, /informationnelle et communicationnelle/i, /adaptation individuelle/i]],
+      ['en', [/ring/i, /two-way arrows/i, /clinical/i, /biological/i, /therapeutic.*when prescribed/i, /psychological/i, /informational and communication continuity/i, /individual adaptation/i]],
+      ['ar', [/حلقة/, /أسهم ذات اتجاهين/, /السريرية/, /المخبرية/, /العلاجية إذا وصفت/, /الدعم النفسي/, /استمرارية المعلومات والاتصال/, /التكيّف الفردي/]],
+    ] as const) {
+      const text = visual.altText[locale] ?? '';
+      expect(typeof text).toBe('string');
+      expect(text.trim().length).toBeGreaterThan(40);
+      for (const pattern of patterns) {
+        expect(text).toMatch(pattern);
+      }
+    }
+    expect(visual.caption?.fr).toMatch(/pas un calendrier fixe/i);
+    expect(visual.caption?.en).toMatch(/not a fixed schedule/i);
+    expect(visual.caption?.ar).toMatch(/وليست جدولاً ثابتًا/);
+
+    const m4Module = BUNDLED_ACADEMY_CONTENT.modules.find(
+      (module) => module.id === 'module-understand-followup',
+    );
+    expect(m4Module?.lessonIds).toContain('module-understand-followup-lesson-02');
+    expect(m4Module?.plannedLessonIds).toEqual([]);
+
+    const m402Slot = ACADEMY_19_CORE_SLOT_READINESS_RECORDS.find(
+      (record) => record.slotId === 'module-understand-followup-lesson-02',
+    );
+    expect(ACADEMY_19_CORE_SLOT_READINESS_RECORDS).toHaveLength(19);
+    expect(m402Slot).toBeTruthy();
+    expect(m402Slot).toMatchObject({
+      existingLessonId: 'module-understand-followup-lesson-02',
+      existingObjectiveIds: ['objective-followup-five-dimensions'],
+      curriculumScope: 'core',
+      lifecycleStatus: 'draft',
+      publicationEligible: false,
+      disposition: 'authored_review_pending',
+      readinessCategory: 'category_b',
+      claimMappingIds: ['claim-followup-five-dimensions'],
+      clinicalReviewStatus: 'pending',
+      educationalReviewStatus: 'pending',
+    });
+    expect(m402Slot?.blockerIds).toContain('G-1 / CR-10 & G-2');
+    const m403Slot = ACADEMY_19_CORE_SLOT_READINESS_RECORDS.find((record) => record.slotId === 'module-understand-followup-lesson-03');
+    expect(m403Slot?.existingLessonId).toBe('module-understand-followup-lesson-03');
+    expect(m403Slot?.disposition).toBe('authored_review_pending');
+    expect(m403Slot?.readinessCategory).toBe('category_b');
+    expect(m403Slot?.publicationEligible).toBe(false);
+    expect(m403Slot?.blockerIds).toContain('G-1 / CR-10 & G-2');
+    expect(m403Slot?.blockerIds).toContain('CR-Q07');
+
+    const m404Slot = ACADEMY_19_CORE_SLOT_READINESS_RECORDS.find((record) => record.slotId === 'module-understand-followup-lesson-04');
+    expect(m404Slot).toMatchObject({
+      existingLessonId: 'module-understand-followup-lesson-04',
+      disposition: 'authored_review_pending',
+      readinessCategory: 'category_b',
+      publicationEligible: false,
+    });
+    expect(m404Slot?.blockerIds).toContain('G-1 / CR-10 & G-2');
+    expect(
+      ACADEMY_19_CORE_SLOT_READINESS_RECORDS.filter((record) => record.publicationEligible),
+    ).toEqual([]);
+
+    const baraketiSource = (BUNDLED_ACADEMY_CONTENT.sourceReferences ?? []).find(
+      (source) => source.id === 'source-baraketi-2026',
+    );
+    expect(baraketiSource?.bibliographicDiscrepancy).toMatchObject({
+      field: 'doi',
+      status: 'metadata_tension',
+      recordedValues: [
+        '10.1016/j.ajic.2025.09.020 (superseded non-canonical variant)',
+        '10.1016/j.ajic.2026.10.021 (canonical)',
+      ],
+    });
+
+    // The real bundled record remains excluded from the published-only loader.
+    const published = loadPublishedAcademyContent(BUNDLED_ACADEMY_CONTENT);
+    expect(published.pack.lessons.some((lesson) => lesson.id === 'module-understand-followup-lesson-02'))
+      .toBe(false);
+    expect(published.pack.modules.some((module) => module.lessonIds.includes('module-understand-followup-lesson-02')))
+      .toBe(false);
+  });
+
   it('renders graceful fallback for unknown or unregistered assets and rejects raw URL injection', async () => {
     const missingImage: ImageContentSection = withPublishedReview({
       id: 'ae3-img-missing',
@@ -303,6 +502,27 @@ describe('SANAD AE3 Workstream A — Registered SVG image-section rendering', ()
     expect(await screen.findByTestId('academy-image-unavailable-ae3-img-missing')).toBeTruthy();
     expect(screen.getByText('Légende de secours')).toBeTruthy();
     screen.unmount();
+
+    // Registered M4-02 asset still degrades safely when localized alt text is absent.
+    const missingAltLoaded = loadPublishedAcademyContent(createImagePack(
+      withPublishedReview({
+        ...missingImage,
+        id: 'ae3-img-m4-missing-alt',
+        assetReference: 'bundled://educational/m4-followup-dimensions',
+      }),
+    ));
+    const loadedSection = missingAltLoaded.pack.lessons[0].sections[0];
+    if (loadedSection.type === 'image') {
+      loadedSection.altText = localized('', '', '');
+    }
+    jest.spyOn(AcademyLoader, 'loadBundledAcademy').mockReturnValue(missingAltLoaded);
+    const missingAltScreen = renderLesson();
+    expect(await missingAltScreen.findByTestId('academy-image-unavailable-ae3-img-m4-missing-alt'))
+      .toBeTruthy();
+    expect(
+      missingAltScreen.queryByTestId('academy-image-svg-m4-followup-dimensions-ae3-img-m4-missing-alt'),
+    ).toBeNull();
+    missingAltScreen.unmount();
 
     const injectedPack = createImagePack({
       ...missingImage,

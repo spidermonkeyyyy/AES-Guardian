@@ -13,6 +13,7 @@ import { t, useLayoutDirection, useLocale } from '../../../localization';
 import { useAesThemePalette } from '../../../theme/useAesThemePalette';
 import type { ConstructedRecallActivity } from '../activities';
 import type { ActivitySubmissionContext } from '../learner-progress';
+import { getAcademyTextLayout } from '../usePublishedAcademy';
 import { activityText } from './activity-utils';
 import { ActivityHintToggle } from './ActivityHintToggle';
 import { FeedbackDetails } from './FeedbackDetails';
@@ -84,9 +85,11 @@ export const ConstructedRecallActivityRenderer: React.FC<ConstructedRecallActivi
     }
   };
 
+  const textLayout = getAcademyTextLayout(direction);
+
   return (
     <View style={[styles.container, { backgroundColor: palette.surface, borderColor: palette.borderSubdued }]}>
-      <AppText style={[styles.prompt, { color: palette.textPrimary }, { writingDirection: direction }]}>
+      <AppText style={[styles.prompt, { color: palette.textPrimary }, textLayout]}>
         {activityText(activity.prompt, locale)}
       </AppText>
       <ActivityHintToggle
@@ -95,7 +98,7 @@ export const ConstructedRecallActivityRenderer: React.FC<ConstructedRecallActivi
         visible={hintVisible}
         onToggle={toggleHint}
       />
-      <AppText style={[styles.label, { color: palette.textPrimary }, { writingDirection: direction }]}>
+      <AppText style={[styles.label, { color: palette.textPrimary }, textLayout]}>
         {t('academy.constructedRecall.responseLabel', locale)}
       </AppText>
       <TextInput
@@ -132,7 +135,7 @@ export const ConstructedRecallActivityRenderer: React.FC<ConstructedRecallActivi
         value={response}
         testID={`academy-constructed-recall-input-${activity.id}`}
       />
-      <AppText style={[styles.privacy, { color: palette.textSecondary }, { writingDirection: direction }]}>
+      <AppText style={[styles.privacy, { color: palette.textSecondary }, textLayout]}>
         {t('academy.constructedRecall.privacy', locale)}
       </AppText>
       {!modelVisible ? (
@@ -147,7 +150,7 @@ export const ConstructedRecallActivityRenderer: React.FC<ConstructedRecallActivi
           style={[styles.button, { backgroundColor: palette.primaryAction }]}
           testID={`academy-constructed-recall-reveal-${activity.id}`}
         >
-          <AppText style={[styles.buttonText, { color: palette.surface }, { writingDirection: direction }]}>
+          <AppText style={[styles.buttonText, { color: palette.textInverse }, textLayout]}>
             {t('academy.constructedRecall.reveal', locale)}
           </AppText>
         </TouchableOpacity>
@@ -157,25 +160,38 @@ export const ConstructedRecallActivityRenderer: React.FC<ConstructedRecallActivi
           style={[styles.model, { backgroundColor: palette.canvas, borderColor: palette.borderSubdued }]}
           testID={`academy-constructed-recall-model-${activity.id}`}
         >
-          <AppText style={[styles.label, { color: palette.textPrimary }, { writingDirection: direction }]}>
+          <AppText style={[styles.label, { color: palette.textPrimary }, textLayout]}>
             {t('academy.constructedRecall.modelAnswer', locale)}
           </AppText>
-          <AppText style={[styles.body, { color: palette.textPrimary }, { writingDirection: direction }]}>
+          <AppText style={[styles.body, { color: palette.textPrimary }, textLayout]}>
             {modelAnswer}
           </AppText>
           {comparisonGuidance ? (
-            <AppText style={[styles.body, { color: palette.textPrimary }, { writingDirection: direction }]}>
-              {comparisonGuidance}
-            </AppText>
+            <View style={styles.modelSection} testID={`academy-constructed-recall-comparison-${activity.id}`}>
+              <AppText variant="label" style={[{ color: palette.primaryAction }, textLayout]}>
+                {t('academy.constructedRecall.comparisonLabel', locale)}
+              </AppText>
+              <AppText style={[styles.body, { color: palette.textPrimary }, textLayout]}>
+                {comparisonGuidance}
+              </AppText>
+            </View>
           ) : null}
           {reflectionPrompt ? (
-            <AppText style={[styles.body, { color: palette.textSecondary }, { writingDirection: direction }]}>
-              {reflectionPrompt}
-            </AppText>
+            <View
+              style={[styles.reflectionSection, { borderColor: palette.primaryAction }]}
+              testID={`academy-constructed-recall-reflection-${activity.id}`}
+            >
+              <AppText variant="label" style={[{ color: palette.textSecondary }, textLayout]}>
+                {t('academy.constructedRecall.reflectionLabel', locale)}
+              </AppText>
+              <AppText style={[styles.body, { color: palette.textSecondary }, textLayout]}>
+                {reflectionPrompt}
+              </AppText>
+            </View>
           ) : null}
           {feedbackText ? (
             <AppText
-              style={[styles.body, { color: palette.textSecondary }, { writingDirection: direction }]}
+              style={[styles.body, { color: palette.textSecondary }, textLayout]}
               testID={`academy-constructed-recall-feedback-summary-${activity.id}`}
             >
               {feedbackText}
@@ -192,7 +208,7 @@ export const ConstructedRecallActivityRenderer: React.FC<ConstructedRecallActivi
             style={[styles.button, { backgroundColor: palette.primaryAction }]}
             testID={`academy-constructed-recall-reset-${activity.id}`}
           >
-            <AppText style={[styles.buttonText, { color: palette.surface }, { writingDirection: direction }]}>
+            <AppText style={[styles.buttonText, { color: palette.textInverse }, textLayout]}>
               {t('academy.constructedRecall.retry', locale)}
             </AppText>
           </TouchableOpacity>
@@ -212,5 +228,7 @@ const styles = StyleSheet.create({
   button: { minHeight: 48, borderRadius: 10, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 14 },
   buttonText: { fontSize: 15, fontWeight: '600', textAlign: 'center' },
   model: { borderWidth: 1, borderRadius: 10, padding: 12, gap: 10 },
+  modelSection: { gap: 4 },
+  reflectionSection: { borderStartWidth: 2, paddingStart: 10, gap: 4 },
   body: { fontSize: 15, lineHeight: 23 },
 });

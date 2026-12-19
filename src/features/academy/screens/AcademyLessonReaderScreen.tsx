@@ -402,6 +402,18 @@ export const AcademyLessonReaderScreen: React.FC = () => {
     const termTitle = found ? localizedAcademyText(found.term, locale) : undefined;
     return found && termTitle ? [{ term: found, title: termTitle }] : [];
   });
+  const revisionObjective = params.revision && params.objectiveId
+    ? state.content.pack.objectives?.find((item) =>
+      item.id === params.objectiveId && item.status === 'published')
+    : undefined;
+  const revisionObjectiveStatement = revisionObjective
+    ? localizedAcademyText(revisionObjective.statement, locale)
+    : undefined;
+  const lessonPositionLabel = currentLessonIndex >= 0 && moduleLessons.length > 0
+    ? t('academy.lesson.position', locale)
+      .replace('{current}', String(currentLessonIndex + 1))
+      .replace('{total}', String(moduleLessons.length))
+    : undefined;
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: palette.canvas }]} testID="academy-lesson-reader">
@@ -409,7 +421,7 @@ export const AcademyLessonReaderScreen: React.FC = () => {
         title={title ?? t('academy.section.contentUnavailable', locale)}
         overline={moduleTitle}
         wrapText
-        onBack={backToCatalogue}
+        onBack={params.revision ? backToRevision : backToModule}
         testID="academy-lesson-header"
       />
       <KeyboardAwareScrollView
@@ -446,16 +458,59 @@ export const AcademyLessonReaderScreen: React.FC = () => {
             {t('academy.reader.disclaimer', locale)}
           </AppText>
         </View>
-        {lesson.estimatedMinutes && lesson.estimatedMinutes > 0 ? (
+        {revisionObjectiveStatement ? (
+          <View
+            style={[
+              styles.recommendation,
+              {
+                backgroundColor: palette.banners.info.bg,
+                borderColor: palette.banners.info.border,
+                flexDirection: getLayoutRowDirection(direction),
+              },
+            ]}
+            accessibilityRole="summary"
+            testID="academy-lesson-revision-banner"
+          >
+            <AppIcon name="info" size={20} color={palette.banners.info.text} decorative />
+            <View style={styles.recommendationContent}>
+              <AppText variant="label" style={[{ color: palette.banners.info.text }, getAcademyTextLayout(direction)]}>
+                {t('academy.lesson.revisionContext', locale)}
+              </AppText>
+              <AppText style={[{ color: palette.banners.info.text }, getAcademyTextLayout(direction)]}>
+                {revisionObjectiveStatement}
+              </AppText>
+            </View>
+          </View>
+        ) : null}
+        {lessonPositionLabel || (lesson.estimatedMinutes && lesson.estimatedMinutes > 0) ? (
           <View
             style={[styles.metaRow, { flexDirection: getLayoutRowDirection(direction) }]}
             accessibilityRole="summary"
             testID="academy-lesson-estimated-time"
           >
-            <AppIcon name="clock" size={16} color={palette.textSecondary} decorative />
-            <AppText variant="metadata" tone="secondary" style={getAcademyTextLayout(direction)}>
-              {t('academy.lesson.estimatedRead', locale).replace('{minutes}', String(lesson.estimatedMinutes))}
-            </AppText>
+            {lessonPositionLabel ? (
+              <AppText
+                variant="metadata"
+                tone="secondary"
+                style={getAcademyTextLayout(direction)}
+                testID="academy-lesson-position"
+              >
+                {lessonPositionLabel}
+              </AppText>
+            ) : null}
+            {lessonPositionLabel && lesson.estimatedMinutes && lesson.estimatedMinutes > 0 ? (
+              <AppText variant="metadata" tone="secondary" accessible={false}>
+                ·
+              </AppText>
+            ) : null}
+            {lesson.estimatedMinutes && lesson.estimatedMinutes > 0 ? (
+              <>
+                <AppIcon name="clock" size={16} color={palette.textSecondary} decorative />
+                <AppText variant="metadata" tone="secondary" style={getAcademyTextLayout(direction)}>
+                  {t('academy.lesson.estimatedRead', locale).replace('{minutes}', String(lesson.estimatedMinutes))}
+                </AppText>
+              </>
+            ) : null}
           </View>
         ) : null}
         {learningSequence.map((entry, index) => {
@@ -561,7 +616,7 @@ export const AcademyLessonReaderScreen: React.FC = () => {
             </View>
           </View>
         ) : null}
-        {isLessonCompleted || (publishedActivityIds.length === 0 && (nextLesson || module)) ? (
+        {isLessonCompleted || params.revision || (publishedActivityIds.length === 0 && (nextLesson || module)) ? (
           <View
             style={[
               styles.continuityCard,

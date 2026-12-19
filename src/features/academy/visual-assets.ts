@@ -8,6 +8,9 @@ export type AcademyLocalVisualAssetKind =
   | 'm2-route-boundary'
   | 'm3-consultation-handover'
   | 'm4-followup-continuity'
+  | 'm4-followup-dimensions'
+  | 'm4-03-result-interpretation'
+  | 'm4-04-professional-dialogue'
   | 'ppe-components'
   | 'sharps-container'
   | 'exposure-routes'
@@ -68,6 +71,18 @@ const LOCAL_VISUAL_ASSETS: Record<string, AcademyLocalVisualAsset> = {
   'bundled://educational/m4-followup-continuity': {
     kind: 'm4-followup-continuity',
     reference: 'bundled://educational/m4-followup-continuity',
+  },
+  'bundled://educational/m4-03-result-interpretation': {
+    kind: 'm4-03-result-interpretation',
+    reference: 'bundled://educational/m4-03-result-interpretation',
+  },
+  'bundled://educational/m4-04-professional-dialogue': {
+    kind: 'm4-04-professional-dialogue',
+    reference: 'bundled://educational/m4-04-professional-dialogue',
+  },
+  'bundled://educational/m4-followup-dimensions': {
+    kind: 'm4-followup-dimensions',
+    reference: 'bundled://educational/m4-followup-dimensions',
   },
   'bundled://ppe-components': {
     kind: 'ppe-components',

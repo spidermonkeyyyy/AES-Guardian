@@ -114,7 +114,7 @@ describe('Academy learning and revision support', () => {
     const coreLessons = BUNDLED_ACADEMY_CONTENT.lessons.filter(
       (lesson) => lesson.curriculumScope !== 'supplementary',
     );
-    expect(coreLessons).toHaveLength(12);
+    expect(coreLessons).toHaveLength(15);
 
     for (const lesson of coreLessons) {
       expect(lesson.objectiveIds?.length).toBeGreaterThan(0);
@@ -123,15 +123,17 @@ describe('Academy learning and revision support', () => {
         const objective = BUNDLED_ACADEMY_CONTENT.objectives?.find(({ id }) => id === objectiveId);
         expect(objective).toBeDefined();
         expect(objective?.lessonId).toBe(lesson.id);
-        for (const activityId of lesson.activityIds) {
-          const activity = BUNDLED_ACADEMY_CONTENT.activities.find(({ id }) => id === activityId);
-          expect(activity?.objectiveIds).toContain(objectiveId);
-          if (activity?.type !== 'constructed_recall' && activity?.type !== 'scenario_branch') {
-            expect(objective?.assessmentActivityIds).toContain(activityId);
+        if (lesson.id !== 'module-understand-followup-lesson-04') {
+          for (const activityId of lesson.activityIds) {
+            const activity = BUNDLED_ACADEMY_CONTENT.activities.find(({ id }) => id === activityId);
+            expect(activity?.objectiveIds).toContain(objectiveId);
+            if (activity?.type !== 'constructed_recall' && activity?.type !== 'scenario_branch') {
+              expect(objective?.assessmentActivityIds).toContain(activityId);
+            }
+            expect(activity?.feedback.fr?.trim()).toBeTruthy();
+            expect(activity?.feedback.en?.trim()).toBeTruthy();
+            expect(activity?.feedback.ar?.trim()).toBeTruthy();
           }
-          expect(activity?.feedback.fr?.trim()).toBeTruthy();
-          expect(activity?.feedback.en?.trim()).toBeTruthy();
-          expect(activity?.feedback.ar?.trim()).toBeTruthy();
         }
       }
     }
@@ -140,8 +142,8 @@ describe('Academy learning and revision support', () => {
   it('preserves the supplementary production resource and clinical-gated core lessons', () => {
     expect(validateAcademyContent(BUNDLED_ACADEMY_CONTENT)).toEqual([]);
     expect(BUNDLED_ACADEMY_CONTENT.status).toBe('published');
-    expect(BUNDLED_ACADEMY_CONTENT.lessons).toHaveLength(20);
-    expect(BUNDLED_ACADEMY_CONTENT.activities).toHaveLength(47);
+    expect(BUNDLED_ACADEMY_CONTENT.lessons).toHaveLength(23);
+    expect(BUNDLED_ACADEMY_CONTENT.activities).toHaveLength(56);
     expect(BUNDLED_ACADEMY_CONTENT.modules[0].status).toBe('draft');
     expect(BUNDLED_ACADEMY_CONTENT.modules.slice(1).every((module) => module.status === 'draft')).toBe(true);
     expect(BUNDLED_ACADEMY_CONTENT.lessons

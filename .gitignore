@@ -30,3 +30,5 @@ android/keystore.properties
 # IDE
 .idea/
 .vscode/
+# Added by code-review-graph
+.code-review-graph/

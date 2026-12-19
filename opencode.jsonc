@@ -1,0 +1,17 @@
+{
+  "mcp": {
+    "code-review-graph": {
+      "type": "local",
+      "command": [
+        "uvx",
+        "code-review-graph",
+        "serve",
+        "--repo",
+        "C:\\Users\\User\\Desktop\\sure\\AES-Guardian-phase0.2"
+      ]
+    }
+  },
+  "plugins": [
+    "opencode-failover"
+  ]
+}

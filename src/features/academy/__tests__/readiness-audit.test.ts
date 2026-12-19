@@ -1,3 +1,6 @@
+import fs from 'fs';
+import path from 'path';
+
 import {
   ACADEMY_19_CORE_SLOT_READINESS_RECORDS,
   BUNDLED_ACADEMY_CONTENT,
@@ -93,15 +96,12 @@ describe('SANAD A6 non-clinical readiness & structural preparation', () => {
     expect(occupationalPhysicianSlot?.uncontroversialCandidateLabels.ar).toBeUndefined();
     expect(occupationalPhysicianSlot?.unresolvedLabelQuestions).toContain('CR-Q07');
 
-    expect(PLANNED_CORE_SLOT_READINESS_RECORDS).toHaveLength(7);
+    expect(PLANNED_CORE_SLOT_READINESS_RECORDS).toHaveLength(4);
     expect(audit.plannedLessonSlotIdsInPack).toEqual([
       'module-react-immediately-lesson-03',
       'module-consult-promptly-lesson-02',
       'module-consult-promptly-lesson-03',
       'module-consult-promptly-lesson-04',
-      'module-understand-followup-lesson-02',
-      'module-understand-followup-lesson-03',
-      'module-understand-followup-lesson-04',
     ]);
     expect(audit.missingPlannedSlotReadinessIds).toEqual([]);
     for (const slot of PLANNED_CORE_SLOT_READINESS_RECORDS) {
@@ -147,7 +147,7 @@ describe('SANAD A6 non-clinical readiness & structural preparation', () => {
       withdrawn: 0,
     });
     expect(audit.lifecycleSummary.lessonsByStatus).toEqual({
-      draft: 15,
+      draft: 18,
       under_clinical_review: 5,
       approved: 0,
       published: 0,
@@ -179,7 +179,7 @@ describe('SANAD A6 non-clinical readiness & structural preparation', () => {
       'source-tlili-aouicha-2022',
       'source-manuel-pci-tunisie-2022',
     ]);
-    expect(audit.sourceConflictIds).toEqual(['source-baraketi-2026']);
+    expect(audit.sourceConflictIds).toEqual([]);
     expect(audit.glossaryEquivalenceCounts).toEqual({
       aligned: 12,
       needs_expert_review: 13,
@@ -251,8 +251,8 @@ describe('SANAD A6 non-clinical readiness & structural preparation', () => {
     expect(slotById.get('module-react-immediately-lesson-04')?.claimMappingIds).toEqual(['claim-prohibited-gestures']);
     expect(audit.coreSlotReadinessCategoryCounts).toEqual({
       category_a: 1,
-      category_b: 11,
-      category_c: 7,
+      category_b: 14,
+      category_c: 4,
     });
     expect(audit.m104ReadinessSummary).toMatchObject({
       lessonId: 'lesson-aes-exposure-and-reporting',
@@ -298,10 +298,10 @@ describe('SANAD A6 non-clinical readiness & structural preparation', () => {
       atomicBlockerCodeCount: 13,
       groupedEntryIds: ['CR-21 / CR-Q08', 'G-1 / CR-10 & G-2'],
     });
-    expect(audit.activityQualitySummary.totalActivities).toBe(47);
-    expect(audit.activityQualitySummary.withHintCount).toBe(38);
-    expect(audit.activityQualitySummary.withoutHintIds).toHaveLength(9);
-    expect(audit.activityQualitySummary.withFeedbackSpecCount).toBe(46);
+    expect(audit.activityQualitySummary.totalActivities).toBe(56);
+    expect(audit.activityQualitySummary.withHintCount).toBe(44);
+    expect(audit.activityQualitySummary.withoutHintIds).toHaveLength(12);
+    expect(audit.activityQualitySummary.withFeedbackSpecCount).toBe(55);
     expect(audit.activityQualitySummary.withoutFeedbackSpecIds).toEqual([
       'activity-active-retrieval',
     ]);
@@ -581,7 +581,7 @@ describe('SANAD A6 non-clinical readiness & structural preparation', () => {
 
     // Frozen A7 invariants: 19 core slots, 7 placeholders, M5-01 v1.2.1 & A40 v1.3.3 intact, P25 excluded, 0 published
     expect(ACADEMY_19_CORE_SLOT_READINESS_RECORDS).toHaveLength(19);
-    expect(PLANNED_CORE_SLOT_READINESS_RECORDS).toHaveLength(7);
+    expect(PLANNED_CORE_SLOT_READINESS_RECORDS).toHaveLength(4);
     expect(
       BUNDLED_ACADEMY_CONTENT.activities
         .filter((a) => a.type === 'image_hotspot')
@@ -699,5 +699,224 @@ describe('SANAD A6 non-clinical readiness & structural preparation', () => {
       expect(loaded.pack.activities).toEqual([]);
       expect(loaded.pack.modules).toEqual([]);
     }
+  });
+
+  it('keeps the Module 4 four-slot progression coherent with Pillar IV and placeholder governance (A13)', () => {
+    const m4Slots = ACADEMY_19_CORE_SLOT_READINESS_RECORDS
+      .filter((record) => record.moduleId === 'module-understand-followup')
+      .sort((a, b) => a.position - b.position);
+    expect(m4Slots.map((record) => [record.position, record.slotId])).toEqual([
+      [1, 'lesson-professional-follow-up-boundary'],
+      [2, 'module-understand-followup-lesson-02'],
+      [3, 'module-understand-followup-lesson-03'],
+      [4, 'module-understand-followup-lesson-04'],
+    ]);
+
+    const [m401, m402, m403, m404] = m4Slots;
+    expect(m401.disposition).toBe('authored_review_pending');
+    expect(m401.readinessCategory).toBe('category_b');
+    // M4-02 is authored (lesson + objective + claim mapping + review package) but
+    // blocked from placeholder promotion pending owner adjudication and named reviewer
+    // authorization; G-1/CR-10 remains a separate evidence gate.
+    expect(m402.existingLessonId).toBe('module-understand-followup-lesson-02');
+    expect(m402.disposition).toBe('authored_review_pending');
+    expect(m402.readinessCategory).toBe('category_b');
+    expect(m402.publicationEligible).toBe(false);
+    expect(m402.blockerIds).toContain('G-1 / CR-10 & G-2');
+    // M4-03 is now authored as draft; M4-04 is now authored as draft too (placeholder promoted)
+    expect(m403.existingLessonId).toBe('module-understand-followup-lesson-03');
+    expect(m403.disposition).toBe('authored_review_pending');
+    expect(m403.readinessCategory).toBe('category_b');
+    expect(m403.publicationEligible).toBe(false);
+    expect(m403.blockerIds).toContain('G-1 / CR-10 & G-2');
+    expect(m403.blockerIds).toContain('CR-Q07');
+    expect(m403.claimMappingIds).toContain('claim-followup-results-moment-in-time');
+    const m404Authored = m404;
+    expect(m404Authored.existingLessonId).toBe('module-understand-followup-lesson-04');
+    expect(m404Authored.disposition).toBe('authored_review_pending');
+    expect(m404Authored.readinessCategory).toBe('category_b');
+    expect(m404Authored.publicationEligible).toBe(false);
+    expect(m404Authored.blockerIds).toContain('G-1 / CR-10 & G-2');
+    expect(m404Authored.blockerIds).toContain('CR-Q07');
+    expect(m404Authored.blockerIds).not.toContain('BARAKETI-DOI-CONFLICT');
+
+    const plannedById = new Map(
+      PLANNED_CORE_SLOT_READINESS_RECORDS.map((record) => [record.slotId, record]),
+    );
+    // M4-02 and M4-03 are authored and removed from planned slots; M4-04 is now authored too, so no M4 slot remains planned.
+    expect(plannedById.get('module-understand-followup-lesson-02')).toBeUndefined();
+    const m403Plan = plannedById.get('module-understand-followup-lesson-03');
+    expect(m403Plan).toBeUndefined();
+    const m404Plan = plannedById.get('module-understand-followup-lesson-04');
+    expect(m404Plan).toBeUndefined();
+    const m4Module = BUNDLED_ACADEMY_CONTENT.modules.find(
+      (module) => module.id === 'module-understand-followup',
+    );
+    expect(m4Module?.plannedLessonIds).toEqual([]);
+    expect(validateAcademyReadinessRegisters(BUNDLED_ACADEMY_CONTENT)).toEqual([]);
+  });
+
+  it('reconciles M4-02 readiness provenance, Baraketi blocker links, and promotion narrative (A19)', () => {
+    expect(validateAcademyReadinessRegisters(BUNDLED_ACADEMY_CONTENT)).toEqual([]);
+
+    const coreSlotById = new Map(
+      ACADEMY_19_CORE_SLOT_READINESS_RECORDS.map((record) => [record.slotId, record]),
+    );
+    const m402 = coreSlotById.get('module-understand-followup-lesson-02');
+    expect(m402?.existingLessonId).toBe('module-understand-followup-lesson-02');
+    expect(m402?.lifecycleStatus).toBe('draft');
+    expect(m402?.curriculumScope).toBe('core');
+    expect(m402?.readinessCategory).toBe('category_b');
+    expect(m402?.disposition).toBe('authored_review_pending');
+    expect(m402?.publicationEligible).toBe(false);
+    expect(m402?.evidenceSourceIds).toEqual(expect.arrayContaining([
+      'source-guide-national-aes-2025',
+      'source-dssb-arv-2022',
+      'source-who-post-exposure-prophylaxis-2024',
+      'source-baraketi-2026',
+      'source-tunisia-privacy-law-2004-63',
+    ]));
+    expect(m402?.blockerIds).toEqual(expect.arrayContaining([
+      'G-1 / CR-10 & G-2',
+    ]));
+
+    const m402Narrative = (m402?.remainingBlockers ?? []).join(' ');
+    expect(m402Narrative).toContain('before promotion from draft');
+    expect(m402Narrative).not.toMatch(/from placeholder/i);
+    expect(m402Narrative).toContain('Baraketi DOI now canonical');
+    expect(m402Narrative).toContain('G-1/CR-10');
+    for (const pendingGate of ['clinical', 'bilingual', 'educational', 'editorial', 'legal']) {
+      expect(m402Narrative.toLowerCase()).toContain(pendingGate);
+    }
+    expect(m402Narrative).toMatch(/schedule-free five-dimension theme does not resolve G-1\/CR-10/);
+
+    const baraketiBlocker = CLINICAL_BLOCKED_ITEMS_REGISTER.find(
+      (record) => record.blockerId === 'BARAKETI-DOI-CONFLICT',
+    );
+    expect(baraketiBlocker?.affectedContentIds).toEqual(expect.arrayContaining([
+      'lesson-professional-follow-up-boundary',
+      'claim-professional-follow-up-boundary',
+      'claim-followup-five-dimensions',
+    ]));
+    expect(baraketiBlocker?.affectedTerminologyIds).toEqual(['term-medical-follow-up']);
+
+    const crosswalk = getCanonicalBlockerCrosswalk().find(
+      (record) => record.registerEntryId === 'BARAKETI-DOI-CONFLICT',
+    );
+    expect(crosswalk?.atomicBlockerCodes).toEqual(['BARAKETI-DOI-CONFLICT']);
+    expect(crosswalk?.affectedContentIds).toEqual(baraketiBlocker?.affectedContentIds);
+    expect(crosswalk?.affectedTerminologyIds).toEqual(baraketiBlocker?.affectedTerminologyIds);
+
+    const g1Blocker = CLINICAL_BLOCKED_ITEMS_REGISTER.find(
+      (record) => record.blockerId === 'G-1 / CR-10 & G-2',
+    );
+    const g1SafeWork = (g1Blocker?.safePreResolutionWork ?? []).join(' ');
+    expect(g1SafeWork).toMatch(/authored draft M4-02/i);
+    expect(g1SafeWork).toMatch(/authored draft M4-03/i);
+    expect(g1SafeWork).toMatch(/planned placeholder M4-04/i);
+    expect(g1SafeWork).not.toContain('planned status on M4-02');
+    expect(g1SafeWork).toMatch(/schedule-free boundary framing/i);
+
+    const m403Slot = coreSlotById.get('module-understand-followup-lesson-03');
+    expect(m403Slot?.existingLessonId).toBe('module-understand-followup-lesson-03');
+    expect(m403Slot?.disposition).toBe('authored_review_pending');
+    expect(m403Slot?.readinessCategory).toBe('category_b');
+    expect(m403Slot?.publicationEligible).toBe(false);
+    const m404Authored3 = coreSlotById.get('module-understand-followup-lesson-04');
+    expect(m404Authored3?.existingLessonId).toBe('module-understand-followup-lesson-04');
+    expect(m404Authored3?.disposition).toBe('authored_review_pending');
+    expect(m404Authored3?.readinessCategory).toBe('category_b');
+    expect(m404Authored3?.publicationEligible).toBe(false);
+    expect(ACADEMY_19_CORE_SLOT_READINESS_RECORDS.filter((record) => record.publicationEligible)).toEqual([]);
+  });
+
+  it('records A20 owner adjudications F04/F05 and preserves unresolved evidence gates', () => {
+    const identifiers = NON_REGISTER_GOVERNANCE_AND_SIBLING_IDENTIFIERS.map(
+      (entry) => entry.identifier,
+    );
+    expect(identifiers).toContain('OWN-F04-ARABIC-TITLE');
+    expect(identifiers).toContain('OWN-F05-FIVE-DIMENSION-SCOPE');
+
+    const f04 = NON_REGISTER_GOVERNANCE_AND_SIBLING_IDENTIFIERS.find(
+      (entry) => entry.identifier === 'OWN-F04-ARABIC-TITLE',
+    );
+    expect(f04?.classification).toBe('owner_decision');
+    expect(f04?.scopeNote).toContain('ماذا تشمل المتابعة الطبية؟');
+    expect(f04?.scopeNote.toLowerCase()).toContain('not substituted by owner approval');
+
+    const f05 = NON_REGISTER_GOVERNANCE_AND_SIBLING_IDENTIFIERS.find(
+      (entry) => entry.identifier === 'OWN-F05-FIVE-DIMENSION-SCOPE',
+    );
+    expect(f05?.classification).toBe('owner_decision');
+    expect(f05?.scopeNote).toContain('five-dimension');
+    expect(f05?.scopeNote).toContain('authoritative');
+    expect(f05?.scopeNote).toContain('cross-cutting');
+
+    const coreSlotById = new Map(
+      ACADEMY_19_CORE_SLOT_READINESS_RECORDS.map((record) => [record.slotId, record]),
+    );
+    const m402 = coreSlotById.get('module-understand-followup-lesson-02');
+    expect(m402?.lifecycleStatus).toBe('draft');
+    expect(m402?.publicationEligible).toBe(false);
+    expect(m402?.disposition).toBe('authored_review_pending');
+    expect(m402?.remainingBlockers.join(' ')).toContain('before promotion from draft');
+    expect(m402?.remainingBlockers.join(' ')).not.toMatch(/from placeholder/i);
+    expect(m402?.blockerIds).toContain('G-1 / CR-10 & G-2');
+    expect(m402?.blockerIds).not.toContain('BARAKETI-DOI-CONFLICT');
+    const m402Narrative = (m402?.remainingBlockers ?? []).join(' ');
+    for (const pendingGate of ['clinical', 'bilingual', 'educational', 'editorial', 'legal']) {
+      expect(m402Narrative.toLowerCase()).toContain(pendingGate);
+    }
+    expect(m402Narrative).toMatch(/schedule-free five-dimension theme does not resolve G-1\/CR-10/);
+
+    const m403Slot2 = coreSlotById.get('module-understand-followup-lesson-03');
+    expect(m403Slot2?.disposition).toBe('authored_review_pending');
+    expect(m403Slot2?.readinessCategory).toBe('category_b');
+    expect(m403Slot2?.publicationEligible).toBe(false);
+    expect(m403Slot2?.existingLessonId).toBe('module-understand-followup-lesson-03');
+    expect(m403Slot2?.remainingBlockers.join(' ')).toContain('owner adjudication');
+    expect(m403Slot2?.remainingBlockers.join(' ')).toContain('named reviewer authorization');
+    const m404Authored2 = coreSlotById.get('module-understand-followup-lesson-04');
+    expect(m404Authored2?.disposition).toBe('authored_review_pending');
+    expect(m404Authored2?.readinessCategory).toBe('category_b');
+    expect(m404Authored2?.publicationEligible).toBe(false);
+    expect(m404Authored2?.existingLessonId).toBe('module-understand-followup-lesson-04');
+    expect(m404Authored2?.remainingBlockers.join(' ')).toContain('owner adjudication');
+    expect(m404Authored2?.remainingBlockers.join(' ')).toContain('named reviewer authorization');
+    expect(ACADEMY_19_CORE_SLOT_READINESS_RECORDS.filter((record) => record.publicationEligible)).toEqual([]);
+
+    const plannedById = new Map(
+      PLANNED_CORE_SLOT_READINESS_RECORDS.map((record) => [record.slotId, record]),
+    );
+    expect(plannedById.get('module-understand-followup-lesson-02')).toBeUndefined();
+    const m404Plan = plannedById.get('module-understand-followup-lesson-04');
+    expect(m404Plan).toBeUndefined();
+    const m403Plan = plannedById.get('module-understand-followup-lesson-03');
+    expect(m403Plan).toBeUndefined();
+
+    expect(validateAcademyReadinessRegisters(BUNDLED_ACADEMY_CONTENT)).toEqual([]);
+    expect(validateAcademyContent(BUNDLED_ACADEMY_CONTENT)).toEqual([]);
+
+    // Documentation/register consistency via filesystem reads
+    const repoRoot = path.resolve(__dirname, '../../../..');
+    const decisionRegister = fs.readFileSync(
+      path.resolve(repoRoot, 'docs/research/master-synthesis/SANAD_MASTER_REQUIREMENTS_AND_DECISION_REGISTER.md'),
+      'utf8',
+    );
+    expect(decisionRegister).toContain('| EDU-04 |');
+    expect(decisionRegister).toContain('| EDU-05 |');
+    expect(decisionRegister).toContain('ماذا تشمل المتابعة الطبية؟');
+    expect(decisionRegister).toContain('2026-12-19');
+    expect(decisionRegister).toContain('product owner');
+
+    const roadmap = fs.readFileSync(
+      path.resolve(repoRoot, 'docs/academy/SANAD_Academy_Master_Completion_Roadmap.md'),
+      'utf8',
+    );
+    expect(roadmap).toContain('explain diagnostic seroconversion window periods');
+    expect(roadmap).toContain('no unapproved dates');
+    expect(roadmap).toContain('negative Day 0 test means 100% safe');
+    expect(roadmap).toContain('superseded');
+    expect(roadmap).toContain('F05');
   });
 });

@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import AppText from '../../../components/AppText';
 import { t, useLayoutDirection } from '../../../localization';
+import { useAesThemePalette } from '../../../theme/useAesThemePalette';
 import type { AcademyLocale, FeedbackSpec } from '../types';
 import { getAcademyTextLayout } from '../usePublishedAcademy';
 import { activityText } from './activity-utils';
@@ -29,6 +30,7 @@ export const FeedbackDetails: React.FC<FeedbackDetailsProps> = ({
   testIDPrefix,
 }) => {
   const direction = useLayoutDirection();
+  const palette = useAesThemePalette();
   const details = FEEDBACK_FIELDS.flatMap(([field, labelKey]) => {
     if (!feedback || (field === 'distractorExplanation' && !includeDistractorExplanation)) return [];
     const text = activityText(feedback[field], locale);
@@ -38,19 +40,36 @@ export const FeedbackDetails: React.FC<FeedbackDetailsProps> = ({
 
   return (
     <View style={styles.container} accessibilityRole="summary" testID={`${testIDPrefix}-details`}>
-      {details.map(({ field, labelKey, text }) => (
-        <View key={field} style={styles.item}>
-          <AppText variant="label" style={getAcademyTextLayout(direction)}>
-            {t(labelKey, locale)}
-          </AppText>
-          <AppText
-            style={[styles.text, getAcademyTextLayout(direction)]}
-            testID={`${testIDPrefix}-${field}`}
+      {details.map(({ field, labelKey, text }) => {
+        const isBoundary = field === 'clinicalBoundary';
+        const isTakeaway = field === 'correctiveTakeaway';
+        return (
+          <View
+            key={field}
+            style={[
+              styles.item,
+              isBoundary && [styles.boundaryItem, { borderColor: palette.banners.warning.border }],
+            ]}
           >
-            {text}
-          </AppText>
-        </View>
-      ))}
+            <AppText
+              variant="label"
+              style={[
+                isBoundary && { color: palette.banners.warning.text },
+                isTakeaway && { color: palette.primaryAction },
+                getAcademyTextLayout(direction),
+              ]}
+            >
+              {t(labelKey, locale)}
+            </AppText>
+            <AppText
+              style={[styles.text, getAcademyTextLayout(direction)]}
+              testID={`${testIDPrefix}-${field}`}
+            >
+              {text}
+            </AppText>
+          </View>
+        );
+      })}
     </View>
   );
 };
@@ -58,5 +77,6 @@ export const FeedbackDetails: React.FC<FeedbackDetailsProps> = ({
 const styles = StyleSheet.create({
   container: { gap: 10 },
   item: { gap: 3 },
+  boundaryItem: { borderStartWidth: 2, paddingStart: 10 },
   text: { lineHeight: 24 },
 });

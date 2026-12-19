@@ -97,7 +97,7 @@ export const AcademyModuleScreen: React.FC = () => {
             style={[styles.backButton, { backgroundColor: palette.primaryAction }]}
             testID="academy-module-not-found-back"
           >
-            <AppText variant="button" style={{ color: palette.textInverse }}>
+            <AppText variant="button" style={[{ color: palette.textInverse }, getAcademyTextLayout(direction)]}>
               {t('academy.backToCatalogue', locale)}
             </AppText>
           </SanadPressable>

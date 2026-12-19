@@ -7,11 +7,11 @@ import AppText from '../../../components/AppText';
 import { SanadPressable } from '../../../components/SanadPressable';
 import { AesButton, AesScreenHeader } from '../../aes-guardian/components';
 import { AppIcon } from '../../../components/AppIcon';
-import { t, useLayoutDirection, useLocale } from '../../../localization';
+import { getLayoutRowDirection, t, useLayoutDirection, useLocale } from '../../../localization';
 import { useAesThemePalette } from '../../../theme/useAesThemePalette';
 import type { RootStackParamList } from '../../../navigation/routes';
 import { PREVIEW_ACADEMY_CONTENT } from '../preview';
-import { getAcademyTextLayout, localizedAcademyText, usePublishedAcademy } from '../usePublishedAcademy';
+import { getAcademyTextLayout, isPublishedLessonAccessible, localizedAcademyText, usePublishedAcademy } from '../usePublishedAcademy';
 import { AcademyActivityRenderer } from '../activities/AcademyActivityRenderer';
 import { getPracticeEligibleQuestions, shufflePracticeQuestions, type PracticeQuestion } from '../practice';
 import { AcademyLoadStateView } from './AcademyLoadStateView';
@@ -154,6 +154,9 @@ export const AcademyPracticeScreen: React.FC = () => {
 
   const lesson = state.content.pack.lessons.find((item) => item.id === current.lessonId);
   const module = state.content.pack.modules.find((item) => item.id === current.moduleId);
+  const canReviewLesson = Boolean(
+    lesson && module && isPublishedLessonAccessible(state.content.pack, lesson),
+  );
   const sourceRefs = current.sourceReferenceIds
     .map((id) => state.content.pack.sourceReferences?.find((source) => source.id === id))
     .filter((source) => source !== undefined);
@@ -208,6 +211,33 @@ export const AcademyPracticeScreen: React.FC = () => {
             .replace('{current}', String(sessionIndex + 1))
             .replace('{total}', String(session.length))}
         </AppText>
+        <View
+          style={[styles.progressBar, { flexDirection: getLayoutRowDirection(direction), backgroundColor: palette.surfaceSubdued }]}
+          accessibilityRole="progressbar"
+          accessibilityValue={{
+            min: 0,
+            max: session.length,
+            now: sessionIndex + 1,
+            text: `${sessionIndex + 1}/${session.length}`,
+          }}
+          testID="academy-practice-progress-bar"
+        >
+          {session.map((item, idx) => (
+            <View
+              key={`${idx}-${item.activity.id}`}
+              style={[
+                styles.progressSegment,
+                {
+                  backgroundColor: idx < sessionIndex || (idx === sessionIndex && submitted)
+                    ? palette.accentGreen
+                    : idx === sessionIndex
+                      ? palette.primaryAction
+                      : palette.borderSubdued,
+                },
+              ]}
+            />
+          ))}
+        </View>
 
         <AcademyActivityRenderer
           key={`${sessionIndex}-${current.activity.id}`}
@@ -217,13 +247,27 @@ export const AcademyPracticeScreen: React.FC = () => {
         />
 
         {submitted ? (
-          <AesButton
-            title={sessionIndex + 1 < session.length
-              ? t('academy.practice.next', locale)
-              : t('academy.practice.finish', locale)}
-            onPress={nextQuestion}
-            testID="academy-practice-next"
-          />
+          <View style={styles.postSubmitActions}>
+            <AesButton
+              title={sessionIndex + 1 < session.length
+                ? t('academy.practice.next', locale)
+                : t('academy.practice.finish', locale)}
+              onPress={nextQuestion}
+              testID="academy-practice-next"
+            />
+            {canReviewLesson && lesson && module ? (
+              <AesButton
+                title={t('academy.practice.reviewLesson', locale)}
+                variant="outline"
+                onPress={() => navigation.navigate('academyLesson', {
+                  moduleId: module.id,
+                  lessonId: lesson.id,
+                  preview: previewMode,
+                })}
+                testID="academy-practice-review-lesson"
+              />
+            ) : null}
+          </View>
         ) : (
           <SanadPressable
             accessibilityRole="button"
@@ -254,6 +298,9 @@ const styles = StyleSheet.create({
   body: { lineHeight: 24 },
   contextCard: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 4 },
   position: { marginBottom: 2 },
+  progressBar: { minHeight: 8, width: '100%', gap: 4, borderRadius: 4, overflow: 'hidden' },
+  progressSegment: { flex: 1, minWidth: 6, minHeight: 8 },
+  postSubmitActions: { gap: 10 },
   leaveButton: { minHeight: 48, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: 12, paddingHorizontal: 14 },
   leaveButtonText: { textAlign: 'center', fontWeight: '600' },
 });

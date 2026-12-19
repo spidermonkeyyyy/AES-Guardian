@@ -352,6 +352,82 @@ const VISUAL_LEGEND_ITEMS: Partial<Record<AcademyStaticImageAssetKind, VisualLeg
       },
     },
   ],
+  'm4-03-result-interpretation': [
+    {
+      marker: '1',
+      emphasis: 'primary',
+      text: {
+        fr: 'Résultat à un instant T',
+        en: 'Result at one point in time',
+        ar: 'نتيجة في لحظة واحدة',
+      },
+    },
+    {
+      marker: '2',
+      emphasis: 'accent',
+      text: {
+        fr: 'Ce que vous observez ou rapportez',
+        en: 'What you observe or report',
+        ar: 'ما تلاحظه أو تبلغ عنه',
+      },
+    },
+    {
+      marker: 'Rx',
+      emphasis: 'accent',
+      text: {
+        fr: 'Interprétation professionnelle',
+        en: 'Professional interpretation',
+        ar: 'تفسير المختص',
+      },
+    },
+    {
+      marker: '≠',
+      emphasis: 'muted',
+      text: {
+        fr: 'Résultat rassurant ≠ suivi terminé',
+        en: 'Reassuring result ≠ follow-up completed',
+        ar: 'نتيجة مطمئنة ≠ انتهاء المتابعة',
+      },
+    },
+  ],
+  'm4-followup-dimensions': [
+    {
+      marker: '5',
+      emphasis: 'accent',
+      text: {
+        fr: 'Cinq dimensions complémentaires reliées entre elles : clinique, biologique, thérapeutique (si prescrit), psychologique, continuité informationnelle et communicationnelle',
+        en: 'Five complementary, interconnected dimensions: clinical, biological, therapeutic (if prescribed), psychological, informational and communication continuity',
+        ar: 'خمسة أبعاد متكاملة ومترابطة: السريرية، المخبرية، العلاجية (إذا وصفت)، النفسية، واستمرارية المعلومات والاتصال',
+      },
+    },
+    {
+      marker: '↔',
+      emphasis: 'primary',
+      text: {
+        fr: 'Flèches à double sens : chaque dimension influence les autres, sans ordre imposé ni étape obligatoire',
+        en: 'Two-way arrows: each dimension influences the others, with no imposed order or mandatory step',
+        ar: 'أسهم باتجاهين: كل بعد يؤثر في الآخرين، دون ترتيب مفروض أو خطوة إلزامية',
+      },
+    },
+    {
+      marker: 'A',
+      emphasis: 'accent',
+      text: {
+        fr: 'Cercle central : l’adaptation individuelle traverse les cinq dimensions, sans être une sixième dimension',
+        en: 'Central circle: individual adaptation runs across all five dimensions without being a sixth dimension',
+        ar: 'الدائرة المركزية: التكيّف الفردي يشمل الأبعاد الخمسة دون أن يكون بعدًا سادسًا',
+      },
+    },
+    {
+      marker: '⊗',
+      emphasis: 'muted',
+      text: {
+        fr: 'Anneau pointillé : ni calendrier fixe, ni checklist obligatoire, ni séquence de dépistage automatique',
+        en: 'Dashed ring: no fixed schedule, mandatory checklist, or automatic testing sequence',
+        ar: 'الحلقة المتقطعة: لا جدول ثابت ولا قائمة إلزامية ولا تسلسل فحوصات تلقائي',
+      },
+    },
+  ],
 };
 
 function renderArtworkPrimitives(
@@ -749,6 +825,105 @@ function renderArtworkPrimitives(
           <Line x1={32} y1={145} x2={44} y2={157} stroke={muted} strokeWidth={2.5} strokeLinecap="round" />
           <Line x1={44} y1={145} x2={32} y2={157} stroke={muted} strokeWidth={2.5} strokeLinecap="round" />
           <Line x1={58} y1={150} x2={286} y2={150} stroke={muted} strokeWidth={2} strokeDasharray="4 3" />
+        </G>
+      );
+    case 'm4-03-result-interpretation':
+      return (
+        <G>
+          {/* Left: isolated result-at-one-moment card */}
+          <Rect x={18} y={22} width={100} height={30} rx={8} fill={softFill} stroke={accent} strokeWidth={2.5} />
+          <Circle cx={38} cy={37} r={8} fill={cardFill} stroke={accent} strokeWidth={2} />
+          <Line x1={52} y1={33} x2={110} y2={33} stroke={stroke} strokeWidth={2} strokeLinecap="round" />
+          <Line x1={32} y1={56} x2={86} y2={56} stroke={muted} strokeWidth={2} strokeLinecap="round" />
+
+          {/* Center: worker-reported card (facts, sensation, reporting) */}
+          <Rect x={18} y={72} width={100} height={50} rx={8} fill={cardFill} stroke={stroke} strokeWidth={2} />
+          <Circle cx={38} cy={97} r={8} fill={softFill} stroke={stroke} strokeWidth={2} />
+          <Line x1={52} y1={93} x2={110} y2={93} stroke={muted} strokeWidth={2} strokeLinecap="round" />
+
+          {/* Center convergence arrow -> professional */}
+          <Line x1={126} y1={47} x2={176} y2={47} stroke={accent} strokeWidth={3} strokeLinecap="round" />
+          <Polygon points="172,41 188,47 172,53" fill={accent} />
+
+          {/* Right: professional assessment panel */}
+          <Rect x={194} y={22} width={108} height={94} rx={10} fill={cardFill} stroke={accent} strokeWidth={2.5} />
+          <Circle cx={248} cy={44} r={14} fill={softFill} stroke={accent} strokeWidth={2} />
+          <Line x1={234} y1={72} x2={286} y2={72} stroke={stroke} strokeWidth={2} strokeLinecap="round" />
+          <Line x1={234} y1={92} x2={280} y2={92} stroke={muted} strokeWidth={2} strokeLinecap="round" />
+
+          {/* Bottom barred shortcut: reassuring result ≠ follow-up complete */}
+          <Rect x={18} y={138} width={288} height={24} rx={8} fill={subtleWarn} stroke={muted} strokeWidth={2} strokeDasharray="5 3" />
+          <Line x1={32} y1={145} x2={44} y2={157} stroke={muted} strokeWidth={2.5} strokeLinecap="round" />
+          <Line x1={44} y1={145} x2={32} y2={157} stroke={muted} strokeWidth={2.5} strokeLinecap="round" />
+          <Line x1={58} y1={150} x2={286} y2={150} stroke={muted} strokeWidth={2} strokeDasharray="4 3" />
+        </G>
+      );
+    case 'm4-04-professional-dialogue':
+      return (
+        <G>
+          {/* Left: worker-reported card (circumstances, sensation, reporting) */}
+          <Rect x={18} y={22} width={100} height={50} rx={8} fill={cardFill} stroke={stroke} strokeWidth={2} />
+          <Circle cx={38} cy={47} r={8} fill={softFill} stroke={stroke} strokeWidth={2} />
+          <Line x1={52} y1={43} x2={110} y2={43} stroke={muted} strokeWidth={2} strokeLinecap="round" />
+          <Line x1={52} y1={60} x2={96} y2={60} stroke={muted} strokeWidth={2} strokeLinecap="round" />
+
+          {/* Communication arrow: worker reports -> professional decides */}
+          <Line x1={126} y1={47} x2={176} y2={47} stroke={accent} strokeWidth={3} strokeLinecap="round" />
+          <Polygon points="172,41 188,47 172,53" fill={accent} />
+
+          {/* Right: professional assessment and decision card */}
+          <Rect x={194} y={22} width={108} height={94} rx={10} fill={cardFill} stroke={accent} strokeWidth={2.5} />
+          <Circle cx={248} cy={44} r={14} fill={softFill} stroke={accent} strokeWidth={2} />
+          <Line x1={234} y1={72} x2={286} y2={72} stroke={stroke} strokeWidth={2} strokeLinecap="round" />
+          <Line x1={234} y1={92} x2={280} y2={92} stroke={muted} strokeWidth={2} strokeLinecap="round" />
+
+          {/* Bottom barred shortcut: reassuring result ≠ follow-up complete */}
+          <Rect x={18} y={138} width={288} height={24} rx={8} fill={subtleWarn} stroke={muted} strokeWidth={2} strokeDasharray="5 3" />
+          <Line x1={32} y1={145} x2={44} y2={157} stroke={muted} strokeWidth={2.5} strokeLinecap="round" />
+          <Line x1={44} y1={145} x2={32} y2={157} stroke={muted} strokeWidth={2.5} strokeLinecap="round" />
+          <Line x1={58} y1={150} x2={286} y2={150} stroke={muted} strokeWidth={2} strokeDasharray="4 3" />
+        </G>
+      );
+    case 'm4-followup-dimensions':
+      return (
+        <G>
+          {/* Dashed mutual-influence ring: dimensions connected without a fixed sequence */}
+          <Circle cx={160} cy={90} r={64} fill="none" stroke={muted} strokeWidth={1.5} strokeDasharray="4 4" />
+
+          {/* Two-way arrowheads between neighbouring dimensions (no imposed order) */}
+          <Polygon points="204.1,42.9 200.9,36.3 196.8,41.9" fill={accent} />
+          <Polygon points="191.1,33.5 198.5,34.5 194.3,40.2" fill={accent} />
+          <Polygon points="218.4,117.4 223.7,112.3 217.1,110.1" fill={accent} />
+          <Polygon points="223.3,102.2 224.7,109.4 218,107.3" fill={accent} />
+          <Polygon points="152,154 158.5,157.5 158.5,150.5" fill={accent} />
+          <Polygon points="168,154 161.5,157.5 161.5,150.5" fill={accent} />
+          <Polygon points="96.7,102.2 95.3,109.4 102,107.3" fill={accent} />
+          <Polygon points="101.6,117.4 96.3,112.3 102.9,110.1" fill={accent} />
+          <Polygon points="128.9,33.5 121.5,34.5 125.7,40.2" fill={accent} />
+          <Polygon points="115.9,42.9 119.1,36.3 123.2,41.9" fill={accent} />
+
+          {/* Five complementary dimension blocks on the ring */}
+          <Rect x={140} y={17} width={40} height={18} rx={5} fill={softFill} stroke={accent} strokeWidth={2} />
+          <Rect x={201} y={61} width={40} height={18} rx={5} fill={softFill} stroke={accent} strokeWidth={2} />
+          <Rect x={178} y={133} width={40} height={18} rx={5} fill={softFill} stroke={accent} strokeWidth={2} />
+          <Rect x={102} y={133} width={40} height={18} rx={5} fill={softFill} stroke={accent} strokeWidth={2} />
+          <Rect x={79} y={61} width={40} height={18} rx={5} fill={softFill} stroke={accent} strokeWidth={2} />
+
+          {/* Cross-cutting adaptation spokes reaching every dimension */}
+          <Line x1={160} y1={63} x2={160} y2={53} stroke={accent} strokeWidth={2} strokeLinecap="round" />
+          <Line x1={185.7} y1={81.7} x2={195.2} y2={78.6} stroke={accent} strokeWidth={2} strokeLinecap="round" />
+          <Line x1={175.9} y1={111.8} x2={181.7} y2={119.9} stroke={accent} strokeWidth={2} strokeLinecap="round" />
+          <Line x1={144.1} y1={111.8} x2={138.3} y2={119.9} stroke={accent} strokeWidth={2} strokeLinecap="round" />
+          <Line x1={134.3} y1={81.7} x2={124.8} y2={78.6} stroke={accent} strokeWidth={2} strokeLinecap="round" />
+
+          {/* Central adaptation note (cross-cutting, not a sixth dimension) */}
+          <Circle cx={160} cy={90} r={24} fill={cardFill} stroke={stroke} strokeWidth={2.5} />
+          <Line x1={146} y1={82} x2={174} y2={82} stroke={muted} strokeWidth={2} strokeLinecap="round" />
+          <Circle cx={153} cy={82} r={2.6} fill={accent} />
+          <Line x1={146} y1={90} x2={174} y2={90} stroke={muted} strokeWidth={2} strokeLinecap="round" />
+          <Circle cx={167} cy={90} r={2.6} fill={accent} />
+          <Line x1={146} y1={98} x2={174} y2={98} stroke={muted} strokeWidth={2} strokeLinecap="round" />
+          <Circle cx={157} cy={98} r={2.6} fill={accent} />
         </G>
       );
     case 'hand-hygiene':

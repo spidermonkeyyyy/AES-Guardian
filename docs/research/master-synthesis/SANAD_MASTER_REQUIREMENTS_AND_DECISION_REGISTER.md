@@ -380,6 +380,9 @@ Each ADR carries:
 | EDU-02 | Educational | P0 = zero XP, zero badges, zero streaks, zero leaderboards | `confirmed` | Gamification freeze for PFE study validity; trivialisation risk on clinical content | Owner decision |
 | EDU-03 | Educational | No gamification inside `UrgentFirstAidScreen` | `confirmed` | Critical safety screen; gamification is clinically inappropriate | Owner decision |
 | ADR-11 | Educational | Optional neutral milestones/badges post-PFE | `awaiting_user_approval` | May improve engagement after study; must not bias PFE knowledge-effect result | Owner decision pending |
+| EDU-04 | Educational | Retain current Arabic title `ماذا تشمل المتابعة الطبية؟` (live M4-02) as approved temporary wording; do not restore historical `ماذا يشمل المتابعة الطبية؟`; qualified Arabic/French bilingual linguistic review remains mandatory and is not substituted by owner approval; review package remains outstanding | `confirmed` | Owner adjudication 2026-12-19 by product owner; live temporary title retained pending qualified Arabic/bilingual review; no publication impact beyond documentation; pending reviews block promotion | Owner decision 2026-12-19 / product owner |
+| EDU-05 | Educational | Five-dimension Pillar IV scope is authoritative — clinical follow-up, biological follow-up, treatment follow-up when prescribed, psychological support, informational/communication continuity incl. confidentiality; five complementary educational categories, not five mandatory procedures; individualized adaptation cross-cutting, not a sixth dimension | `confirmed` | Owner adjudication 2026-12-19 by product owner; historical schedule-centered M4-02 roadmap row marked superseded (non-authoritative, preserved verbatim); schedule-specific material remains blocked behind G-1/CR-10 & G-2 | Owner decision 2026-12-19 / product owner |
+| EDU-06 | Educational | M4-03 lesson *Comprendre les résultats au fil du suivi* / *Understanding results throughout follow-up* / *فهم النتائج على امتداد المتابعة* (lesson ID `module-understand-followup-lesson-03`) authorized as draft; five A23 objectives (result as information at one moment; different examinations provide different information; information considered together; additional examination does not establish diagnosis; reassuring result does not authorize stopping follow-up; learners prepare non-blaming questions for clinician); three approved activities (`comparison`, `constructed_recall`, `scenario_branch`); schedule-free and threshold-free theme; Tunisian National AES Guide 2025 as primary local clinical source; `publicationEligible: false`; clinical, bilingual FR/AR, educational, editorial, and legal/privacy reviews all pending | `confirmed` | Owner adjudication 2026-12-19 by product owner; authorizing is authorized but clinical approval, bilingual approval and publication are not; G-1/CR-10, G-2 and CR-Q07 remain unresolved independent gates | Owner decision 2026-12-19 / product owner |
 
 ---
 
@@ -423,6 +426,7 @@ The following approvals are outstanding and block specific requirements or decis
 1. Decision CR-Q07: `التصريح` vs `البلاغ` terminology — blocks REQ-P0-05
 2. Decision CR-Q08: AES category label consistency FR/AR — blocks REQ-P0-05
 3. All three localization bug fixes (L3131, L3251, L3816) — blocks REQ-P0-05
+4. Decision F04: qualified Arabic/French bilingual linguistic review of live temporary title `ماذا تشمل المتابعة الطبية؟` — owner adjudication is not a substitute; review package remains outstanding; blocks publication impact statement.
 
 ### C.3 Supervisor Approvals Required
 
@@ -448,6 +452,8 @@ The following approvals are outstanding and block specific requirements or decis
 1. REQ-P1-07: Relax exposure capture validation (approximate time, optional circumstances)
 2. REQ-P1-08: Remove/quarantine test-repo.js
 3. ADR-11: Optional neutral milestones/badges post-PFE
+4. Decision F04/F05: owner decisions recorded in register B.4 (EDU-04/EDU-05, date 2026-12-19, product owner); pending clinical, bilingual FR/AR, educational, editorial, and legal/privacy reviews remain unapproved — blocks any M4-02 promotion or publication.
+5. Decision F06/EDU-06: owner decision recorded in register B.4 (EDU-06, date 2026-12-19, product owner); M4-03 lesson authorized as draft with `publicationEligible: false`; pending clinical, bilingual FR/AR, educational, editorial, and legal/privacy reviews remain unapproved — blocks any M4-03 promotion or publication; G-1/CR-10, G-2 and CR-Q07 remain unresolved independent gates.
 
 ---
 

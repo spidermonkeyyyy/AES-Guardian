@@ -21,8 +21,8 @@ describe('B14 19-slot Academy content readiness', () => {
   test('maps every core slot to its module and preserves placeholder authorship', () => {
     const audit = getAcademyReadinessAudit(BUNDLED_ACADEMY_CONTENT);
     expect(audit.coreSlotCount).toBe(19);
-    expect(audit.authoredCoreSlotIds).toHaveLength(12);
-    expect(audit.placeholderCoreSlotIds).toHaveLength(7);
+    expect(audit.authoredCoreSlotIds).toHaveLength(15);
+    expect(audit.placeholderCoreSlotIds).toHaveLength(4);
     expect(audit.missingCoreSlotIds).toEqual([]);
     expect(audit.duplicateCoreSlotIds).toEqual([]);
     expect(validateAcademyReadinessRegisters(BUNDLED_ACADEMY_CONTENT)).toEqual([]);

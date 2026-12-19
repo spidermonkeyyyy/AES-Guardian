@@ -75,13 +75,14 @@
 ### EV-TN-C2-001
 `[EVIDENCE-TUNISIA-STUDY]`  
 **Authors:** Baraketi E. et al.  
-**Title:** Follow-up discontinuation after occupational blood/body fluid exposure at La Rabta Hospital  
-**Journal:** American Journal of Infection Control (AJIC), in press  
-**PMID:** 42962767 | **DOI:** 10.1016/j.ajic.2025.09.020 *(also listed as 10.1016/j.ajic.2026.10.021 in later record)*  
-**Date:** 2026 (in press at time of research)  
+**Title:** Discontinuation of postexposure follow-up after occupational blood and body fluid exposure: Associated factors and reported reasons among health care workers in Tunisia  
+**Journal:** American Journal of Infection Control (AJIC)  
+**PMID:** 42962767 | **Canonical DOI:** 10.1016/j.ajic.2026.10.021 *(superseded non-canonical variant: 10.1016/j.ajic.2025.09.020 — deactivated)*  
+**Publication date:** 2026-10-30 (published online)  
 **Sample:** N = 2,798 declared AES (2021–2024), 472 non-completers, 334 telephone interviews  
 **Key finding:** **66.7% (315/472) abandoned follow-up on Day 0**; 22.0% within 4 weeks; PEP recipients had higher 4-week dropout  
-**Access tier:** Abstract  
+**Access tier:** Abstract (bibliographic metadata verified; abstract text not independently retrieved; full text not retrieved or inspected)  
+**Evidence limitation:** PubMed bibliographic metadata verified; abstract metadata present; abstract text not independently retrieved; full text not retrieved — retrieval status remains `reported_url_only`, verification status `verified_secondary_record`  
 **Cited in:** II-B4a, III-B1, III-B3
 
 ---
@@ -463,7 +464,7 @@ All errors listed here have been corrected in this register and in the 8 consoli
 | BIB-11 | "Belgacem N." (multiple) | **Belgacem A.**, PMC11261495, *Tunis Med* 2023 | Initial error | PMC XML |
 | BIB-12 | "Daoud S." (III-B1) | **Daoud H.**, PMC13444711 | Initial error | PMC XML |
 | BIB-13 | Helsinki 2013 (II-B2) | **WMA Helsinki October 2024** (75th General Assembly) | Outdated version | Verified via III-B5 |
-| BIB-14 | "Baraketi 2026 DOI 10.1016/j.ajic.2025.09.020" (III-B1) vs "10.1016/j.ajic.2026.10.021" (III-B4) | Both DOIs appear in different record versions; treat PMID 42962767 as primary ID | Duplicate DOI record (in-press versioning) | PMC XML |
+| BIB-14 | "Baraketi 2026 DOI 10.1016/j.ajic.2025.09.020" (III-B1) vs "10.1016/j.ajic.2026.10.021" (III-B4) | Canonical DOI established as 10.1016/j.ajic.2026.10.021; 10.1016/j.ajic.2025.09.020 deactivated as non-canonical superseded variant; PMID 42962767 remains primary ID | Duplicate DOI record resolved (canonical identified, superseded variant deactivated) | PMC XML |
 
 ---
 
