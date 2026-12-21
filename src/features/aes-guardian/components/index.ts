@@ -28,4 +28,7 @@ export type { DashboardMetricCardProps } from './DashboardMetricCard';
 
 export { AesLifecycleVisual } from './AesLifecycleVisual';
 
+export { DeclarationReviewSummary, type DeclarationReviewSummaryData } from './DeclarationReviewSummary';
+export { DeclarationStickyRecap, type DeclarationStickyRecapProps } from './DeclarationStickyRecap';
+
 export { CareFollowUpSummary, CarePlanTimeline } from './CarePlanFollowUp';

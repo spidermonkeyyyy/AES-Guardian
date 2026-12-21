@@ -1,4 +1,5 @@
 import type {
+  AcademyContentPack,
   FeedbackSpec,
   LocalizedText,
   ReviewableContent,
@@ -159,3 +160,57 @@ export type AcademyActivity =
   | ConstructedRecallActivity
   | ScenarioBranchActivity
   | ImageHotspotActivity;
+
+// Activity types that require a graded 'correct' outcome before a lesson can be
+// marked completed. Participation-only types (constructed_recall, scenario_branch)
+// record ungraded participation and must not satisfy a graded completion
+// requirement.
+//
+// This function is exhaustive over AcademyActivity['type']: any newly added
+// activity type must be explicitly classified here, otherwise TypeScript reports
+// an error at the `default` branch. Unknown types are treated conservatively as
+// participation-only so they can never falsely satisfy a graded requirement.
+export function isGradedActivityType(activityType: AcademyActivity['type']): boolean {
+  switch (activityType) {
+    case 'mcq':
+    case 'true_false':
+    case 'multi_select':
+    case 'ordering':
+    case 'matching':
+    case 'image_hotspot':
+      return true;
+    case 'constructed_recall':
+    case 'scenario_branch':
+      return false;
+    default: {
+      const _exhaustive: never = activityType;
+      return false;
+    }
+  }
+}
+
+/**
+ * Derives the complete set of published activities belonging to a lesson,
+ * directly from the canonical content pack. This is the authoritative source
+ * for lesson-completion requirements: the store uses it instead of trusting
+ * any caller-supplied activity list.
+ *
+ * The filter mirrors `filterActiveAcademyContent` in validation.ts so that the
+ * store and the reader derive the same required-activity set. Activities that
+ * are unpublished, image_hotspot (excluded from the active pack), or not
+ * referenced by the lesson are excluded.
+ */
+export function getLessonPublishedActivities(
+  pack: AcademyContentPack,
+  lessonId: string,
+): AcademyActivity[] {
+  const lesson = pack.lessons.find((item) => item.id === lessonId);
+  if (!lesson) return [];
+  const lessonActivityIds = new Set(lesson.activityIds);
+  return pack.activities.filter(
+    (item) =>
+      lessonActivityIds.has(item.id) &&
+      item.status === 'published' &&
+      item.type !== 'image_hotspot',
+  );
+}

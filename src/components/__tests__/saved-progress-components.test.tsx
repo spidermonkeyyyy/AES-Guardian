@@ -402,4 +402,104 @@ describe('Saved progress components', () => {
       expect.arrayContaining([expect.objectContaining({ flexDirection: 'row-reverse' })]),
     );
   });
+
+  test('ProgressIndicator hides step label by default', () => {
+    const { queryByText } = render(
+      <ThemeProvider>
+        <ProgressIndicator step={2} totalSteps={5} showActions={false} />
+      </ThemeProvider>,
+    );
+    expect(queryByText('Étape 2 sur 5')).toBeNull();
+  });
+
+  test('ProgressIndicator shows visible step label when showStepLabel is true', () => {
+    const { getByText } = render(
+      <ThemeProvider>
+        <ProgressIndicator step={2} totalSteps={5} showActions={false} showStepLabel />
+      </ThemeProvider>,
+    );
+    expect(getByText('Étape 2 sur 5')).toBeTruthy();
+  });
+
+  test('ProgressIndicator shows localized step label in fr/en/ar', () => {
+    setLocale('fr');
+    const frScreen = render(
+      <ThemeProvider>
+        <ProgressIndicator step={2} totalSteps={5} showActions={false} showStepLabel />
+      </ThemeProvider>,
+    );
+    expect(frScreen.getByText('Étape 2 sur 5')).toBeTruthy();
+
+    setLocale('en');
+    const enScreen = render(
+      <ThemeProvider>
+        <ProgressIndicator step={2} totalSteps={5} showActions={false} showStepLabel />
+      </ThemeProvider>,
+    );
+    expect(enScreen.getByText('Step 2 of 5')).toBeTruthy();
+
+    setLocale('ar');
+    const arScreen = render(
+      <ThemeProvider>
+        <ProgressIndicator step={2} totalSteps={5} showActions={false} showStepLabel />
+      </ThemeProvider>,
+    );
+    expect(arScreen.getByText('الخطوة 2 من 5')).toBeTruthy();
+  });
+
+  test('ProgressIndicator shows single step label when step equals total', () => {
+    const { getByText } = render(
+      <ThemeProvider>
+        <ProgressIndicator step={3} totalSteps={3} showActions={false} showStepLabel />
+      </ThemeProvider>,
+    );
+    expect(getByText('Étape 3 sur 3')).toBeTruthy();
+  });
+
+  test('ProgressIndicator step label respects RTL text alignment', () => {
+    setLocale('ar');
+    const { getByText } = render(
+      <ThemeProvider>
+        <ProgressIndicator step={2} totalSteps={5} showActions={false} showStepLabel />
+      </ThemeProvider>,
+    );
+    const label = getByText('الخطوة 2 من 5');
+    expect(StyleSheet.flatten(label.props.style)).toMatchObject({
+      textAlign: 'right',
+    });
+  });
+
+  test('ProgressIndicator renders step label immediately under reduced motion', () => {
+    mockReducedMotion = true;
+    const { getByText } = render(
+      <ThemeProvider>
+        <ProgressIndicator step={2} totalSteps={5} showActions={false} showStepLabel />
+      </ThemeProvider>,
+    );
+    expect(getByText('Étape 2 sur 5')).toBeTruthy();
+  });
+
+  test('ProgressIndicator step label uses custom progressLabel override', () => {
+    const { getByText, queryByText } = render(
+      <ThemeProvider>
+        <ProgressIndicator step={2} totalSteps={5} showActions={false} showStepLabel progressLabel="Custom step" />
+      </ThemeProvider>,
+    );
+    expect(getByText('Custom step')).toBeTruthy();
+    expect(queryByText('Étape 2 sur 5')).toBeNull();
+  });
+
+  test('ProgressIndicator keeps accessibilityValue min/max/now with step label', () => {
+    const { getByRole } = render(
+      <ThemeProvider>
+        <ProgressIndicator step={2} totalSteps={5} showActions={false} showStepLabel />
+      </ThemeProvider>,
+    );
+    expect(getByRole('progressbar').props.accessibilityValue).toEqual({
+      min: 1,
+      max: 5,
+      now: 2,
+      text: '2 / 5',
+    });
+  });
 });

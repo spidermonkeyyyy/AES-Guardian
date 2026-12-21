@@ -16,7 +16,7 @@
  * - Role boundary: exposed_professional
  */
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -28,6 +28,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   BackHandler,
+  PixelRatio,
 } from 'react-native';
 import { useNavigation, useRoute, RouteProp, useIsFocused } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -35,6 +36,7 @@ import { AppIcon } from '../../../components/AppIcon';
 import { SanadPressable } from '../../../components/SanadPressable';
 import { AnimatedAppIcon } from '../../../components/AnimatedAppIcon';
 import { useTriggerOnRisingEdge } from '../../../hooks/useTriggerOnRisingEdge';
+import { useReducedMotion } from 'react-native-reanimated';
 import { aesTypography, aesSpacing, aesRadii, aesShadows } from '../../../theme/tokens';
 import {
   getDatabase,
@@ -49,8 +51,9 @@ import { useLocale, t, isRTL } from '../../../localization';
 import {
   AesScreenContainer,
   AesButton,
-  AesCard,
   AesOptionCard,
+  DeclarationReviewSummary,
+  DeclarationStickyRecap,
 } from '../components';
 import { RootStackParamList } from '../../../navigation/routes';
 
@@ -147,7 +150,9 @@ export const DeclarationFormScreen: React.FC = () => {
   const [savedCheckTrigger, setSavedCheckTrigger] = useState(0);
   const [autoSaveError, setAutoSaveError] = useState<boolean>(false);
   const [operationError, setOperationError] = useState<string | null>(null);
+  const [draftSaveFailed, setDraftSaveFailed] = useState<boolean>(false);
   const savingRef = useRef<boolean>(false);
+  const toastRef = useRef<number | undefined>(undefined);
   const transitionRef = useRef<boolean>(false);
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [validationSummary, setValidationSummary] = useState<string | null>(null);
@@ -172,6 +177,27 @@ export const DeclarationFormScreen: React.FC = () => {
   const sessionTokenRef = useRef<number>(1);
   const loadVersionRef = useRef<number>(0);
   const initializedScopeKeyRef = useRef<string | null>(null);
+
+  const reduceMotion = useReducedMotion();
+  const fontScale = PixelRatio.getFontScale();
+  // Sticky recap stays available while reviewing; disabled at 2.0× font scaling
+  // or under reduced motion so content stays reachable.
+  const isSticky = fontScale < 2 && !reduceMotion;
+
+  // Memoized review summary data (placed before any early return to keep hook
+  // order stable across authorized and unauthorized renders).
+  const declarationData = useMemo(
+    () => ({
+      incidentDate,
+      incidentType,
+      departmentCode,
+      circumstances,
+      exposureDescription,
+      protectiveMeasures,
+      notes,
+    }),
+    [incidentDate, incidentType, departmentCode, circumstances, exposureDescription, protectiveMeasures, notes]
+  );
 
   // Synchronous field snapshot + revision counters prevent async hydration or concurrent saves
   // from overwriting newer user edits or persisting stale state after submission/reset.
@@ -824,14 +850,72 @@ export const DeclarationFormScreen: React.FC = () => {
       // Do not silently report success; preserve in-memory form values; show localized non-clinical error
       const saveError = t('form.saveDraftError', locale);
       if (isMountedRef.current) {
+        setDraftSaveFailed(true);
         setOperationError(saveError);
       }
       Alert.alert(t('error.saveFailed', locale), saveError);
+      // Show a toast with a retry action so users can retry without reopening the form
+      aesToast.dismiss(toastRef.current);
+      const toastId = aesToast.show({
+        variant: 'error',
+        title: t('form.saveDraftError', locale),
+        action: {
+          label: t('action.retry', locale),
+          onPress: handleRetrySave,
+          accessibilityLabel: t('action.retry', locale),
+        },
+      });
+      toastRef.current = toastId;
     } finally {
       savingRef.current = false;
       if (isMountedRef.current) setSaving(false);
     }
   };
+
+  // Retry a failed manual draft save using the latest form values
+  const handleRetrySave = useCallback(async () => {
+    if (savingRef.current || submitting || transitioning) return;
+    setDraftSaveFailed(false);
+    setOperationError(null);
+    setAutoSaveError(false);
+    aesToast.dismiss(toastRef.current);
+    toastRef.current = undefined;
+    try {
+      const savedId = await persistDraft({ silent: false });
+      if (savedId) {
+        triggerTactileFeedback('confirmation');
+        aesToast.show({
+          variant: 'success',
+          title: t('toast.draftSaved', locale),
+        });
+      }
+    } catch {
+      const saveError = t('form.saveDraftError', locale);
+      if (isMountedRef.current) {
+        setDraftSaveFailed(true);
+        setOperationError(saveError);
+        setAutoSaveError(true);
+      }
+      Alert.alert(t('error.saveFailed', locale), saveError);
+      // Show toast again with retry
+      aesToast.dismiss(toastRef.current);
+      const toastId = aesToast.show({
+        variant: 'error',
+        title: t('form.saveDraftError', locale),
+        action: {
+          label: t('action.retry', locale),
+          onPress: handleRetrySave,
+          accessibilityLabel: t('action.retry', locale),
+        },
+      });
+      toastRef.current = toastId;
+    } finally {
+      if (isMountedRef.current) {
+        savingRef.current = false;
+        setSaving(false);
+      }
+    }
+  }, [persistDraft, toastRef, locale, submitting, transitioning]);
 
   // Forward Navigation
   const handleNextStep = useCallback(async () => {
@@ -1194,16 +1278,6 @@ export const DeclarationFormScreen: React.FC = () => {
             </SanadPressable>
 
             <View style={styles.headerCenter}>
-              <AppText
-                style={[
-                  styles.stepIndicatorText,
-                  rtl
-                    ? { letterSpacing: 0, writingDirection: 'rtl' }
-                    : { writingDirection: 'ltr' },
-                ]}
-              >
-                {stepCounterText}
-              </AppText>
               <AppText style={[styles.headerTitleText, { writingDirection: rtl ? 'rtl' : 'ltr' }]}>
                 {editId ? t('form.title.edit', locale) : t('form.title.new', locale)}
               </AppText>
@@ -1216,6 +1290,15 @@ export const DeclarationFormScreen: React.FC = () => {
                 <View style={styles.syncErrorBadge} testID="declaration-sync-error">
                   <AppIcon name="alert-circle" size={12} color={aesThemeColors.banners.error.text} />
                   <AppText style={styles.syncErrorText}>{t('form.autoSaveFailed', locale)}</AppText>
+                  {draftSaveFailed && (
+                    <AesButton
+                      title={t('action.retry', locale)}
+                      onPress={handleRetrySave}
+                      variant="outline"
+                      fullWidth={false}
+                      testID="declaration-save-retry"
+                    />
+                  )}
                 </View>
               ) : lastSaved ? (
                 <View style={styles.syncedBadge} testID="declaration-sync-success">
@@ -1239,6 +1322,7 @@ export const DeclarationFormScreen: React.FC = () => {
             step={step}
             totalSteps={5}
             showActions={false}
+            showStepLabel
             accessibilityLabel={stepCounterText}
             testID="declaration-progress-bar"
           />
@@ -1316,6 +1400,7 @@ export const DeclarationFormScreen: React.FC = () => {
                 label={t('form.incidentDate', locale)}
                 required
                 error={errors.incidentDate}
+                helperText={t('form.incidentDate.placeholder', locale)}
                 style={styles.fieldGroup}
                 testID="declaration-incident-date-field"
               >
@@ -1522,68 +1607,21 @@ export const DeclarationFormScreen: React.FC = () => {
           {/* ──────────────────────────────────────────────────────────── */}
           {step === 5 && (
             <View style={styles.stepContainer} testID="declaration-step-5">
-              {/* Summary Card */}
-              <AesCard style={styles.summaryCard}>
-                <AppText style={styles.summaryCardHeader}>{t('form.summary.title', locale)}</AppText>
-                <View style={[styles.summaryRow, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-                  <View style={styles.summaryRowContent}>
-                    <AppText style={[styles.summaryLabel, { textAlign: rtl ? 'right' : 'left' }]}>{t('form.incidentDate', locale)} :</AppText>
-                    <AppText style={[styles.summaryValue, { textAlign: rtl ? 'right' : 'left' }]}>{incidentDate || '—'}</AppText>
-                  </View>
-                  <AesButton title={t('action.edit', locale)} onPress={() => handleEditSection(1)} variant="outline" fullWidth={false} accessibilityLabel={`${t('action.edit', locale)} — ${t('form.step1.title', locale)}`} testID="declaration-summary-edit-step-1" />
-                </View>
+              {/* Reusable review summary: all sections with edit actions */}
+              <DeclarationReviewSummary
+                data={declarationData}
+                onEditSection={handleEditSection}
+                testID="declaration-review-summary"
+              />
 
-                <View style={[styles.summaryRow, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-                  <View style={styles.summaryRowContent}>
-                    <AppText style={[styles.summaryLabel, { textAlign: rtl ? 'right' : 'left' }]}>{t('form.incidentType', locale)} :</AppText>
-                    <AppText style={[styles.summaryValue, { textAlign: rtl ? 'right' : 'left' }]}>
-                      {t(`form.incidentType.${incidentType === 'percutaneous_exposure' ? 'percutaneous' : incidentType === 'mucocutaneous_exposure' ? 'mucocutaneous' : 'other'}` as any, locale)}
-                    </AppText>
-                  </View>
-                  <AesButton title={t('action.edit', locale)} onPress={() => handleEditSection(2)} variant="outline" fullWidth={false} accessibilityLabel={`${t('action.edit', locale)} — ${t('form.step2.title', locale)}`} testID="declaration-summary-edit-step-2" />
-                </View>
-
-                <View style={[styles.summaryRow, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-                  <View style={[styles.summaryRowContent, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
-                    <AppText style={[styles.summaryLabel, { textAlign: rtl ? 'right' : 'left' }]}>{t('form.departmentCode', locale)} :</AppText>
-                    <AppText style={[styles.summaryValue, { textAlign: rtl ? 'right' : 'left' }]}>{departmentCode || t('form.departmentCode.notSpecified', locale)}</AppText>
-                  </View>
-                </View>
-
-                {circumstances ? (
-                  <View style={[styles.summaryBlock, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
-                    <AppText style={[styles.summaryLabel, { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }]}>{t('form.circumstances', locale)} :</AppText>
-                    <AppText style={[styles.summaryBlockText, { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }]}>{circumstances}</AppText>
-                    <AesButton title={t('action.edit', locale)} onPress={() => handleEditSection(3)} variant="outline" fullWidth={false} accessibilityLabel={`${t('action.edit', locale)} — ${t('form.step3.title', locale)}`} testID="declaration-summary-edit-step-3" />
-                  </View>
-                ) : (
-                  <AesButton title={t('action.edit', locale)} onPress={() => handleEditSection(3)} variant="outline" fullWidth={false} accessibilityLabel={`${t('action.edit', locale)} — ${t('form.step3.title', locale)}`} testID="declaration-summary-edit-step-3" />
-                )}
-
-                {exposureDescription ? (
-                  <View style={[styles.summaryBlock, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
-                    <AppText style={[styles.summaryLabel, { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }]}>{t('form.exposureDescription', locale)} :</AppText>
-                    <AppText style={[styles.summaryBlockText, { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }]}>{exposureDescription}</AppText>
-                  </View>
-                ) : null}
-
-                {protectiveMeasures ? (
-                  <View style={[styles.summaryBlock, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
-                    <AppText style={[styles.summaryLabel, { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }]}>{t('form.protectiveMeasures', locale)} :</AppText>
-                    <AppText style={[styles.summaryBlockText, { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }]}>{protectiveMeasures}</AppText>
-                    <AesButton title={t('action.edit', locale)} onPress={() => handleEditSection(4)} variant="outline" fullWidth={false} accessibilityLabel={`${t('action.edit', locale)} — ${t('form.step4.title', locale)}`} testID="declaration-summary-edit-step-4" />
-                  </View>
-                ) : (
-                  <AesButton title={t('action.edit', locale)} onPress={() => handleEditSection(4)} variant="outline" fullWidth={false} accessibilityLabel={`${t('action.edit', locale)} — ${t('form.step4.title', locale)}`} testID="declaration-summary-edit-step-4" />
-                )}
-
-                {notes ? (
-                  <View style={[styles.summaryBlock, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
-                    <AppText style={[styles.summaryLabel, { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }]}>{t('form.notes', locale)} :</AppText>
-                    <AppText style={[styles.summaryBlockText, { textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }]}>{notes}</AppText>
-                  </View>
-                ) : null}
-              </AesCard>
+              {/* Sticky recap: compact, collapsible panel always available at
+                  the bottom of the review content; disabled at 2.0× scale. */}
+              <DeclarationStickyRecap
+                data={declarationData}
+                onEditSection={handleEditSection}
+                isSticky={isSticky}
+                testID="declaration-sticky-recap"
+              />
 
               {/* Honor Attestation Checkbox */}
               <View style={styles.attestationContainer}>

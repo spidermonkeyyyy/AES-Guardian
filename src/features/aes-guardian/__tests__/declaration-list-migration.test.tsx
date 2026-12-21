@@ -1,5 +1,5 @@
 import React from 'react';
-import { FlatList, StyleSheet, TouchableOpacity } from 'react-native';
+import { FlatList, StyleSheet, TouchableOpacity, Pressable } from 'react-native';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Button } from '@ui-kitten/components';
 import {
@@ -162,7 +162,10 @@ describe('DeclarationListScreen controlled UI Kitten migration', () => {
 
     expect(await screen.findByText('Mes déclarations')).toBeTruthy();
     expect(view.UNSAFE_getByType(FlatList)).toBeTruthy();
-    expect(view.UNSAFE_getAllByType(TouchableOpacity).length).toBeGreaterThanOrEqual(6);
+    const pressableCount =
+      view.UNSAFE_getAllByType(TouchableOpacity).length +
+      view.UNSAFE_getAllByType(Pressable).length;
+    expect(pressableCount).toBeGreaterThanOrEqual(6);
 
     const visibleIds = () =>
       new Set(
@@ -243,7 +246,7 @@ describe('DeclarationListScreen controlled UI Kitten migration', () => {
       expect(control.props.accessibilityState.selected).toBe(true);
     }
 
-    expect(StyleSheet.flatten(screen.getByTestId('filter-chip-bar').props.contentContainerStyle).flexDirection)
+    expect(StyleSheet.flatten(screen.getByTestId('filter-chip').props.contentContainerStyle).flexDirection)
       .toBe('row');
   });
 
@@ -273,13 +276,13 @@ describe('DeclarationListScreen controlled UI Kitten migration', () => {
     act(() => setLocale('en'));
     await waitFor(() => expect(screen.getByText('My Declarations')).toBeTruthy());
     expectLocalizedFilters('en');
-    expect(StyleSheet.flatten(screen.getByTestId('filter-chip-bar').props.contentContainerStyle).flexDirection)
+    expect(StyleSheet.flatten(screen.getByTestId('filter-chip').props.contentContainerStyle).flexDirection)
       .toBe('row');
 
     act(() => setLocale('ar'));
     await waitFor(() => expect(screen.getByText('تصريحاتي')).toBeTruthy());
     expectLocalizedFilters('ar');
-    expect(StyleSheet.flatten(screen.getByTestId('filter-chip-bar').props.contentContainerStyle).flexDirection)
+    expect(StyleSheet.flatten(screen.getByTestId('filter-chip').props.contentContainerStyle).flexDirection)
       .toBe('row-reverse');
     expect(StyleSheet.flatten(screen.getByTestId(`declaration-card-header-${declarationIds.draft}`).props.style).flexDirection)
       .toBe('row-reverse');

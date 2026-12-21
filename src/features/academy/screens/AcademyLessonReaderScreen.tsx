@@ -283,7 +283,7 @@ export const AcademyLessonReaderScreen: React.FC = () => {
       publishedActivityIds,
       updatedProgress,
     );
-    if (status === 'completed') {
+    if (status === 'completed' || status === 'explored_ungraded') {
       markLessonCompleted(progressContentKey, activeLesson.id);
     }
   };

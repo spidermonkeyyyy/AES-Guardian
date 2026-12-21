@@ -270,7 +270,8 @@ describe('SANAD AE3 Workstream C — Progress truth & same-session early revisio
     );
     const key = getAcademyProgressContentKey('sanad-academy', '1.0.0');
     useAcademyProgressStore.getState().markActivityCompleted(key, 'activity-active-retrieval', 'incorrect');
-    // Simulate legacy bug where completedLessonIds might have been set alongside an incorrect answer
+    // lesson-active-retrieval has no published activities in BUNDLED_ACADEMY_CONTENT,
+    // so completion is correctly rejected by the canonical pack resolver
     useAcademyProgressStore.getState().markLessonCompleted(key, 'lesson-active-retrieval');
 
     const landing = renderProgressApp('academy');

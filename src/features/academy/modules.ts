@@ -2895,16 +2895,16 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
     }, {
       id: 'lesson-professional-follow-up-visual',
       type: 'image',
-      title: localized('Les cinq volets du suivi professionnel', 'Five coordinated follow-up dimensions', 'الأبعاد الخمسة المنسقة للمتابعة المهنية'),
+      title: localized('Les cinq dimensions du suivi professionnel', 'Five coordinated follow-up dimensions', 'الأبعاد الخمسة المنسقة للمتابعة المهنية'),
       assetReference: 'bundled://educational/m4-followup-continuity',
       altText: localized(
-        'Schéma en deux zones et une barrière : à gauche cinq volets coordonnés (suivi clinique, biologique, accompagnement thérapeutique, soutien psychologique et continuité du dossier) convergeant vers un plan réévalué par le professionnel habilité ; en bas un bandeau pointillé barre l’idée reçue « se sentir bien = suivi terminé ».',
+        'Schéma en deux zones et une barrière : à gauche cinq dimensions coordonnées (suivi clinique, biologique, accompagnement thérapeutique, soutien psychologique et continuité du dossier) convergeant vers un plan réévalué par le professionnel habilité ; en bas un bandeau pointillé barre l’idée reçue « se sentir bien = suivi terminé ».',
         'Diagram with five follow-up blocks on the left (clinical review, lab follow-up, therapy tolerance, psychological support, and care continuity) converging toward an authorized clinician plan on the right, while a dashed bottom bar crosses out “feeling fine = follow-up complete.”',
         'مخطط من جزأين وحاجز تنبيه: يعرض اليسار خمسة أبعاد متكاملة للمتابعة تتجه نحو خطة تقييم يقودها المهني المخوّل، بينما يحظر الشريط المتقطع الأسفل فكرة «الشعور بالتحسن = انتهاء المتابعة».',
       ),
       caption: localized(
         '5 dimensions coordonnées -> Plan médical suivi (calendriers réservés) | ≠ « Aucun symptôme = fini ».',
-        '5 coordinated pillars -> Clinician-led follow-up (timetables pending review) | ≠ “No symptoms = done.”',
+        '5 coordinated dimensions -> Clinician-led follow-up (timetables pending review) | ≠ “No symptoms = done.”',
         '5 أبعاد منسقة ← خطة متابعة طبية (المواعيد قيد المراجعة) | ≠ «غياب الأعراض = انتهاء المتابعة».',
       ),
       status: 'draft',
@@ -2918,9 +2918,9 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
       type: 'explanatory_text',
       title: localized('Continuer au-delà de la consultation initiale', 'Continuing beyond the first visit', 'الاستمرار بعد الاستشارة الأولى'),
       body: localized(
-        'D’après le Guide national (p. 17 §7.4, p. 18 §7.5 et p. 19 §7.6), le suivi après une AES prolonge l’évaluation initiale. Son contenu dépend du niveau de risque et du statut de la source.\n\nIl recouvre cinq dimensions complémentaires :\n• clinique ;\n• biologique ;\n• thérapeutique (si un traitement a été prescrit) ;\n• soutien psychologique (§7.5) ;\n• continuité informationnelle, confidentialité et coordination (devoir de confidentialité, Loi organique n° 2004-63, art. 23).\n\nDes données tunisiennes récentes montrent aussi que l’abandon survient fréquemment sans réévaluation (Baraketi et al., 2026, portée bibliographique).\n\nRepère clé : se sentir bien ne remplace أبدًا l’avis du professionnel autorisé.',
-        'Under the national Guide (p. 17 §7.4, p. 18 §7.5, and p. 19 §7.6), post-AES follow-up continues initial assessment. Its content depends on exposure risk and source status.\n\nEducationally, it spans five complementary dimensions:\n• clinical monitoring;\n• biological/lab evaluation;\n• therapeutic adherence when prescribed;\n• psychological support (§7.5);\n• informational continuity, confidentiality, and coordination (confidentiality duty, Organic Law No. 2004-63, Art. 23).\n\nTunisian research also documents early discontinuation barriers (Baraketi et al., 2026, abstract scope only).\n\nKey cue: feeling well never replaces the authorized professional’s assessment.',
-        'بحسب الدليل الوطني (ص 17 §7.4 وص 18 §7.5 وص 19 §7.6)، تواصل المتابعة التقييم الأولي. ويعتمد محتواها على مستوى الخطر وحالة المصدر.\n\nوتشمل خمسة أبعاد متكاملة:\n• المتابعة السريرية؛\n• المتابعة المخبرية؛\n• المتابعة العلاجية عند وصف الوقاية؛\n• الدعم النفسي (§7.5)؛\n• استمرارية المعلومات والسرية والتنسيق (واجب السرية، القانون الأساسي عدد 63 لسنة 2004، الفصل 23).\n\nوتبين معطيات بحثية تونسية تكرار الانقطاع المبكر عن المتابعة (Baraketi وآخرون، 2026، ضمن حدود الملخص الببليوغرافي فقط).\n\nمعيار أساسي: التحسن الذاتي لا يعوّض رأي المهني المخوّل أبداً.',
+        'D’après le Guide national (p. 17 §7.4, p. 18 §7.5 et p. 19 §7.6), le suivi après une AES prolonge l’évaluation initiale. Son contenu dépend du niveau de risque et du statut de la source, et il est défini par le professionnel habilité — jamais par la personne exposée seule.\n\nLes cinq dimensions complémentaires du suivi (clinique, biologique, thérapeutique lorsque prescrit, soutien psychologique, continuité informationnelle et confidentialité) sont détaillées dans la leçon consacrée aux cinq dimensions du suivi « Que comprend le suivi médical ? ». Cette première leçon établit seulement que le suivi relève du professionnel, qu’il ne s’interrompt pas sur une impression subjective, et que l’adaptation individuelle traverse toutes les dimensions sans être une sixième dimension.\n\nDes données tunisiennes récentes montrent aussi que l’abandon survient fréquemment sans réévaluation (Baraketi et al., 2026, portée bibliographique).\n\nRepère clé : se sentir bien ne remplace أبدًا l’avis du professionnel autorisé.',
+        'Under the national Guide (p. 17 §7.4, p. 18 §7.5, and p. 19 §7.6), post-AES follow-up continues initial assessment. Its content depends on exposure risk and source status, and is defined by the authorized professional — never by the exposed worker alone.\n\nThe five complementary follow-up dimensions (clinical, biological, therapeutic when prescribed, psychological support, informational continuity and confidentiality) are detailed in the lesson devoted to the five dimensions "What does medical follow-up include?". This first lesson establishes only that follow-up belongs to the professional, that it must not be interrupted on a subjective impression, and that individual adaptation runs across all five dimensions without being a sixth dimension.\n\nTunisian research also documents early discontinuation barriers (Baraketi et al., 2026, abstract scope only).\n\nKey cue: feeling well never replaces the authorized professional’s assessment.',
+        'بحسب الدليل الوطني (ص 17 §7.4 وص 18 §7.5 وص 19 §7.6)، تواصل المتابعة التقييم الأولي. ويعتمد محتواها على مستوى الخطر وحالة المصدر، وتُحدّد من قبل المختص المخوّل — وليس الشخص المعرّض وحده.\n\nالأبعاد الخمسة المتكاملة للمتابعة (المتابعة السريرية، والمتابعة المخبرية، والمتابعة العلاجية عند وصف العلاج، والدعم النفسي، واستمرارية المعلومات والسرية) مفصّلة في الدرس المخصص للأبعاد الخمسة للمتابعة «ماذا تشمل المتابعة الطبية؟». وهذا الدرس الأول يؤكّد فقط أن المتابعة تختص بالمختص المهني، ولا تنقطع بناءً على انطباع ذاتي، وأن التكيّف الفردي يمتد عبر الأبعاد الخمسة دون أن يكون بعداً سادساً.\n\nوتبين معطيات بحثية تونسية تكرار الانقطاع المبكر عن المتابعة (Baraketi وآخرون، 2026، ضمن حدود الملخص الببليوغرافي فقط).\n\nمعيار أساسي: التحسن الذاتي لا يعوّض رأي المهني المخوّل أبداً.',
       ),
       status: 'draft',
       contentCategory: 'clinical',
@@ -2942,9 +2942,9 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
         ),
       }, {
         id: 'follow-up-clinician-plan',
-        label: localized('2. Les 5 volets sous plan médical', '2. Clinician-defined 5-pillar plan', '2. الأبعاد الخمسة بقيادة الطبيب'),
+        label: localized('2. Les 5 dimensions du plan médical', '2. Clinician-defined plan across 5 dimensions', '2. الأبعاد الخمسة بقيادة الطبيب'),
         body: localized(
-          'Le clinicien ajuste les volets clinique, biologique, thérapeutique, psychologique et organisationnel selon l’évolution.',
+          'Le clinicien ajuste les dimensions clinique, biologique, thérapeutique, psychologique et organisationnelle selon l’évolution.',
           'An authorized clinician tailors clinical, lab, therapy, psychological, and continuity steps as context evolves.',
           'يكيف الطبيب المختص الجوانب السريرية والمخبرية والعلاجية والنفسية والتنظيمية وفق تطور الحالة.',
         ),
@@ -2997,7 +2997,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
       type: 'summary',
       title: localized('À retenir', 'Key takeaways', 'الخلاصة'),
       body: localized(
-        'Le suivi post-AES coordonne cinq volets complémentaires et reste réévalué par le clinicien autorisé : se sentir bien sans symptôme ou manquer de temps ne clôture أبدًا un suivi médical.',
+        'Le suivi post-AES coordonne cinq dimensions complémentaires et reste réévalué par le clinicien autorisé : se sentir bien sans symptôme ou manquer de temps ne clôture أبدًا un suivi médical.',
         'Post-AES follow-up coordinates five complementary dimensions led by authorized clinicians: feeling well with zero symptoms or busy shifts never replaces medical sign-off to close follow-up.',
         'تنسّق المتابعة بعد التعرض خمسة أبعاد متكاملة بقيادة الطبيب المخوّل؛ ولا يعني غياب الأعراض أو انشغال النوبة إنهاء المتابعة دون رأي طبي.',
       ),
@@ -3799,7 +3799,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
       readinessCategory: 'category_b',
       review: {
         version: '0.1.0',
-        sourceReferences: ['source-guide-national-aes-2025', 'source-baraketi-2026'],
+        sourceReferences: ['source-guide-national-aes-2025', 'source-baraketi-2026', 'source-decret-2000-1985'],
       },
     }, {
     id: 'lesson-prevention-system-safety',
@@ -8174,13 +8174,13 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
     id: 'activity-professional-follow-up-boundary',
     type: 'mcq',
     prompt: localized(
-      'Trois semaines après une consultation initiale post-AES, une infirmière se sent parfaitement en forme sans aucun symptôme. Que montre le modèle des cinq volets ?',
+      'Trois semaines après une consultation initiale post-AES, une infirmière se sent parfaitement en forme sans aucun symptôme. Que montre le modèle des cinq dimensions ?',
       'Three weeks after an initial post-AES consultation, a nurse feels completely well with zero symptoms. What does the five-dimension follow-up model show?',
       'بعد ثلاثة أسابيع من الاستشارة الأولى بعد التعرض، تشعر ممرضة بأنها بخير تماماً دون أعراض. ماذا يوضح نموذج الأبعاد الخمسة للمتابعة؟',
     ),
     instructions: localized('Choisissez une seule réponse.', 'Choose one answer.', 'اختر إجابة واحدة.'),
     hint: localized(
-      'Vérifiez trois points : l’absence de symptôme suffit-elle ? Le suivi couvre-t-il plusieurs volets après la visite initiale ? Qui décide de son évolution ?',
+      'Vérifiez trois points : l’absence de symptôme suffit-elle ? Le suivi couvre-t-il plusieurs dimensions après la visite initiale ? Qui décide de son évolution ?',
       'Check three questions: do symptoms alone tell the full story? Does care continue across multiple aspects after visit one? Who decides whether a plan changes?',
       'تحقق من ثلاثة أسئلة: هل تكفي الأعراض وحدها؟ هل تستمر الرعاية عبر عدة جوانب بعد الزيارة الأولى؟ ومن يقرر تعديل الخطة؟',
     ),
@@ -8261,7 +8261,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
     }, {
       optionId: 'followup-clinician-defined-plan',
       explanation: localized(
-        'Exact. Les volets clinique, biologique, thérapeutique, psychologique et de continuité demeurent encadrés par le médecin habilité.',
+        'Exact. Les dimensions clinique, biologique, thérapeutique, psychologique et de continuité demeurent encadrées par le médecin habilité.',
         'Correct. Clinical, biological, therapeutic, psychological, and continuity dimensions remain clinician-led.',
         'صحيح. تبقى الأبعاد السريرية والمخبرية والعلاجية والنفسية والتنظيمية خاضعة لإشراف الطبيب المخوّل.',
       ),
@@ -8307,14 +8307,14 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
       'لكل حالة، تساءل عن نوع الدعم أو الإشراف الذي تمثّله، أو عمّا إذا كانت تمثّل قراراً ذاتياً غير مبرر.',
     ),
     feedback: localized(
-      'Visualiser les 5 volets du suivi aide à comprendre pourquoi l’absence de symptôme ne remplace أبدًا une réévaluation professionnelle.',
+      'Visualiser les 5 dimensions du suivi aide à comprendre pourquoi l’absence de symptôme ne remplace أبدًا une réévaluation professionnelle.',
       'Understanding all 5 follow-up dimensions explains why symptom absence never closes medical follow-up independently.',
       'يساعد استيعاب الأبعاد الخمسة على فهم سبب عدم كفاية غياب الأعراض لإنهاء المتابعة.',
     ),
     feedbackSpec: {
       outcome: localized(
-        'Identification des volets complémentaires du suivi post-AES sans calendrier non validé.',
-        'Identifies coordinated post-AES follow-up pillars without unvalidated schedules.',
+        'Identification des dimensions complémentaires du suivi post-AES sans calendrier non validé.',
+        'Identifies coordinated post-AES follow-up dimensions without unvalidated schedules.',
         'تحديد أبعاد المتابعة المتكاملة بعد التعرض دون فرض جداول غير معتمدة.',
       ),
       rationale: localized(
@@ -8354,10 +8354,10 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
     }],
     rightItems: [{
       id: 'm401-right-clin-ther',
-      text: localized('Volets clinique et thérapeutique encadrés', 'Supervised clinical and therapeutic dimensions', 'البعدان السريري والعلاجي بإشراف طبي'),
+      text: localized('Dimensions clinique et thérapeutique encadrées', 'Supervised clinical and therapeutic dimensions', 'البعدان السريري والعلاجي بإشراف طبي'),
     }, {
       id: 'm401-right-bio',
-      text: localized('Volet biologique prescrit (calendrier médical)', 'Physician-led biological follow-up (clinician timetable)', 'البعد المخبري الموصوف (خطة طبية معتمدة)'),
+      text: localized('Dimension biologique prescrite (calendrier médical)', 'Physician-led biological follow-up (clinician timetable)', 'البعد المخبري الموصوف (خطة طبية معتمدة)'),
     }, {
       id: 'm401-right-psy-cont',
       text: localized('Soutien psychologique et continuité informationnelle confidentielle', 'Psychological support and confidential informational continuity', 'الدعم النفسي واستمرارية المعلومات والسرية'),
@@ -8480,7 +8480,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
         ),
         feedback: {
           rationale: localized(
-            'Maintenir le lien avec l’équipe autorisée préserve l’ensemble des volets (clinique, biologique, psychologique et continuité).',
+            'Maintenir le lien avec l’équipe autorisée préserve l’ensemble des dimensions (clinique, biologique, psychologique et continuité).',
             'Keeping open communication with the authorized team preserves clinical, lab, therapeutic, and psychological continuity.',
             'يحافظ التواصل مع الفريق المخول على جميع الأبعاد السريرية والمخبرية والنفسية والتنظيمية.',
           ),
@@ -8517,7 +8517,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
         state: 'completed',
         debrief: localized(
           'Vous reliez organisation de stage, soutien et suivi professionnel sans décider seul la fin de prise en charge.',
-          'You aligned shift coordination with clinician-led continuity across all follow-up pillars without self-clearance.',
+          'You aligned shift coordination with clinician-led continuity across all follow-up dimensions without self-clearance.',
           'نسّقت ظروف العمل مع استمرارية المتابعة الطبية دون إنهاء المسار ذاتياً.',
         ),
       },
@@ -11046,7 +11046,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
               'هذه هي الموقف الصحيح. أنت تتحقق من الفهم وتبقى على اتصال بالمختص.',
             ),
             correctiveTakeaway: localized(
-              'Demandez une précision, puis appliquez selon la décision del profesional.',
+              'Demandez une précision, puis appliquez selon la décision du professionnel.',
               'Ask for clarification, then apply according to the professional’s decision.',
               'اطلب توضيحًا، ثم طبق وفقًا لقرار المختص.',
             ),
@@ -11075,7 +11075,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
               'طلب التوضيح هو مشاركة بنّاءة؛ والمختص يقرر المسار الواجب اتباعه.',
             ),
             correctiveTakeaway: localized(
-              'Demandez, puis appliquez selon la décision del profesional.',
+              'Demandez, puis appliquez selon la décision du professionnel.',
               'Ask, then apply according to the professional’s decision.',
               'اطلب، ثم طبق وفقًا لقرار المختص.',
             ),
@@ -11513,7 +11513,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
   }, {
     id: 'objective-professional-follow-up-boundary',
     statement: localized(
-      'Expliquer pourquoi le suivi post-AES coordonne cinq volets complémentaires et reste défini par une personne autorisée sans calendrier autonome.',
+      'Expliquer pourquoi le suivi post-AES coordonne cinq dimensions complémentaires et reste défini par une personne autorisée sans calendrier autonome.',
       'Explain why post-AES follow-up coordinates five complementary dimensions and remains defined by an authorized clinician rather than self-discontinued.',
       'شرح لماذا تنسّق متابعة ما بعد التعرض خمسة أبعاد متكاملة وتظل محددة من جهة مخولة دون إنهاء ذاتي.',
     ),
@@ -11524,6 +11524,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
     assessmentActivityIds: [
       'activity-professional-follow-up-boundary',
       'activity-m401-dimensions-matching',
+      'activity-m401-followup-discontinuation-scenario',
     ],
     tags: ['aes', 'follow-up', 'clinical-boundary', 'continuity'],
     institutionSpecific: false,
@@ -12857,6 +12858,22 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
       summary: 'Canonical AJIC DOI for PMID 42962767 established as 10.1016/j.ajic.2026.10.021 (published online 30 October 2026). The earlier string 10.1016/j.ajic.2025.09.020 is deactivated as a superseded non-canonical in-press variant. Tension remains because the superseded variant may still circulate in repository records.',
       requiredEvidence: 'Authoritative Elsevier ScienceDirect / PubMed API primary-record inspection confirming PMID 42962767, AJIC volume/issue, and publication date; abstract metadata only, full text not retrieved.',
     },
+  }, {
+    id: 'source-decret-2000-1985',
+    authorityOrAuthor: 'R\u00e9publique tunisienne (JORT)',
+    title: 'D\u00e9cret n\u00b0 2000-1985 du 12 septembre 2000, art. 7',
+    publisherOrJournal: 'Journal officiel de la R\u00e9publique tunisienne (JORT n\u00b0 76, 22 septembre 2000)',
+    language: 'fr',
+    publicationDate: '2000-09-12',
+    publicationDateStatus: 'verified',
+    evidenceClassification: 'policy',
+    provenanceClass: 'tunisian_law',
+    jurisdiction: 'Tunisia',
+    sectionOrPage: 'Article 7',
+    relevantContext: 'Établit la responsabilité du Médecin du Travail dans les établissements de sant\u00e9 publics pour la gestion, la d\u00e9claration et le suivi des AES. Exige la conservation du dossier de sant\u00e9 au travail pendant au moins 10 ans après le d\u00e9part.',
+    limitations: 'Recorded in master evidence register (EV-TN-L-003, class C3 Tunisian legislation verified against official portals). Article wording and JORT facsimile not independently re-verified in this batch; supports M\u00e9decin du Travail responsibility for AES management/declaration/follow-up and \u226510-year OH medical dossier retention. No local artifact or URL registered.',
+    registryUsageStatus: 'active_lesson_evidence',
+    verificationStatus: 'verified_secondary_record',
   }],
   supplementaryLessonIds: [
     'lesson-active-retrieval',
@@ -13132,7 +13149,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
     objectiveId: 'objective-professional-follow-up-boundary',
     claim: 'The Guide describes post-AES follow-up as a professional care process whose indications depend on transmission risk and source status, including psychological support (§7.5); Organic Law No. 2004-63 Article 23 supports the general confidentiality duty for personal data handling.',
     sourceIds: ['source-guide-national-aes-2025', 'source-baraketi-2026', 'source-tunisia-privacy-law-2004-63'],
-    locator: 'Guide National AES 2025, printed p. 17 §7.4 “Suivi après un accident d’exposition au sang”, p. 18 §7.5 “Prise en charge psychologique” and p. 19 §7.6 “Circuit de la prise en charge”; Organic Law No. 2004-63, Article 23 (PDF p. 5, confidentiality duty only); Baraketi et al. 2026, PMID 42962767 (abstract/bibliographic scope only; DOI discrepancy unresolved).',
+    locator: 'Guide National AES 2025, printed p. 17 §7.4 “Suivi après un accident d’exposition au sang”, p. 18 §7.5 “Prise en charge psychologique” and p. 19 §7.6 “Circuit de la prise en charge”; Organic Law No. 2004-63, Article 23 (PDF p. 5, confidentiality duty only); Baraketi et al. 2026, PMID 42962767 (abstract/bibliographic scope only; canonical DOI 10.1016/j.ajic.2026.10.021 established, superseded variant deactivated).',
     sourceLocators: [{
       sourceId: 'source-guide-national-aes-2025',
       exactLocator: 'Guide National AES 2025, printed p. 17 §7.4, p. 18 §7.5 and p. 19 §7.6',
@@ -13143,15 +13160,15 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
       supportStatus: 'verified',
     }, {
       sourceId: 'source-baraketi-2026',
-      exactLocator: 'Baraketi et al. 2026, PMID 42962767 (abstract/bibliographic scope only; DOI discrepancy unresolved)',
+      exactLocator: 'Baraketi et al. 2026, PMID 42962767 (abstract/bibliographic scope only; canonical DOI 10.1016/j.ajic.2026.10.021 established, superseded variant deactivated)',
       supportStatus: 'secondary_record',
-      supportNote: 'Supports discontinuation-factor context only; repository DOI discrepancy between 10.1016/j.ajic.2025.09.020 and 10.1016/j.ajic.2026.10.021 remains unresolved.',
+      supportNote: 'Supports discontinuation-factor context only; canonical DOI 10.1016/j.ajic.2026.10.021 established, superseded variant deactivated, full text not retrieved.',
     }],
     clinicalSensitivity: 'clinical_sensitive',
     readinessCategory: 'category_b',
     status: 'verified',
-    limitations: 'The directly inspected Guide supports follow-up purposes, psychological support, and risk/source-dependent professional care, not a universal testing or follow-up schedule (internal §7.4.3 vs Tableau III S12 HIV-PEP contradiction remains blocked under G-1/CR-10). Organic Law No. 2004-63 Article 23 supports general confidentiality only (not AES reporting routes or retention schedules). Baraketi is limited to its abstract/bibliographic discontinuation scope; repository DOI variants 10.1016/j.ajic.2025.09.020 and 10.1016/j.ajic.2026.10.021 remain unresolved and are not used to establish a schedule.',
-    unresolvedReason: 'Baraketi et al. AJIC DOI conflict (10.1016/j.ajic.2025.09.020 vs 10.1016/j.ajic.2026.10.021) requires authoritative publisher/PubMed API verification alongside G-1 / CR-10 & G-2 clinical schedule review.',
+    limitations: 'The directly inspected Guide supports follow-up purposes, psychological support, and risk/source-dependent professional care, not a universal testing or follow-up schedule (internal §7.4.3 vs Tableau III S12 HIV-PEP contradiction remains blocked under G-1/CR-10). Organic Law No. 2004-63 Article 23 supports general confidentiality only (not AES reporting routes or retention schedules). Baraketi is limited to its abstract/bibliographic discontinuation scope; canonical DOI 10.1016/j.ajic.2026.10.021 established, superseded variant deactivated, full text not retrieved — not used to establish a schedule.',
+    unresolvedReason: 'G-1 / CR-10 & G-2 clinical schedule review remains pending; Baraketi DOI identity resolved (canonical 10.1016/j.ajic.2026.10.021), full-text retrieval remains unverified.',
   }, {
     claimId: 'claim-active-retrieval-v1-3',
     lessonId: 'lesson-active-retrieval-v1-3',
@@ -13186,9 +13203,9 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
       supportStatus: 'verified',
     }, {
       sourceId: 'source-baraketi-2026',
-      exactLocator: 'Baraketi et al. 2026, PMID 42962767 (abstract/bibliographic scope only; DOI discrepancy unresolved)',
+      exactLocator: 'Baraketi et al. 2026, PMID 42962767 (abstract/bibliographic scope only; canonical DOI 10.1016/j.ajic.2026.10.021 established, superseded variant deactivated)',
       supportStatus: 'secondary_record',
-      supportNote: 'Supports discontinuation-factor context only; DOI conflict remains unresolved and is not used to establish a schedule.',
+      supportNote: 'Supports discontinuation-factor context only; canonical DOI 10.1016/j.ajic.2026.10.021 established, superseded variant deactivated, full text not retrieved — not used to establish a schedule.',
     }],
     clinicalSensitivity: 'clinical_sensitive',
     readinessCategory: 'category_b',
@@ -13229,6 +13246,23 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
     readinessCategory: 'category_b',
     status: 'secondary_record',
     limitations: 'Educational proposition requiring clinical confirmation; not a verbatim Tunisian guideline statement.',
+  }, {
+    claimId: 'claim-followup-prepare-questions',
+    lessonId: 'module-understand-followup-lesson-04',
+    objectiveId: 'objective-followup-prepare-questions',
+    claim: 'The National AES Guide supports preparing clear, non-blaming questions to ask the clinician during the follow-up consultation, so that result interpretation and follow-up decisions remain the professional’s responsibility.',
+    sourceIds: ['source-guide-national-aes-2025'],
+    locator: 'Guide National AES 2025, pp. 17–19 §7.4–7.6',
+    sourceLocators: [{
+      sourceId: 'source-guide-national-aes-2025',
+      exactLocator: 'Guide National AES 2025, pp. 17–19 §7.4–7.6',
+      supportStatus: 'verified',
+    }],
+    clinicalSensitivity: 'clinical_sensitive',
+    readinessCategory: 'category_b',
+    status: 'secondary_record',
+    limitations: 'Educational proposition requiring clinical confirmation; not a verbatim Tunisian guideline statement. Question preparation is part of follow-up communication; exact consultation-pathway page not independently re-verified without PDF access.',
+    unresolvedReason: 'Clinical confirmation, bilingual FR/AR review, and editorial review remain pending (G-1/CR-10 & G-2 and CR-Q07 gates preserved).',
   },
   ],
   lessonReviewPackages: [
@@ -13236,7 +13270,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
       lessonId: 'module-understand-followup-lesson-04',
       objectiveId: 'objective-followup-communicate-information',
       contentVersion: '0.1.0',
-      sourceIds: ['source-guide-national-aes-2025', 'source-baraketi-2026'],
+      sourceIds: ['source-guide-national-aes-2025', 'source-baraketi-2026', 'source-decret-2000-1985'],
       targetAudience: localized(
         'Professionnels infirmiers et étudiants en soins infirmiers tunisiens concernés par le suivi post-AES.',
         'Tunisian nursing professionals and nursing students concerned by post-AES follow-up.',
@@ -13936,7 +13970,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
       'Baraketi evidence limited to PMID 42962767 bibliographic/abstract scope; canonical DOI established',
     ],
     reviewDomains: [
-      { domain: 'clinical', status: 'pending', requiredEvidence: ['follow-up 5-pillar scope (§7.4/§7.5/§7.6), G-1/CR-10 contradiction record, and Baraketi DOI conflict record'] },
+      { domain: 'clinical', status: 'pending', requiredEvidence: ['follow-up 5-dimension scope (§7.4/§7.5/§7.6), G-1/CR-10 contradiction record, and Baraketi canonical DOI record'] },
       { domain: 'bilingual_linguistic', status: 'pending', requiredEvidence: ['FR/AR semantic equivalence and terminology review'] },
       { domain: 'editorial', status: 'pending', requiredEvidence: ['objective, multi-format activities, SVG diagram and continuity scope review'] },
       { domain: 'legal_privacy', status: 'pending', requiredEvidence: ['Organic Law 2004-63 Article 23 confidentiality boundary review'] },
@@ -13972,7 +14006,7 @@ export const BUNDLED_ACADEMY_CONTENT: AcademyContentPack = {
       'Baraketi evidence limited to PMID 42962767 bibliographic/abstract scope; canonical DOI established',
     ],
     reviewDomains: [
-      { domain: 'clinical', status: 'pending', requiredEvidence: ['follow-up 5-pillar scope (§7.4/§7.5/§7.6), G-1/CR-10 contradiction record, and Baraketi DOI conflict record'] },
+      { domain: 'clinical', status: 'pending', requiredEvidence: ['follow-up 5-dimension scope (§7.4/§7.5/§7.6), G-1/CR-10 contradiction record, and Baraketi canonical DOI record'] },
       { domain: 'bilingual_linguistic', status: 'pending', requiredEvidence: ['FR/AR semantic equivalence and terminology review'] },
       { domain: 'editorial', status: 'pending', requiredEvidence: ['objective, multi-format activities, SVG diagram and continuity scope review'] },
       { domain: 'legal_privacy', status: 'pending', requiredEvidence: ['Organic Law 2004-63 Article 23 confidentiality boundary review'] },

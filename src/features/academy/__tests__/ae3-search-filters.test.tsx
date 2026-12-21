@@ -170,7 +170,7 @@ describe('SANAD AE3 Workstream D — Academy Search Category Filters', () => {
     setLocale('fr');
     const screen = renderSearchScreen(false);
 
-    expect(await screen.findByTestId('academy-search-filters')).toBeTruthy();
+    expect(await screen.findByTestId('academy-search-filter')).toBeTruthy();
     expect(await screen.findByTestId('academy-search-prompt')).toBeTruthy();
 
     // Selecting 'glossary' with empty query browses only published glossary items
@@ -212,8 +212,8 @@ describe('SANAD AE3 Workstream D — Academy Search Category Filters', () => {
       }, { locale: 'ar' }),
     );
     const liveArScreen = renderSearchScreen(true);
-    const filterRow = await liveArScreen.findByTestId('academy-search-filters');
-    expect(StyleSheet.flatten(filterRow.props.style).flexDirection).toBe('row-reverse');
+    const filterRow = await liveArScreen.findByTestId('academy-search-filter');
+    expect(StyleSheet.flatten(filterRow.props.contentContainerStyle).flexDirection).toBe('row-reverse');
     fireEvent.press(liveArScreen.getByTestId('academy-search-filter-module'));
     expect(await liveArScreen.findByTestId('academy-search-category-empty')).toBeTruthy();
     expect(liveArScreen.getByText(t('academy.search.noCategoryPublished', 'ar').replace('{category}', t('academy.search.type.module', 'ar')))).toBeTruthy();

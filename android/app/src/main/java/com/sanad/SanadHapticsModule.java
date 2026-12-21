@@ -1,9 +1,9 @@
 package com.sanad;
 
-import android.app.Activity;
+import android.content.Context;
 import android.os.Build;
-import android.view.HapticFeedbackConstants;
-import android.view.View;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 
 import androidx.annotation.NonNull;
 
@@ -11,7 +11,18 @@ import com.facebook.react.bridge.ReactApplicationContext;
 import com.facebook.react.bridge.ReactContextBaseJavaModule;
 import com.facebook.react.bridge.ReactMethod;
 
+import java.util.Arrays;
+import java.util.List;
+
 public class SanadHapticsModule extends ReactContextBaseJavaModule {
+  private static final List<String> SUPPORTED_TYPES = Arrays.asList(
+      "selection",
+      "toggle",
+      "favorite",
+      "confirmation",
+      "importantAction"
+  );
+
   SanadHapticsModule(ReactApplicationContext context) {
     super(context);
   }
@@ -23,32 +34,20 @@ public class SanadHapticsModule extends ReactContextBaseJavaModule {
   }
 
   @ReactMethod
-  public void trigger(String feedbackType) {
-    final int feedbackConstant;
-    switch (feedbackType) {
-      case "selection":
-      case "toggle":
-      case "favorite":
-        feedbackConstant = HapticFeedbackConstants.CONTEXT_CLICK;
-        break;
-      case "confirmation":
-      case "importantAction":
-        feedbackConstant = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
-            ? HapticFeedbackConstants.CONFIRM
-            : HapticFeedbackConstants.CONTEXT_CLICK;
-        break;
-      default:
-        throw new IllegalArgumentException("Unsupported haptic feedback type");
-    }
-
-    Activity activity = getCurrentActivity();
-    if (activity == null) {
+  public void trigger(String type) {
+    if (type == null || !SUPPORTED_TYPES.contains(type)) {
       return;
     }
 
-    activity.runOnUiThread(() -> {
-      View decorView = activity.getWindow().getDecorView();
-      decorView.performHapticFeedback(feedbackConstant);
-    });
+    Vibrator vibrator = (Vibrator) getReactApplicationContext()
+        .getSystemService(Context.VIBRATOR_SERVICE);
+    if (vibrator == null || !vibrator.hasVibrator()) {
+      return;
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      vibrator.vibrate(VibrationEffect.createOneShot(50, VibrationEffect.DEFAULT_AMPLITUDE));
+    } else {
+      vibrator.vibrate(50);
+    }
   }
 }

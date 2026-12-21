@@ -6,7 +6,13 @@ import {
   type AssessmentOutcome,
   type ObjectiveProgress,
 } from './learning-engine';
-import type { AcademyActivity } from './activities';
+import {
+  getLessonPublishedActivities,
+  isGradedActivityType,
+  type AcademyActivity,
+} from './activities';
+import { BUNDLED_ACADEMY_CONTENT } from './modules';
+import { PREVIEW_ACADEMY_CONTENT } from './preview';
 import type { AcademyContentPack } from './types';
 import { useAcademyFavoritesStore } from './favorites';
 
@@ -20,6 +26,22 @@ export interface ActivitySubmissionContext {
 export interface ActivityAttemptEvidence {
   outcome: ActivityProgressOutcome;
   hintUsed: boolean;
+}
+
+// Known content packs that the store can resolve canonically from a content key
+// (`packId@version`). The store never trusts caller-supplied activity lists;
+// it derives the required activities directly from the canonical pack.
+const KNOWN_CONTENT_PACKS: AcademyContentPack[] = [
+  BUNDLED_ACADEMY_CONTENT,
+  PREVIEW_ACADEMY_CONTENT,
+];
+
+function resolveCanonicalPack(contentKey: string): AcademyContentPack | undefined {
+  const atIndex = contentKey.lastIndexOf('@');
+  if (atIndex === -1) return undefined;
+  const packId = contentKey.slice(0, atIndex);
+  const version = contentKey.slice(atIndex + 1);
+  return KNOWN_CONTENT_PACKS.find((pack) => pack.id === packId && pack.version === version);
 }
 
 interface AcademyLearningEventBase {
@@ -109,7 +131,10 @@ interface AcademyProgressState {
     activityId: string,
     context?: ActivitySubmissionContext,
   ) => void;
-  markLessonCompleted: (contentKey: string, lessonId: string) => void;
+  markLessonCompleted: (
+    contentKey: string,
+    lessonId: string,
+  ) => void;
   recordObjectiveAssessment: (
     contentKey: string,
     objectiveId: string,
@@ -344,7 +369,22 @@ export const useAcademyProgressStore = create<AcademyProgressState>((set) => ({
     };
   }),
   markLessonCompleted: (contentKey, lessonId) => set((state) => {
+    const pack = resolveCanonicalPack(contentKey);
+    if (!pack) return state;
+    const lesson = pack.lessons.find((item) => item.id === lessonId);
+    if (!lesson || lesson.status !== 'published') return state;
+    const module = pack.modules.find((item) => item.id === lesson.moduleId);
+    if (!module || module.status !== 'published') return state;
+    const activities = getLessonPublishedActivities(pack, lessonId);
+    if (activities.length === 0) return state;
     const current = state.byContentVersion[contentKey] ?? EMPTY_ACADEMY_PROGRESS;
+    for (const activity of activities) {
+      if (isGradedActivityType(activity.type)) {
+        if (current.activityOutcomes[activity.id] !== 'correct') return state;
+      } else if (!current.participatedUngradedActivityIds.includes(activity.id)) {
+        return state;
+      }
+    }
     const updated = updateIds(current, 'completedLessonIds', lessonId);
     return updated === current ? state : {
       byContentVersion: { ...state.byContentVersion, [contentKey]: updated },

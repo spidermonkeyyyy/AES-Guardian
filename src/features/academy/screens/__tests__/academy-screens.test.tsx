@@ -768,7 +768,21 @@ describe('Academy catalogue, module and lesson reader', () => {
 
   it('continues at the next incomplete published lesson and shows no gamified progress', async () => {
     const key = getAcademyProgressContentKey('synthetic-academy', '1.0');
-    useAcademyProgressStore.getState().markLessonCompleted(key, 'lesson-b');
+    useAcademyProgressStore.getState().markActivityCompleted(key, 'activity-hidden-answer', 'correct');
+    // Directly set completedLessonIds to simulate a completed lesson
+    // (bypassing canonical pack resolution, which is tested in learner-progress.test.ts)
+    useAcademyProgressStore.setState((state) => ({
+      byContentVersion: {
+        ...state.byContentVersion,
+        [key]: {
+          ...(state.byContentVersion[key] ?? {}),
+          completedLessonIds: ['lesson-b'],
+          completedActivityIds: ['activity-hidden-answer'],
+          attemptedActivityIds: ['activity-hidden-answer'],
+          activityOutcomes: { 'activity-hidden-answer': 'correct' },
+        },
+      },
+    }));
     const screen = renderAcademy();
 
     expect(await screen.findByTestId('academy-dashboard-continue')).toBeTruthy();

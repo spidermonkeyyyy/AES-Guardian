@@ -3,6 +3,7 @@ import { View, StyleSheet } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
+  useReducedMotion,
   withRepeat,
   withSequence,
   withTiming,
@@ -15,10 +16,17 @@ interface BreathingAnimationProps {
 }
 
 export const BreathingAnimation: React.FC<BreathingAnimationProps> = ({ size = 120 }) => {
+  const reduceMotion = useReducedMotion();
   const scale = useSharedValue(0.92);
   const opacity = useSharedValue(0.7);
 
   useEffect(() => {
+    if (reduceMotion) {
+      scale.value = 1.0;
+      opacity.value = 1.0;
+      return;
+    }
+
     scale.value = withRepeat(
       withSequence(
         withTiming(1.08, { duration: 2000, easing: Easing.inOut(Easing.ease) }),
@@ -36,7 +44,7 @@ export const BreathingAnimation: React.FC<BreathingAnimationProps> = ({ size = 1
       -1,
       true
     );
-  }, [scale, opacity]);
+  }, [scale, opacity, reduceMotion]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],

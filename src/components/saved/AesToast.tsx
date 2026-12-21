@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeInUp, FadeOutUp, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
+import { getFadeUpTransition, motionDuration } from '../../hooks/useMotion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AnimatedAppIcon } from '../AnimatedAppIcon';
 import { AppIcon, type AppIconName } from '../AppIcon';
@@ -11,11 +12,18 @@ import { useAesThemePalette } from '../../theme/useAesThemePalette';
 
 export type AesToastVariant = 'info' | 'success' | 'warning' | 'error';
 
+export interface AesToastAction {
+  label: string;
+  onPress: () => void;
+  accessibilityLabel?: string;
+}
+
 export interface AesToastOptions {
   title: string;
   description?: string;
   variant?: AesToastVariant;
   durationMs?: number;
+  action?: AesToastAction;
 }
 
 interface ActiveToast extends AesToastOptions {
@@ -25,13 +33,13 @@ interface ActiveToast extends AesToastOptions {
 }
 
 interface ToastContextValue {
-  show: (opts: AesToastOptions) => void;
+  show: (opts: AesToastOptions) => number;
   dismiss: (id?: number) => void;
   dismissAll: () => void;
 }
 
 const ToastContext = createContext<ToastContextValue>({
-  show: () => {},
+  show: () => 0,
   dismiss: () => {},
   dismissAll: () => {},
 });
@@ -48,6 +56,8 @@ const VARIANT_ICON: Record<AesToastVariant, AppIconName> = {
 };
 
 const MAX_VISIBLE_TOASTS = 3;
+const TOAST_DEFAULT_TIMEOUT_MS = 3200;
+const TOAST_ACTION_TIMEOUT_MS = 6000;
 
 export const AesToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const aesThemeColors = useAesThemePalette();
@@ -81,11 +91,11 @@ export const AesToastProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const show = useCallback((opts: AesToastOptions) => {
     nextId.current += 1;
     const id = nextId.current;
+    const durationMs = opts.durationMs ?? (opts.action ? TOAST_ACTION_TIMEOUT_MS : TOAST_DEFAULT_TIMEOUT_MS);
     const toast: ActiveToast = {
-      title: opts.title,
-      description: opts.description,
+      ...opts,
       variant: opts.variant ?? 'info',
-      durationMs: opts.durationMs ?? 3200,
+      durationMs,
       id,
     };
     setToasts((current) => [...current.filter((item) => item.durationMs > 0), toast].slice(-MAX_VISIBLE_TOASTS));
@@ -94,6 +104,7 @@ export const AesToastProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setToasts((current) => current.filter((item) => item.id !== id));
     }, toast.durationMs);
     timerRefs.current.set(id, timer);
+    return id;
   }, []);
 
   useEffect(() => () => {
@@ -119,8 +130,7 @@ export const AesToastProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             return (
               <Animated.View
                 key={toast.id}
-                entering={reducedMotion ? undefined : FadeInUp.duration(200)}
-                exiting={reducedMotion ? undefined : FadeOutUp.duration(160)}
+                {...getFadeUpTransition(reducedMotion, motionDuration.toastEnter, motionDuration.toastExit)}
                 accessibilityRole="alert"
                 accessibilityLiveRegion="polite"
                 style={[
@@ -157,6 +167,26 @@ export const AesToastProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                     </AppText>
                   ) : null}
                 </View>
+                {toast.action ? (
+                  <Pressable
+                    onPress={() => {
+                      toast.action?.onPress();
+                      dismiss(toast.id);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={toast.action.accessibilityLabel ?? toast.action.label}
+                    hitSlop={10}
+                    style={styles.actionBtn}
+                    testID={`aes-toast-action-${toast.id}`}
+                  >
+                    <AppText
+                      variant="bodyEmphasis"
+                      style={{ color: palette.text, textAlign: getLayoutTextAlign(direction) }}
+                    >
+                      {toast.action.label}
+                    </AppText>
+                  </Pressable>
+                ) : null}
                 <Pressable
                   onPress={() => dismiss(toast.id)}
                   hitSlop={10}
@@ -211,5 +241,12 @@ const styles = StyleSheet.create({
   },
   closeBtnPressed: {
     opacity: 0.75,
+  },
+  actionBtn: {
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: aesSpacing.sm,
   },
 });

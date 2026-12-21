@@ -18,7 +18,8 @@ import Animated from 'react-native-reanimated';
 import { aesSpacing, aesRadii } from '../../../theme/tokens';
 import { useTheme } from '../../../theme/ThemeContext';
 import { AppText } from '../../../components/AppText';
-import { useLayoutDirection } from '../../../localization';
+import { AnimatedAppIcon } from '../../../components/AnimatedAppIcon';
+import { useLayoutDirection, t, useLocale } from '../../../localization';
 import { usePressFeedback } from '../../../hooks/usePressFeedback';
 import { getSanadRippleConfig } from '../../../components/SanadPressable';
 
@@ -37,6 +38,8 @@ export interface AesButtonProps {
   variant?: AesButtonVariant;
   disabled?: boolean;
   loading?: boolean;
+  success?: boolean;
+  successLabel?: string;
   icon?: React.ReactNode;
   iconPosition?: 'left' | 'right';
   style?: StyleProp<ViewStyle>;
@@ -52,6 +55,8 @@ export const AesButton: React.FC<AesButtonProps> = ({
   variant = 'primary',
   disabled = false,
   loading = false,
+  success = false,
+  successLabel,
   icon,
   iconPosition = 'left',
   style,
@@ -62,7 +67,8 @@ export const AesButton: React.FC<AesButtonProps> = ({
 }) => {
   const { colors, isDark } = useTheme();
   const layoutDirection = useLayoutDirection();
-  const isInteractive = !disabled && !loading;
+  const locale = useLocale();
+  const isInteractive = !disabled && !loading && !success;
   const pressFeedback = usePressFeedback(!isInteractive);
   const rippleConfig = getSanadRippleConfig({
     isDark,
@@ -104,9 +110,35 @@ export const AesButton: React.FC<AesButtonProps> = ({
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
-      accessibilityState={{ disabled: !isInteractive, busy: loading }}
+      accessibilityState={{
+        disabled: !isInteractive,
+        busy: loading || success,
+      }}
     >
-      {loading ? (
+      {success ? (
+        <View
+          style={[
+            styles.contentRow,
+            { flexDirection: layoutDirection === 'rtl' ? 'row-reverse' : 'row' },
+          ]}
+        >
+          <AnimatedAppIcon
+            name="check"
+            animationName="check-draw"
+            size={18}
+            color={palette.color}
+            decorative
+            testID={testID ? `${testID}-success-icon` : undefined}
+          />
+          <AppText
+            variant="label"
+            style={[styles.baseText, { color: palette.color }, textStyle]}
+            accessibilityLiveRegion="polite"
+          >
+            {successLabel ?? t('form.savedDraft', locale)}
+          </AppText>
+        </View>
+      ) : loading ? (
         <ActivityIndicator
           size="small"
           color={

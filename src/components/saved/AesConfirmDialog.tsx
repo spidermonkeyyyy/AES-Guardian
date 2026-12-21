@@ -8,7 +8,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { AnimatedAppIcon } from '../AnimatedAppIcon';
 import type { AppIconName } from '../AppIcon';
 import { AppText } from '../AppText';
@@ -18,6 +18,7 @@ import {
   getLayoutTextAlign,
   useLayoutDirection,
 } from '../../localization';
+import { getFadeTransition, motionDuration } from '../../hooks/useMotion';
 import { useTheme } from '../../theme/ThemeContext';
 import { aesRadii, aesShadows, aesSpacing } from '../../theme/tokens';
 
@@ -116,8 +117,7 @@ export const AesConfirmDialog: React.FC<AesConfirmDialogProps> = ({
           testID={`${testID}-backdrop`}
         />
         <Animated.View
-          entering={reducedMotion ? undefined : FadeIn.duration(180)}
-          exiting={reducedMotion ? undefined : FadeOut.duration(140)}
+          {...getFadeTransition(reducedMotion, motionDuration.confirmDialogEnter, motionDuration.confirmDialogExit)}
           accessible
           accessibilityRole="alert"
           accessibilityLabel={`${title}. ${description}`}

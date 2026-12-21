@@ -32,3 +32,7 @@ android/keystore.properties
 .vscode/
 # Added by code-review-graph
 .code-review-graph/
+.env
+.env.*
+google-services.json
+*.keystore

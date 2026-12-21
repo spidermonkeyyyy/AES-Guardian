@@ -27,14 +27,24 @@ import { AcademyLocale } from '../types';
 import { triggerTactileFeedback } from '../../../utils/haptics';
 import { AcademyContentLoadError, loadPublishedAcademyContent } from '../loader';
 import type { AcademyContentPack } from '../types';
+import { AcademyFavoriteToggle } from '../components/AcademyFavoriteToggle';
 
 jest.mock('../../../utils/haptics', () => ({
   triggerTactileFeedback: jest.fn(),
 }));
 
+jest.mock('react-native-reanimated', () => {
+  const Reanimated = require('react-native-reanimated/mock');
+  Reanimated.useReducedMotion = () => mockReducedMotion;
+  Reanimated.withSequence = jest.fn((...values: unknown[]) => values[values.length - 1]);
+  Reanimated.withTiming = jest.fn((value: unknown) => value);
+  return Reanimated;
+});
+
 const mockNavigate = jest.fn();
 const mockGoBack = jest.fn();
 let mockRouteParams: Record<string, unknown> = {};
+let mockReducedMotion = false;
 
 jest.mock('@react-navigation/native', () => {
   const actualNavigation = jest.requireActual('@react-navigation/native');
@@ -615,5 +625,78 @@ describe('Academy favorites', () => {
     } finally {
       errorSpy.mockRestore();
     }
+  });
+
+  describe('AcademyFavoriteToggle micro-feedback', () => {
+    const target = { type: 'lesson' as const, id: 'lesson-1', moduleId: 'module-1' };
+
+    function renderToggle() {
+      return render(
+        <ThemeProvider>
+          <AcademyFavoriteToggle target={target} testID="academy-lesson-favorite-toggle" />
+        </ThemeProvider>,
+      );
+    }
+
+    beforeEach(() => {
+      useAcademyFavoritesStore.getState().clearSession();
+      setLocale('fr');
+      mockReducedMotion = false;
+      jest.clearAllMocks();
+    });
+
+    it('renders add label with selected false and no haptic on initial render', () => {
+      const { getByTestId } = renderToggle();
+      const toggle = getByTestId('academy-lesson-favorite-toggle');
+      expect(toggle.props.accessibilityState.selected).toBe(false);
+      expect(toggle.props.accessibilityLabel).toBe(t('academy.favorites.add', 'fr'));
+      expect(triggerTactileFeedback).not.toHaveBeenCalled();
+    });
+
+    it('fires haptic once on real add transition and switches to remove label', () => {
+      const { getByTestId } = renderToggle();
+      fireEvent.press(getByTestId('academy-lesson-favorite-toggle'));
+      expect(useAcademyFavoritesStore.getState().favorites).toHaveLength(1);
+      expect(triggerTactileFeedback).toHaveBeenCalledTimes(1);
+      expect(triggerTactileFeedback).toHaveBeenCalledWith('favorite');
+      const toggle = getByTestId('academy-lesson-favorite-toggle');
+      expect(toggle.props.accessibilityState.selected).toBe(true);
+      expect(toggle.props.accessibilityLabel).toBe(t('academy.favorites.remove', 'fr'));
+    });
+
+    it('fires haptic once on real remove transition and switches back to add label', () => {
+      const { getByTestId } = renderToggle();
+      fireEvent.press(getByTestId('academy-lesson-favorite-toggle'));
+      fireEvent.press(getByTestId('academy-lesson-favorite-toggle'));
+      expect(useAcademyFavoritesStore.getState().favorites).toHaveLength(0);
+      expect(triggerTactileFeedback).toHaveBeenCalledTimes(2);
+      const toggle = getByTestId('academy-lesson-favorite-toggle');
+      expect(toggle.props.accessibilityState.selected).toBe(false);
+      expect(toggle.props.accessibilityLabel).toBe(t('academy.favorites.add', 'fr'));
+    });
+
+    it('rapid repeated presses end in a state consistent with the store', () => {
+      const { getByTestId } = renderToggle();
+      const toggle = getByTestId('academy-lesson-favorite-toggle');
+      fireEvent.press(toggle);
+      fireEvent.press(toggle);
+      fireEvent.press(toggle);
+      fireEvent.press(toggle);
+      expect(useAcademyFavoritesStore.getState().favorites).toHaveLength(0);
+      expect(triggerTactileFeedback).toHaveBeenCalledTimes(4);
+      expect(toggle.props.accessibilityState.selected).toBe(false);
+    });
+
+    it('skips the scale animation when reduced motion is enabled while preserving state and haptics', () => {
+      mockReducedMotion = true;
+      const { withSequence } = require('react-native-reanimated');
+      const { getByTestId } = renderToggle();
+      fireEvent.press(getByTestId('academy-lesson-favorite-toggle'));
+      expect(triggerTactileFeedback).toHaveBeenCalledTimes(1);
+      expect(withSequence).not.toHaveBeenCalled();
+      const toggle = getByTestId('academy-lesson-favorite-toggle');
+      expect(toggle.props.accessibilityState.selected).toBe(true);
+      expect(toggle.props.accessibilityLabel).toBe(t('academy.favorites.remove', 'fr'));
+    });
   });
 });

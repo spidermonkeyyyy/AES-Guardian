@@ -21,6 +21,7 @@ import Animated, {
 import { AppIcon } from '../AppIcon';
 import { AppText } from '../AppText';
 import { getLayoutRowDirection, getLayoutTextAlign, useLayoutDirection } from '../../localization';
+import { motionDuration } from '../../hooks/useMotion';
 import { useTheme } from '../../theme/ThemeContext';
 import { aesRadii, aesSpacing } from '../../theme/tokens';
 
@@ -144,8 +145,8 @@ export function Alert({
         scale.value = 1;
         maxHeight.value = 1000;
       } else {
-        opacity.value = withTiming(1, { duration: 220, easing: Easing.out(Easing.cubic) });
-        scale.value = withTiming(1, { duration: 220, easing: Easing.out(Easing.cubic) });
+        opacity.value = withTiming(1, { duration: motionDuration.alertEnter, easing: Easing.out(Easing.cubic) });
+        scale.value = withTiming(1, { duration: motionDuration.alertEnter, easing: Easing.out(Easing.cubic) });
         maxHeight.value = measuredHeightRef.current > 0 ? measuredHeightRef.current : 1000;
       }
       return;
@@ -161,8 +162,8 @@ export function Alert({
 
     const startHeight = measuredHeightRef.current > 0 ? measuredHeightRef.current : 300;
     maxHeight.value = startHeight;
-    opacity.value = withTiming(0, { duration: 320, easing: Easing.bezier(0.4, 0, 0.2, 1) });
-    scale.value = withTiming(0.88, { duration: 320, easing: Easing.bezier(0.4, 0, 0.2, 1) });
+    opacity.value = withTiming(0, { duration: motionDuration.alertExit, easing: Easing.bezier(0.4, 0, 0.2, 1) });
+    scale.value = withTiming(0.88, { duration: motionDuration.alertExit, easing: Easing.bezier(0.4, 0, 0.2, 1) });
     maxHeight.value = withDelay(
       180,
       withTiming(0, { duration: 300, easing: Easing.bezier(0.4, 0, 0.2, 1) }, (finished) => {

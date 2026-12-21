@@ -23,6 +23,7 @@ import {
   validateAcademyContent,
   validateAcademyReadinessRegisters,
 } from '..';
+import type { CanonicalBlockerCrosswalkRecord } from '../readiness';
 import { t } from '../../../localization';
 import { ROUTE_ACCESS_INVENTORY } from '../../../navigation/academy-access';
 
@@ -799,6 +800,7 @@ describe('SANAD A6 non-clinical readiness & structural preparation', () => {
       'claim-followup-five-dimensions',
     ]));
     expect(baraketiBlocker?.affectedTerminologyIds).toEqual(['term-medical-follow-up']);
+    expect(baraketiBlocker?.lifecycleStatus).toBe('resolved');
 
     const crosswalk = getCanonicalBlockerCrosswalk().find(
       (record) => record.registerEntryId === 'BARAKETI-DOI-CONFLICT',
@@ -806,6 +808,14 @@ describe('SANAD A6 non-clinical readiness & structural preparation', () => {
     expect(crosswalk?.atomicBlockerCodes).toEqual(['BARAKETI-DOI-CONFLICT']);
     expect(crosswalk?.affectedContentIds).toEqual(baraketiBlocker?.affectedContentIds);
     expect(crosswalk?.affectedTerminologyIds).toEqual(baraketiBlocker?.affectedTerminologyIds);
+    expect(crosswalk?.lifecycleStatus).toBe('resolved');
+
+    // A resolved historical DOI conflict must not appear as an active blocker on M4-01.
+    const m401Slot = ACADEMY_19_CORE_SLOT_READINESS_RECORDS.find(
+      (record) => record.slotId === 'lesson-professional-follow-up-boundary',
+    );
+    expect(m401Slot?.blockerIds).not.toContain('BARAKETI-DOI-CONFLICT');
+    expect(m401Slot?.blockerIds).toContain('G-1 / CR-10 & G-2');
 
     const g1Blocker = CLINICAL_BLOCKED_ITEMS_REGISTER.find(
       (record) => record.blockerId === 'G-1 / CR-10 & G-2',
@@ -920,3 +930,141 @@ describe('SANAD A6 non-clinical readiness & structural preparation', () => {
     expect(roadmap).toContain('F05');
   });
 });
+
+describe('SANAD A31.3 blocker lifecycle validation invariants', () => {
+  const basePack = structuredClone(BUNDLED_ACADEMY_CONTENT);
+
+  it('rejects an active blocker whose affected slot omits it from blockerIds', () => {
+    const slotRecords = structuredClone(ACADEMY_19_CORE_SLOT_READINESS_RECORDS);
+    const m401 = slotRecords.find((record) => record.slotId === 'lesson-professional-follow-up-boundary');
+    expect(m401).toBeDefined();
+    m401!.blockerIds = m401!.blockerIds.filter((id) => id !== 'G-1 / CR-10 & G-2');
+
+    const blockerRegister = structuredClone(CLINICAL_BLOCKED_ITEMS_REGISTER);
+    const crosswalk = structuredClone(CANONICAL_BLOCKER_CROSSWALK);
+
+    const issues = validateAcademyReadinessRegisters(basePack, {
+      blockerRegister,
+      slotRecords,
+      crosswalk,
+    });
+
+    expect(issues).toContain(
+      'clinical blocker G-1 / CR-10 & G-2: affected core slot lesson-professional-follow-up-boundary omits G-1 / CR-10 & G-2 from blockerIds',
+    );
+  });
+
+  it('rejects a resolved blocker present in active blockerIds', () => {
+    const slotRecords = structuredClone(ACADEMY_19_CORE_SLOT_READINESS_RECORDS);
+    const m401 = slotRecords.find((record) => record.slotId === 'lesson-professional-follow-up-boundary');
+    expect(m401).toBeDefined();
+    m401!.blockerIds = ['BARAKETI-DOI-CONFLICT', 'G-1 / CR-10 & G-2'];
+
+    const blockerRegister = structuredClone(CLINICAL_BLOCKED_ITEMS_REGISTER);
+    const crosswalk = structuredClone(CANONICAL_BLOCKER_CROSSWALK);
+
+    const issues = validateAcademyReadinessRegisters(basePack, {
+      blockerRegister,
+      slotRecords,
+      crosswalk,
+    });
+
+    expect(issues).toContain(
+      'core slot lesson-professional-follow-up-boundary: blocker BARAKETI-DOI-CONFLICT is resolved and must not appear in active blockerIds',
+    );
+  });
+
+  it('rejects register/crosswalk lifecycle disagreement', () => {
+    const slotRecords = structuredClone(ACADEMY_19_CORE_SLOT_READINESS_RECORDS);
+    const blockerRegister = structuredClone(CLINICAL_BLOCKED_ITEMS_REGISTER);
+    const crosswalk = structuredClone(CANONICAL_BLOCKER_CROSSWALK);
+    const baraketiX = crosswalk.find((entry) => entry.registerEntryId === 'BARAKETI-DOI-CONFLICT');
+    expect(baraketiX).toBeDefined();
+    baraketiX!.lifecycleStatus = 'active'; // register says resolved
+
+    const issues = validateAcademyReadinessRegisters(basePack, {
+      blockerRegister,
+      slotRecords,
+      crosswalk,
+    });
+
+    expect(issues).toContain(
+      'clinical blocker BARAKETI-DOI-CONFLICT: CANONICAL_BLOCKER_CROSSWALK drifted from register record',
+    );
+  });
+
+  it('rejects register active while crosswalk resolved (reverse-direction lifecycle mismatch)', () => {
+    const slotRecords = structuredClone(ACADEMY_19_CORE_SLOT_READINESS_RECORDS);
+    const blockerRegister = structuredClone(CLINICAL_BLOCKED_ITEMS_REGISTER);
+    const crosswalk = structuredClone(CANONICAL_BLOCKER_CROSSWALK);
+    const baraketiR = blockerRegister.find(
+      (entry) => entry.blockerId === 'BARAKETI-DOI-CONFLICT',
+    );
+    expect(baraketiR).toBeDefined();
+    baraketiR!.lifecycleStatus = 'active'; // crosswalk says resolved
+
+    const issues = validateAcademyReadinessRegisters(basePack, {
+      blockerRegister,
+      slotRecords,
+      crosswalk,
+    });
+
+    expect(issues).toContain(
+      'clinical blocker BARAKETI-DOI-CONFLICT: CANONICAL_BLOCKER_CROSSWALK drifted from register record',
+    );
+  });
+
+  it('rejects a missing crosswalk record', () => {
+    const slotRecords = structuredClone(ACADEMY_19_CORE_SLOT_READINESS_RECORDS);
+    const blockerRegister = structuredClone(CLINICAL_BLOCKED_ITEMS_REGISTER);
+    const crosswalk = structuredClone(CANONICAL_BLOCKER_CROSSWALK).filter(
+      (entry) => entry.registerEntryId !== 'BARAKETI-DOI-CONFLICT',
+    );
+
+    const issues = validateAcademyReadinessRegisters(basePack, {
+      blockerRegister,
+      slotRecords,
+      crosswalk,
+    });
+
+    expect(issues).toContain(
+      'clinical blocker BARAKETI-DOI-CONFLICT: missing CANONICAL_BLOCKER_CROSSWALK entry',
+    );
+  });
+
+  it('rejects a slot listing a blocker whose affectedContentIds omits the slot', () => {
+    const slotRecords = structuredClone(ACADEMY_19_CORE_SLOT_READINESS_RECORDS);
+    const m401 = slotRecords.find((record) => record.slotId === 'lesson-professional-follow-up-boundary');
+    expect(m401).toBeDefined();
+    m401!.blockerIds = ['G-1 / CR-10 & G-2'];
+
+    const blockerRegister = structuredClone(CLINICAL_BLOCKED_ITEMS_REGISTER);
+    const crosswalk = structuredClone(CANONICAL_BLOCKER_CROSSWALK);
+    const g1 = blockerRegister.find((blocker) => blocker.blockerId === 'G-1 / CR-10 & G-2');
+    expect(g1).toBeDefined();
+    g1!.affectedContentIds = g1!.affectedContentIds.filter(
+      (id) => id !== 'lesson-professional-follow-up-boundary',
+    );
+    const g1X = crosswalkFind(crosswalk, 'G-1 / CR-10 & G-2');
+    g1X!.affectedContentIds = g1X!.affectedContentIds.filter(
+      (id) => id !== 'lesson-professional-follow-up-boundary',
+    );
+
+    const issues = validateAcademyReadinessRegisters(basePack, {
+      blockerRegister,
+      slotRecords,
+      crosswalk,
+    });
+
+    expect(issues).toContain(
+      'core slot lesson-professional-follow-up-boundary: blocker G-1 / CR-10 & G-2 omits lesson-professional-follow-up-boundary from affectedContentIds',
+    );
+  });
+});
+
+function crosswalkFind(
+  crosswalk: CanonicalBlockerCrosswalkRecord[],
+  registerEntryId: string,
+): CanonicalBlockerCrosswalkRecord | undefined {
+  return crosswalk.find((entry) => entry.registerEntryId === registerEntryId);
+}

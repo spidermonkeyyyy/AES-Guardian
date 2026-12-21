@@ -9,7 +9,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { AppIcon } from '../AppIcon';
 import { AppText } from '../AppText';
-import { getLayoutRowDirection, t, useLayoutDirection, useLocale } from '../../localization';
+import { getLayoutRowDirection, getLayoutTextAlign, t, useLayoutDirection, useLocale } from '../../localization';
+import { motionDuration } from '../../hooks/useMotion';
 import { useTheme } from '../../theme/ThemeContext';
 import { aesRadii, aesSpacing } from '../../theme/tokens';
 
@@ -30,6 +31,8 @@ export interface ProgressIndicatorProps {
   accessibilityLabel?: string;
   showActions?: boolean;
   disableAnimation?: boolean;
+  showStepLabel?: boolean;
+  progressLabel?: string;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
@@ -47,6 +50,8 @@ export const ProgressIndicator: React.FC<ProgressIndicatorProps> = ({
   accessibilityLabel,
   showActions = true,
   disableAnimation = false,
+  showStepLabel = false,
+  progressLabel,
   style,
   testID,
 }) => {
@@ -66,6 +71,9 @@ export const ProgressIndicator: React.FC<ProgressIndicatorProps> = ({
   const resolvedContinueLabel = continueLabel ?? t('progress.continue', locale);
   const resolvedFinishLabel = finishLabel ?? t('progress.finish', locale);
   const resolvedAccessibilityLabel = accessibilityLabel ?? t('progress.label', locale);
+  const resolvedStepLabel = progressLabel ?? t('progress.stepLabel', locale)
+    .replace('{step}', String(safeStep))
+    .replace('{total}', String(safeTotal));
   const isExpanded = safeStep === 1;
   const targetOverlayWidth =
     safeStep * DOT_SIZE + Math.max(safeStep - 1, 0) * DOT_GAP + PILL_PADDING * 2;
@@ -86,7 +94,7 @@ export const ProgressIndicator: React.FC<ProgressIndicatorProps> = ({
     checkProgress.value =
       safeStep === safeTotal
         ? withSpring(1, { stiffness: 500, damping: 15, mass: 0.5 })
-        : withTiming(0, { duration: 150 });
+        : withTiming(0, { duration: motionDuration.progressStep });
   }, [backProgress, checkProgress, disableAnimation, isExpanded, overlayWidth, reducedMotion, safeStep, safeTotal, targetOverlayWidth]);
 
   const handleContinue = () => {
@@ -122,6 +130,18 @@ export const ProgressIndicator: React.FC<ProgressIndicatorProps> = ({
 
   return (
     <View style={[styles.container, style]} testID={testID}>
+      {showStepLabel ? (
+        <AppText
+          variant="label"
+          style={[
+            styles.stepLabel,
+            { color: colors.foreground, textAlign: getLayoutTextAlign(direction) },
+          ]}
+          accessible={false}
+        >
+          {resolvedStepLabel}
+        </AppText>
+      ) : null}
       <View
         accessible
         accessibilityRole="progressbar"
@@ -201,6 +221,11 @@ ProgressIndicator.displayName = 'ProgressIndicator';
 const styles = StyleSheet.create({
   container: { alignItems: 'center', gap: aesSpacing['3xl'], justifyContent: 'center', width: '100%' },
   dotsRow: { alignItems: 'center', gap: DOT_GAP, justifyContent: 'center', minHeight: 24, paddingHorizontal: PILL_PADDING, position: 'relative' },
+  stepLabel: {
+    alignSelf: 'flex-start',
+    marginBottom: aesSpacing.xs,
+    marginHorizontal: aesSpacing.screenHorizontal,
+  },
   dot: { borderRadius: DOT_SIZE / 2, height: DOT_SIZE, width: DOT_SIZE, zIndex: 1 },
   progressOverlay: { borderRadius: aesRadii.pill, height: 24, position: 'absolute', top: 0 },
   overlayLtr: { left: 0 },

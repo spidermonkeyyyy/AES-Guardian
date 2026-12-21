@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, waitFor, act } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from '../../theme/ThemeContext';
 import { setLocale } from '../../localization';
@@ -9,6 +9,7 @@ import { AesToastProvider, useAesToast } from '../saved/AesToast';
 import { AppButton } from '../AppButton';
 
 let mockReducedMotion = false;
+let actionToastCallback: jest.Mock;
 
 jest.mock('react-native-reanimated', () => {
   const Reanimated = require('react-native-reanimated/mock');
@@ -62,6 +63,35 @@ function ToastProbe() {
         title="Rerender"
         testID="toast-unrelated-rerender"
         onPress={() => setRevision((revision) => revision + 1)}
+      />
+    </>
+  );
+}
+
+function ActionToastProbe() {
+  const aesToast = useAesToast();
+  return (
+    <>
+      <AppButton
+        title="Afficher avec action"
+        testID="toast-action"
+        onPress={() => {
+          actionToastCallback = jest.fn();
+          aesToast.show({
+            variant: 'success',
+            title: 'Succès avec action',
+            action: {
+              label: 'Réessayer',
+              onPress: actionToastCallback,
+              accessibilityLabel: 'Réessayer l\'opération',
+            },
+          });
+        }}
+      />
+      <AppButton
+        title="Fermer tous"
+        testID="toast-dismiss-all"
+        onPress={aesToast.dismissAll}
       />
     </>
   );
@@ -182,6 +212,144 @@ describe('AesToastProvider', () => {
     await waitFor(() => {
       expect(queryByText('Succès court')).toBeNull();
     }, { timeout: 1500 });
+  });
+});
+
+describe('AesToastProvider action behavior', () => {
+  beforeEach(() => {
+    mockReducedMotion = false;
+    setLocale('fr');
+    actionToastCallback = jest.fn();
+  });
+
+  function renderActionProbe() {
+    return render(
+      <SafeAreaProvider
+        initialMetrics={{
+          frame: { x: 0, y: 0, width: 360, height: 640 },
+          insets: { top: 24, left: 0, right: 0, bottom: 34 },
+        }}
+      >
+        <ThemeProvider>
+          <AesToastProvider>
+            <ActionToastProbe />
+          </AesToastProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>,
+    );
+  }
+
+  test('executes action callback when action button is pressed', () => {
+    const screen = renderActionProbe();
+    fireEvent.press(screen.getByTestId('toast-action'));
+    expect(screen.getByText('Succès avec action')).toBeTruthy();
+    const actionButton = screen.getByLabelText('Réessayer l\'opération');
+    fireEvent.press(actionButton);
+    expect(actionToastCallback).toHaveBeenCalledTimes(1);
+  });
+
+  test('action invocation dismisses the toast exactly once', () => {
+    const screen = renderActionProbe();
+    fireEvent.press(screen.getByTestId('toast-action'));
+    expect(screen.getByText('Succès avec action')).toBeTruthy();
+    const actionButton = screen.getByLabelText('Réessayer l\'opération');
+    fireEvent.press(actionButton);
+    expect(actionToastCallback).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Succès avec action')).toBeNull();
+    // Pressing again on the dismissed toast's action should not re-invoke
+    fireEvent.press(actionButton);
+    expect(actionToastCallback).toHaveBeenCalledTimes(1);
+  });
+
+  test('action toast uses actionable timeout of 6000ms by default', () => {
+    jest.useFakeTimers();
+    const screen = renderActionProbe();
+    fireEvent.press(screen.getByTestId('toast-action'));
+    expect(screen.getByText('Succès avec action')).toBeTruthy();
+
+    act(() => {
+      jest.advanceTimersByTime(5999);
+    });
+    expect(screen.getByText('Succès avec action')).toBeTruthy();
+
+    act(() => {
+      jest.advanceTimersByTime(1);
+    });
+    expect(screen.queryByText('Succès avec action')).toBeNull();
+
+    jest.useRealTimers();
+  });
+
+  test('non-actionable toast uses default timeout of 3200ms', () => {
+    jest.useFakeTimers();
+    const screen = renderWithToast();
+    fireEvent.press(screen.getByTestId('toast-success'));
+    expect(screen.getByText('Succès')).toBeTruthy();
+
+    act(() => {
+      jest.advanceTimersByTime(3199);
+    });
+    expect(screen.getByText('Succès')).toBeTruthy();
+
+    act(() => {
+      jest.advanceTimersByTime(1);
+    });
+    expect(screen.queryByText('Succès')).toBeNull();
+
+    jest.useRealTimers();
+  });
+
+  test('pressing action clears the timer and prevents auto-dismiss', () => {
+    jest.useFakeTimers();
+    const screen = renderActionProbe();
+    fireEvent.press(screen.getByTestId('toast-action'));
+    expect(screen.getByText('Succès avec action')).toBeTruthy();
+
+    const actionButton = screen.getByLabelText('Réessayer l\'opération');
+    fireEvent.press(actionButton);
+    expect(screen.queryByText('Succès avec action')).toBeNull();
+
+    // Even after advancing timers well past 6000ms, the toast should not reappear
+    act(() => {
+      jest.advanceTimersByTime(10000);
+    });
+    expect(screen.queryByText('Succès avec action')).toBeNull();
+
+    jest.useRealTimers();
+  });
+
+  test('dismiss all removes action toasts and clears their timers', () => {
+    jest.useFakeTimers();
+    const screen = renderActionProbe();
+    fireEvent.press(screen.getByTestId('toast-action'));
+    expect(screen.getByText('Succès avec action')).toBeTruthy();
+
+    // Dismiss all should clear the action toast and its timer
+    fireEvent.press(screen.getByTestId('toast-dismiss-all'));
+    expect(screen.queryByText('Succès avec action')).toBeNull();
+
+    // Timer should be cleared - advancing past 6000ms should not error or reappear
+    act(() => {
+      jest.advanceTimersByTime(10000);
+    });
+    expect(screen.queryByText('Succès avec action')).toBeNull();
+
+    jest.useRealTimers();
+  });
+
+  test('renders action toast with static icon under reduced motion', () => {
+    mockReducedMotion = true;
+    const screen = renderActionProbe();
+    fireEvent.press(screen.getByTestId('toast-action'));
+    expect(screen.getByText('Succès avec action')).toBeTruthy();
+    // Under reduced motion, AnimatedAppIcon falls back to static AppIcon
+    expect(
+      screen.UNSAFE_getAllByType(AppIcon).some((icon) => icon.props.name === 'check-circle'),
+    ).toBe(true);
+    // Action button still works under reduced motion
+    const actionButton = screen.getByLabelText('Réessayer l\'opération');
+    fireEvent.press(actionButton);
+    expect(actionToastCallback).toHaveBeenCalledTimes(1);
   });
 });
 

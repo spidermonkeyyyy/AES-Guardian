@@ -738,6 +738,73 @@ describe('Phase 2E.1.2: Batch 2 Onboarding & Synthetic Demo Entry Experience', (
       expect(onPress).not.toHaveBeenCalled();
     });
 
+    it('AesButton success state shows check icon and localized text', () => {
+      const onPress = jest.fn();
+      const { root, getByText, queryByText } = render(
+        <AesButton
+          title="Enregistrer"
+          onPress={onPress}
+          success
+          testID="aes-success-button"
+        />
+      );
+      // Normal title is replaced by success label
+      expect(queryByText('Enregistrer')).toBeNull();
+      expect(getByText(/Brouillon enregistré|Draft saved/)).toBeTruthy();
+      // Success icon is present. Queried through the test renderer root because
+      // getByTestId cannot reach testIDs nested inside AnimatedAppIcon/CheckDrawIcon
+      // in this React Native version (the icon testID is present on the rendered host).
+      expect(
+        root.findAllByProps({ testID: 'aes-success-button-success-icon' }).length
+      ).toBeGreaterThan(0);
+    });
+
+    it('AesButton success state prevents duplicate presses', () => {
+      const onPress = jest.fn();
+      const { getByRole } = render(
+        <AesButton title="Enregistrer" onPress={onPress} success />
+      );
+      fireEvent.press(getByRole('button'));
+      expect(onPress).not.toHaveBeenCalled();
+    });
+
+    it('AesButton success state announces politely once', () => {
+      const { getByText } = render(
+        <AesButton title="Enregistrer" onPress={jest.fn()} success />
+      );
+      const successText = getByText(/Brouillon enregistré|Draft saved/);
+      expect(successText.props.accessibilityLiveRegion).toBe('polite');
+    });
+
+    it('AesButton falls back to a static check icon under reduced motion', () => {
+      const previous = globalThis.__declarationReduceMotion;
+      globalThis.__declarationReduceMotion = true;
+      try {
+        const { root } = render(
+          <AesButton title="Enregistrer" onPress={jest.fn()} success testID="aes-success-rm" />
+        );
+        // Under reduced motion the static icon (AppIcon) is used; its testID is still present.
+        expect(
+          root.findAllByProps({ testID: 'aes-success-rm-success-icon' }).length
+        ).toBeGreaterThan(0);
+      } finally {
+        globalThis.__declarationReduceMotion = previous;
+      }
+    });
+
+    it('AesButton preserves 48dp minimum touch target in all states', () => {
+      const { getByTestId } = render(
+        <AesButton title="Action" onPress={jest.fn()} testID="aes-min-height" />
+      );
+      const style = StyleSheet.flatten(getByTestId('aes-min-height').props.style);
+      expect(style.minHeight).toBe(48);
+      const { getByTestId: getById } = render(
+        <AesButton title="Action" onPress={jest.fn()} success testID="aes-min-height-success" />
+      );
+      const successStyle = StyleSheet.flatten(getById('aes-min-height-success').props.style);
+      expect(successStyle.minHeight).toBe(48);
+    });
+
     it('uses the same short press feedback across shared interactive controls', () => {
       const onPress = jest.fn();
       const screen = render(

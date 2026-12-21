@@ -24,7 +24,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  ScrollView,
 } from 'react-native';
 import { useNavigation, useIsFocused } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -37,6 +36,7 @@ import {
 } from '../../../core';
 import { t, useLocale, type TranslationKey } from '../../../localization';
 import { AesScreenContainer, AesScreenHeader, AesStatusBadge } from '../components';
+import { SanadChipGroup } from '../../../components/SanadChipGroup';
 import { useTheme } from '../../../theme/ThemeContext';
 import { AppIcon } from '../../../components/AppIcon';
 import AppText from '../../../components/AppText';
@@ -50,14 +50,14 @@ const PERMITTED_ROLES = ['exposed_professional', 'admin_reviewer'] as const;
 
 // ─── Filter chip definitions ──────────────────────────────────────────────────
 
-function getFilterChips(): { key: FilterKey; labelKey: string }[] {
+function getFilterChips(): { value: FilterKey; labelKey: string }[] {
   return [
-    { key: 'all', labelKey: 'list.filter.all' },
-    { key: 'draft', labelKey: 'list.filter.draft' },
-    { key: 'submitted', labelKey: 'list.filter.submitted' },
-    { key: 'under_review', labelKey: 'list.filter.under_review' },
+    { value: 'all', labelKey: 'list.filter.all' },
+    { value: 'draft', labelKey: 'list.filter.draft' },
+    { value: 'submitted', labelKey: 'list.filter.submitted' },
+    { value: 'under_review', labelKey: 'list.filter.under_review' },
     // "Clôturées" replaces blueprint "Validées": `validated` is not a persisted status.
-    { key: 'closed', labelKey: 'list.filter.closed' },
+    { value: 'closed', labelKey: 'list.filter.closed' },
   ];
 }
 
@@ -205,43 +205,17 @@ export const DeclarationListScreen: React.FC = () => {
       />
 
       {/* Filter chip bar */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.chipBar}
-        contentContainerStyle={[
-          styles.chipBarContent,
-          { flexDirection: locale === 'ar' ? 'row-reverse' : 'row' },
-        ]}
-        testID="filter-chip-bar"
-      >
-        {getFilterChips().map((chip) => {
-          const isActive = activeFilter === chip.key;
-          return (
-            <TouchableOpacity
-              key={chip.key}
-              onPress={() => setActiveFilter(chip.key)}
-              style={[
-                styles.chip,
-                isActive ? styles.chipActive : styles.chipInactive,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel={t(chip.labelKey as any, locale)}
-              accessibilityState={{ selected: isActive }}
-              testID={`filter-chip-${chip.key}`}
-            >
-              <AppText
-                style={[
-                  styles.chipText,
-                  { color: isActive ? colors.primaryForeground : colors.foreground },
-                ]}
-              >
-                {t(chip.labelKey as any, locale)}
-              </AppText>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
+      <SanadChipGroup
+        mode="single"
+        value={activeFilter}
+        onValueChange={((value: string) =>
+          setActiveFilter(value as FilterKey)) as unknown as (value: string | string[]) => void}
+        options={getFilterChips().map((chip) => ({
+          value: chip.value,
+          label: t(chip.labelKey as any, locale),
+        }))}
+        testID="filter-chip"
+      />
 
       <AesSearchBar
         value={searchQuery}
@@ -401,41 +375,9 @@ export default DeclarationListScreen;
 
 function createStyles(colors: ReturnType<typeof useTheme>['colors']) {
   return StyleSheet.create({
-  chipBar: {
-    flexGrow: 0,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-  },
   searchBar: {
     marginHorizontal: aesSpacing.screenHorizontal,
     marginBottom: aesSpacing.md,
-  },
-  chipBarContent: {
-    flexDirection: 'row',
-    paddingHorizontal: aesSpacing.screenHorizontal,
-    paddingVertical: aesSpacing.sm,
-    gap: aesSpacing.xs,
-  },
-  chip: {
-    minHeight: 48,
-    flexShrink: 0,
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderRadius: aesRadii.pill,
-    paddingHorizontal: aesSpacing.sm,
-    paddingVertical: aesSpacing.xs,
-  },
-  chipActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  chipInactive: {
-    backgroundColor: colors.card,
-    borderColor: colors.border,
-  },
-  chipText: {
-    ...aesTypography.labelSmall,
-    fontWeight: '600',
   },
   listContent: {
     paddingTop: aesSpacing.sm,

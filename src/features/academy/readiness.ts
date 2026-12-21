@@ -98,6 +98,7 @@ export interface ClinicalBlockerRegisterRecord {
   currentLifecycleStatuses: ContentLifecycle[];
   safePreResolutionWork: string[];
   prohibitedWork: string[];
+  lifecycleStatus: 'active' | 'resolved';
 }
 
 export interface MissingClinicalGlossarySlotRecord {
@@ -1024,6 +1025,7 @@ export const CLINICAL_BLOCKED_ITEMS_REGISTER: ClinicalBlockerRegisterRecord[] = 
     currentLifecycleStatuses: ['draft', 'under_clinical_review'],
     safePreResolutionWork: ['Preserve canonical forms alongside searchable A5 aliases; keep the in-lesson Academy glossary experience.'],
     prohibitedWork: ['Do not unilaterally overwrite Help Glossary (glossary.term1..14) or force regional variants into canonical status.'],
+    lifecycleStatus: 'active',
   },
   {
     blockerId: 'C-1',
@@ -1044,6 +1046,7 @@ export const CLINICAL_BLOCKED_ITEMS_REGISTER: ClinicalBlockerRegisterRecord[] = 
     currentLifecycleStatuses: ['draft', 'under_clinical_review'],
     safePreResolutionWork: ['Maintain protocol-neutral wording citing p. 13 §7.1 explicitly as bounded.'],
     prohibitedWork: ['Do not name an unapproved antiseptic agent, concentration, or soak duration.'],
+    lifecycleStatus: 'active',
   },
   {
     blockerId: 'CR-Q02',
@@ -1063,6 +1066,7 @@ export const CLINICAL_BLOCKED_ITEMS_REGISTER: ClinicalBlockerRegisterRecord[] = 
     currentLifecycleStatuses: ['draft', 'under_clinical_review'],
     safePreResolutionWork: ['Keep M2-03 in plannedLessonIds and maintain duration-free wording in animation scope cards.'],
     prohibitedWork: ['Do not author M2-03 content or insert any rinse duration (5, 10, or 15 minutes).'],
+    lifecycleStatus: 'active',
   },
   {
     blockerId: 'CR-21 / CR-Q08',
@@ -1077,6 +1081,7 @@ export const CLINICAL_BLOCKED_ITEMS_REGISTER: ClinicalBlockerRegisterRecord[] = 
     currentLifecycleStatuses: ['draft', 'under_clinical_review'],
     safePreResolutionWork: ['Keep existing M5-L3 descriptive p. 22 wording frozen per A33 review package.'],
     prohibitedWork: ['Do not add local disposal steps, fill-line claims, or exception instructions.'],
+    lifecycleStatus: 'active',
   },
   {
     blockerId: 'G-1 / CR-10 & G-2',
@@ -1091,6 +1096,7 @@ export const CLINICAL_BLOCKED_ITEMS_REGISTER: ClinicalBlockerRegisterRecord[] = 
     currentLifecycleStatuses: ['draft', 'under_clinical_review'],
     safePreResolutionWork: ['Retain schedule-free boundary framing in M4-L1 and authored draft M4-02; authored draft M4-03 (schedule-free results-literacy theme) awaits named clinical/bilingual/editorial/legal review; owner decision F05 confirms five-dimension schedule-free scope as authoritative; owner decision F04 retains live temporary Arabic title with qualified Arabic/French bilingual review still mandatory and unapproved; keep planned placeholder M4-04 blocked pending owner adjudication.'],
     prohibitedWork: ['Do not insert follow-up calendar dates, serology panels, or automatic app schedules.'],
+    lifecycleStatus: 'active',
   },
   {
     blockerId: 'H-1',
@@ -1105,6 +1111,7 @@ export const CLINICAL_BLOCKED_ITEMS_REGISTER: ClinicalBlockerRegisterRecord[] = 
     currentLifecycleStatuses: ['draft', 'under_clinical_review'],
     safePreResolutionWork: ['Keep M3-L1 timeline-free and keep M3-02/03/04 as unauthored planned slots.'],
     prohibitedWork: ['Do not set clinical urgency timers, PEP cutoffs, or local hospital triage circuits in code.'],
+    lifecycleStatus: 'active',
   },
   {
     blockerId: 'M2-AR-SEMANTIC',
@@ -1119,6 +1126,7 @@ export const CLINICAL_BLOCKED_ITEMS_REGISTER: ClinicalBlockerRegisterRecord[] = 
     currentLifecycleStatuses: ['draft', 'under_clinical_review'],
     safePreResolutionWork: ['Preserve recorded candidate inside lessonReviewPackages reviewerQuestions and flag via M2 defect detection.'],
     prohibitedWork: ['Do not silently remove or replace "هذه المتابعة" in lesson-immediate-response-boundary-explanation without clinical/bilingual sign-off.'],
+    lifecycleStatus: 'active',
   },
   {
     blockerId: 'PEAU-SAINE-LESEE',
@@ -1133,6 +1141,7 @@ export const CLINICAL_BLOCKED_ITEMS_REGISTER: ClinicalBlockerRegisterRecord[] = 
     currentLifecycleStatuses: ['draft', 'under_clinical_review'],
     safePreResolutionWork: ['Structural slot preparation and bounded draft pedagogy preserving PEAU-SAINE-LESEE caution without auto-clearing micro-lesions.'],
     prohibitedWork: ['Do not publish clinical risk rules or standalone definitions without clinician review.'],
+    lifecycleStatus: 'active',
   },
   {
     blockerId: 'TN-OCC-ROLE-TERMINOLOGY',
@@ -1147,6 +1156,7 @@ export const CLINICAL_BLOCKED_ITEMS_REGISTER: ClinicalBlockerRegisterRecord[] = 
     currentLifecycleStatuses: ['draft', 'under_clinical_review'],
     safePreResolutionWork: ['Structural slot inventory only; keep Médecin du travail / Référent / CMI unauthored.'],
     prohibitedWork: ['Do not imply nurse prescriptive authority or app clinical triage.'],
+    lifecycleStatus: 'active',
   },
   {
     blockerId: 'BARAKETI-DOI-CONFLICT',
@@ -1161,6 +1171,7 @@ export const CLINICAL_BLOCKED_ITEMS_REGISTER: ClinicalBlockerRegisterRecord[] = 
     currentLifecycleStatuses: ['draft', 'under_clinical_review'],
     safePreResolutionWork: ['Canonical DOI recorded on source-baraketi-2026; superseded variant deactivated; evidence limitation (abstract only, full text not retrieved) preserved.'],
     prohibitedWork: ['Do not upgrade retrieval status to full-text verified; do not derive schedules, thresholds, or diagnostic rules from abstract scope alone.'],
+    lifecycleStatus: 'resolved',
   },
 ];
 
@@ -1171,6 +1182,7 @@ export interface CanonicalBlockerCrosswalkRecord {
   affectedContentIds: string[];
   affectedTerminologyIds: string[];
   status: 'open_external_adjudication_required';
+  lifecycleStatus: 'active' | 'resolved';
 }
 
 export const CANONICAL_BLOCKER_CROSSWALK: CanonicalBlockerCrosswalkRecord[] = [
@@ -1181,6 +1193,7 @@ export const CANONICAL_BLOCKER_CROSSWALK: CanonicalBlockerCrosswalkRecord[] = [
     affectedContentIds: CLINICAL_BLOCKED_ITEMS_REGISTER[0].affectedContentIds,
     affectedTerminologyIds: CLINICAL_BLOCKED_ITEMS_REGISTER[0].affectedTerminologyIds,
     status: 'open_external_adjudication_required',
+    lifecycleStatus: 'active',
   },
   {
     registerEntryId: 'C-1',
@@ -1189,6 +1202,7 @@ export const CANONICAL_BLOCKER_CROSSWALK: CanonicalBlockerCrosswalkRecord[] = [
     affectedContentIds: CLINICAL_BLOCKED_ITEMS_REGISTER[1].affectedContentIds,
     affectedTerminologyIds: CLINICAL_BLOCKED_ITEMS_REGISTER[1].affectedTerminologyIds,
     status: 'open_external_adjudication_required',
+    lifecycleStatus: 'active',
   },
   {
     registerEntryId: 'CR-Q02',
@@ -1197,6 +1211,7 @@ export const CANONICAL_BLOCKER_CROSSWALK: CanonicalBlockerCrosswalkRecord[] = [
     affectedContentIds: CLINICAL_BLOCKED_ITEMS_REGISTER[2].affectedContentIds,
     affectedTerminologyIds: CLINICAL_BLOCKED_ITEMS_REGISTER[2].affectedTerminologyIds,
     status: 'open_external_adjudication_required',
+    lifecycleStatus: 'active',
   },
   {
     registerEntryId: 'CR-21 / CR-Q08',
@@ -1205,6 +1220,7 @@ export const CANONICAL_BLOCKER_CROSSWALK: CanonicalBlockerCrosswalkRecord[] = [
     affectedContentIds: CLINICAL_BLOCKED_ITEMS_REGISTER[3].affectedContentIds,
     affectedTerminologyIds: CLINICAL_BLOCKED_ITEMS_REGISTER[3].affectedTerminologyIds,
     status: 'open_external_adjudication_required',
+    lifecycleStatus: 'active',
   },
   {
     registerEntryId: 'G-1 / CR-10 & G-2',
@@ -1213,6 +1229,7 @@ export const CANONICAL_BLOCKER_CROSSWALK: CanonicalBlockerCrosswalkRecord[] = [
     affectedContentIds: CLINICAL_BLOCKED_ITEMS_REGISTER[4].affectedContentIds,
     affectedTerminologyIds: CLINICAL_BLOCKED_ITEMS_REGISTER[4].affectedTerminologyIds,
     status: 'open_external_adjudication_required',
+    lifecycleStatus: 'active',
   },
   {
     registerEntryId: 'H-1',
@@ -1221,6 +1238,7 @@ export const CANONICAL_BLOCKER_CROSSWALK: CanonicalBlockerCrosswalkRecord[] = [
     affectedContentIds: CLINICAL_BLOCKED_ITEMS_REGISTER[5].affectedContentIds,
     affectedTerminologyIds: CLINICAL_BLOCKED_ITEMS_REGISTER[5].affectedTerminologyIds,
     status: 'open_external_adjudication_required',
+    lifecycleStatus: 'active',
   },
   {
     registerEntryId: 'M2-AR-SEMANTIC',
@@ -1229,6 +1247,7 @@ export const CANONICAL_BLOCKER_CROSSWALK: CanonicalBlockerCrosswalkRecord[] = [
     affectedContentIds: CLINICAL_BLOCKED_ITEMS_REGISTER[6].affectedContentIds,
     affectedTerminologyIds: CLINICAL_BLOCKED_ITEMS_REGISTER[6].affectedTerminologyIds,
     status: 'open_external_adjudication_required',
+    lifecycleStatus: 'active',
   },
   {
     registerEntryId: 'PEAU-SAINE-LESEE',
@@ -1237,6 +1256,7 @@ export const CANONICAL_BLOCKER_CROSSWALK: CanonicalBlockerCrosswalkRecord[] = [
     affectedContentIds: CLINICAL_BLOCKED_ITEMS_REGISTER[7].affectedContentIds,
     affectedTerminologyIds: CLINICAL_BLOCKED_ITEMS_REGISTER[7].affectedTerminologyIds,
     status: 'open_external_adjudication_required',
+    lifecycleStatus: 'active',
   },
   {
     registerEntryId: 'TN-OCC-ROLE-TERMINOLOGY',
@@ -1245,6 +1265,7 @@ export const CANONICAL_BLOCKER_CROSSWALK: CanonicalBlockerCrosswalkRecord[] = [
     affectedContentIds: CLINICAL_BLOCKED_ITEMS_REGISTER[8].affectedContentIds,
     affectedTerminologyIds: CLINICAL_BLOCKED_ITEMS_REGISTER[8].affectedTerminologyIds,
     status: 'open_external_adjudication_required',
+    lifecycleStatus: 'active',
   },
   {
     registerEntryId: 'BARAKETI-DOI-CONFLICT',
@@ -1253,6 +1274,7 @@ export const CANONICAL_BLOCKER_CROSSWALK: CanonicalBlockerCrosswalkRecord[] = [
     affectedContentIds: CLINICAL_BLOCKED_ITEMS_REGISTER[9].affectedContentIds,
     affectedTerminologyIds: CLINICAL_BLOCKED_ITEMS_REGISTER[9].affectedTerminologyIds,
     status: 'open_external_adjudication_required',
+    lifecycleStatus: 'resolved',
   },
 ];
 
@@ -1797,8 +1819,8 @@ export const ACADEMY_19_CORE_SLOT_READINESS_RECORDS: CoreSlotReadinessRecord[] =
     bilingualReadiness: 'fr_ar_prepared', publicationEligible: false,
     evidenceSourceIds: ['source-guide-national-aes-2025', 'source-dssb-arv-2022', 'source-baraketi-2026', 'source-tunisia-privacy-law-2004-63'],
     claimMappingIds: ['claim-professional-follow-up-boundary'], clinicalReviewStatus: 'pending', educationalReviewStatus: 'pending',
-    disposition: 'authored_review_pending', readinessCategory: 'category_b', blockerIds: ['BARAKETI-DOI-CONFLICT', 'G-1 / CR-10 & G-2'],
-    remainingBlockers: ['Unresolved Baraketi DOI', 'Clinical follow-up scope review (G-1 / CR-10 & G-2)', 'Clinical/bilingual/editorial sign-off for current v1.3.0 (A7 v1.2.0 historical baseline)'],
+    disposition: 'authored_review_pending', readinessCategory: 'category_b', blockerIds: ['G-1 / CR-10 & G-2'],
+    remainingBlockers: ['Baraketi DOI resolved (canonical 10.1016/j.ajic.2026.10.021; abstract scope only, full text not retrieved)', 'Clinical follow-up scope review (G-1 / CR-10 & G-2)', 'Clinical/bilingual/editorial sign-off for current v1.3.0 (A7 v1.2.0 historical baseline)'],
   },
   {
     slotId: 'module-understand-followup-lesson-02', moduleId: 'module-understand-followup', pillar: 'M4', position: 2,
@@ -1837,7 +1859,7 @@ export const ACADEMY_19_CORE_SLOT_READINESS_RECORDS: CoreSlotReadinessRecord[] =
     curriculumScope: 'core', lifecycleStatus: 'draft',
     clinicalSensitivity: 'clinical_sensitive', bilingualReadiness: 'fr_ar_prepared', publicationEligible: false,
     evidenceSourceIds: ['source-guide-national-aes-2025', 'source-baraketi-2026'],
-    claimMappingIds: ['claim-followup-communicate-information'],
+    claimMappingIds: ['claim-followup-communicate-information', 'claim-followup-prepare-questions'],
     clinicalReviewStatus: 'pending', educationalReviewStatus: 'pending',
     disposition: 'authored_review_pending', readinessCategory: 'category_b',
     blockerIds: ['G-1 / CR-10 & G-2', 'CR-Q07'],
@@ -1847,6 +1869,7 @@ export const ACADEMY_19_CORE_SLOT_READINESS_RECORDS: CoreSlotReadinessRecord[] =
       'G-2 (HBV vaccination, anti-HBs thresholds, HBIG) remains a separate clinical evidence gate',
       'CR-Q07 terminology remains unresolved; owner adjudication and named reviewer authorization required before promotion',
       'BARAKETI-DOI-CONFLICT resolved (canonical DOI 10.1016/j.ajic.2026.10.021 established); abstract-scope limitation preserved',
+      'Décret 2000-1985 Article 7 registered as source-decret-2000-1985 (EV-TN-L-003); article wording/JORT facsimile not independently re-verified without PDF access',
     ],
   },
   {
@@ -2206,15 +2229,34 @@ export function getAcademyReadinessAudit(pack: AcademyContentPack): AcademyReadi
 }
 
 /**
+ * Optional override data for blocker lifecycle validation. When omitted, the
+ * validator falls back to the module's canonical register, slot records, and
+ * crosswalk. Enables controlled tests of blocker lifecycle invariants without
+ * mutating shared global fixtures.
+ */
+export interface BlockerValidationData {
+  blockerRegister: ClinicalBlockerRegisterRecord[];
+  slotRecords: CoreSlotReadinessRecord[];
+  crosswalk: CanonicalBlockerCrosswalkRecord[];
+}
+
+/**
  * Validates structural consistency of the A6 readiness registers against a live pack
  * without performing any mutation, approval, or clinical authoring.
  */
-export function validateAcademyReadinessRegisters(pack: AcademyContentPack): string[] {
+export function validateAcademyReadinessRegisters(
+  pack: AcademyContentPack,
+  data?: BlockerValidationData
+): string[] {
   const issues: string[] = [];
   const audit = getAcademyReadinessAudit(pack);
 
-  if (ACADEMY_19_CORE_SLOT_READINESS_RECORDS.length !== 19) {
-    issues.push(`19-slot register: expected 19 records, found ${ACADEMY_19_CORE_SLOT_READINESS_RECORDS.length}`);
+  const blockerRegister = data?.blockerRegister ?? CLINICAL_BLOCKED_ITEMS_REGISTER;
+  const slotRecords = data?.slotRecords ?? ACADEMY_19_CORE_SLOT_READINESS_RECORDS;
+  const crosswalk = data?.crosswalk ?? CANONICAL_BLOCKER_CROSSWALK;
+
+  if (slotRecords.length !== 19) {
+    issues.push(`19-slot register: expected 19 records, found ${slotRecords.length}`);
   }
   if (audit.duplicateCoreSlotIds.length > 0) {
     issues.push(`duplicate core-slot ids: ${audit.duplicateCoreSlotIds.join(', ')}`);
@@ -2224,7 +2266,7 @@ export function validateAcademyReadinessRegisters(pack: AcademyContentPack): str
   }
   for (const pillar of ['M1', 'M2', 'M3', 'M4', 'M5'] as const) {
     const expected = pillar === 'M1' ? 4 : pillar === 'M2' ? 4 : pillar === 'M3' ? 4 : pillar === 'M4' ? 4 : 3;
-    const actual = ACADEMY_19_CORE_SLOT_READINESS_RECORDS.filter((record) => record.pillar === pillar).length;
+    const actual = slotRecords.filter((record) => record.pillar === pillar).length;
     if (actual !== expected) {
       issues.push(`19-slot register: ${pillar} expected ${expected} slots, found ${actual}`);
     }
@@ -2246,14 +2288,18 @@ export function validateAcademyReadinessRegisters(pack: AcademyContentPack): str
   const nonClinicalRegisterIds = new Set(nonClinicalRegisterById.keys());
   const moduleById = new Map(pack.modules.map((module) => [module.id, module]));
   const blockerById = new Map(
-    CLINICAL_BLOCKED_ITEMS_REGISTER.map((item) => [item.blockerId, item]),
+    blockerRegister.map((item) => [item.blockerId, item]),
   );
 
-  for (const record of ACADEMY_19_CORE_SLOT_READINESS_RECORDS) {
+  for (const record of slotRecords) {
     for (const blockerId of record.blockerIds) {
       const blocker = blockerById.get(blockerId);
       if (!blocker) {
         issues.push(`core slot ${record.slotId}: unknown blockerId ${blockerId}`);
+      } else if (blocker.lifecycleStatus === 'resolved') {
+        issues.push(
+          `core slot ${record.slotId}: blocker ${blockerId} is resolved and must not appear in active blockerIds`,
+        );
       } else if (!blocker.affectedContentIds.includes(record.slotId)) {
         issues.push(
           `core slot ${record.slotId}: blocker ${blockerId} omits ${record.slotId} from affectedContentIds`,
@@ -2546,7 +2592,7 @@ export function validateAcademyReadinessRegisters(pack: AcademyContentPack): str
     (pack.educationalAnimations ?? []).map((anim) => [anim.id, anim.status]),
   );
   const coreSlotById = new Map(
-    ACADEMY_19_CORE_SLOT_READINESS_RECORDS.map((record) => [record.slotId, record]),
+    slotRecords.map((record) => [record.slotId, record]),
   );
   const plannedSlotIdSet = new Set(
     PLANNED_CORE_SLOT_READINESS_RECORDS.map((slot) => slot.slotId),
@@ -2555,21 +2601,21 @@ export function validateAcademyReadinessRegisters(pack: AcademyContentPack): str
     MISSING_CLINICAL_GLOSSARY_SLOTS.map((slot) => slot.proposedTermId),
   );
   const canonicalCrosswalkById = new Map(
-    CANONICAL_BLOCKER_CROSSWALK.map((entry) => [entry.registerEntryId, entry]),
+    crosswalk.map((entry) => [entry.registerEntryId, entry]),
   );
-  if (canonicalCrosswalkById.size !== CLINICAL_BLOCKED_ITEMS_REGISTER.length) {
+  if (canonicalCrosswalkById.size !== blockerRegister.length) {
     issues.push(
-      `canonical blocker crosswalk count (${canonicalCrosswalkById.size}) mismatches clinical blocker register (${CLINICAL_BLOCKED_ITEMS_REGISTER.length})`,
+      `canonical blocker crosswalk count (${canonicalCrosswalkById.size}) mismatches clinical blocker register (${blockerRegister.length})`,
     );
   }
-  for (const blocker of CLINICAL_BLOCKED_ITEMS_REGISTER) {
+  for (const blocker of blockerRegister) {
     if (!blocker.affectedContentIds.length) {
       issues.push(`clinical blocker ${blocker.blockerId}: affectedContentIds cannot be empty`);
     }
     const observedStatuses = new Set<ContentLifecycle>();
     for (const contentId of blocker.affectedContentIds) {
       const coreRecord = coreSlotById.get(contentId);
-      if (coreRecord && !coreRecord.blockerIds.includes(blocker.blockerId)) {
+      if (coreRecord && blocker.lifecycleStatus === 'active' && !coreRecord.blockerIds.includes(blocker.blockerId)) {
         issues.push(
           `clinical blocker ${blocker.blockerId}: affected core slot ${contentId} omits ${blocker.blockerId} from blockerIds`,
         );
@@ -2623,7 +2669,8 @@ export function validateAcademyReadinessRegisters(pack: AcademyContentPack): str
       issues.push(`clinical blocker ${blocker.blockerId}: missing CANONICAL_BLOCKER_CROSSWALK entry`);
     } else if (
       crosswalk.atomicBlockerCodes.join('|') !== blocker.groupedBlockerCodes.join('|') ||
-      crosswalk.affectedContentIds.join('|') !== blocker.affectedContentIds.join('|')
+      crosswalk.affectedContentIds.join('|') !== blocker.affectedContentIds.join('|') ||
+      crosswalk.lifecycleStatus !== blocker.lifecycleStatus
     ) {
       issues.push(`clinical blocker ${blocker.blockerId}: CANONICAL_BLOCKER_CROSSWALK drifted from register record`);
     }

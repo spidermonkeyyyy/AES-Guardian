@@ -5,6 +5,7 @@ import {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import { motionDuration } from './useMotion';
 
 const PRESSED_SCALE = 0.985;
 const REDUCED_MOTION_SCALE = 0.99;
@@ -17,14 +18,14 @@ export function usePressFeedback(disabled = false) {
     if (disabled) return;
     scale.value = reduceMotion
       ? REDUCED_MOTION_SCALE
-      : withTiming(PRESSED_SCALE, { duration: 80 });
+      : withTiming(PRESSED_SCALE, { duration: motionDuration.pressIn });
   }, [disabled, reduceMotion, scale]);
 
   const onPressOut = useCallback(() => {
     if (disabled) return;
     scale.value = reduceMotion
       ? 1
-      : withTiming(1, { duration: 120 });
+      : withTiming(1, { duration: motionDuration.pressOut });
   }, [disabled, reduceMotion, scale]);
 
   const animatedStyle = useAnimatedStyle(() => ({

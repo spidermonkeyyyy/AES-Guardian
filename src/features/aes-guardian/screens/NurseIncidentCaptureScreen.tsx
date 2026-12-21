@@ -706,7 +706,7 @@ export const NurseIncidentCaptureScreen: React.FC = () => {
           </View>
         </AesFormControl>
         {fields.incidentDatePrecision === 'exact' ? (
-          <AesFormControl reserveErrorSpace label={t('incident.date', locale)} required error={validationError && !isValidIsoDate(fields.incidentDate) ? t('incident.invalidDate', locale) : undefined}>
+          <AesFormControl reserveErrorSpace label={t('incident.date', locale)} required error={validationError && !isValidIsoDate(fields.incidentDate) ? t('incident.invalidDate', locale) : undefined} helperText={t('form.incidentDate.placeholder', locale)}>
             <AesDatePicker
               value={fields.incidentDate}
               onChange={value => updateField('incidentDate', value)}

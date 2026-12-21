@@ -1,10 +1,18 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
+import Animated, {
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withTiming,
+  useAnimatedStyle,
+} from 'react-native-reanimated';
 import AppText from '../../../components/AppText';
 import { SanadPressable } from '../../../components/SanadPressable';
 import { t, useLocale } from '../../../localization';
 import { spacing } from '../../../theme/tokens';
 import { useTheme } from '../../../theme/ThemeContext';
+import { motionDuration } from '../../../hooks/useMotion';
 import { triggerTactileFeedback } from '../../../utils/haptics';
 import {
   AcademyFavoriteTarget,
@@ -29,6 +37,12 @@ export const AcademyFavoriteToggle: React.FC<AcademyFavoriteToggleProps> = ({
   );
   const toggleFavorite = useAcademyFavoritesStore((state) => state.toggleFavorite);
   const labelKey = isFavorite ? 'academy.favorites.remove' : 'academy.favorites.add';
+  const reducedMotion = useReducedMotion();
+  const feedbackScale = useSharedValue(1);
+
+  const feedbackStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: feedbackScale.value }],
+  }));
 
   const handleToggle = () => {
     const wasFavorite = useAcademyFavoritesStore.getState().favorites.some(
@@ -40,40 +54,49 @@ export const AcademyFavoriteToggle: React.FC<AcademyFavoriteToggleProps> = ({
     );
     if (wasFavorite !== isFavoriteNow) {
       triggerTactileFeedback('favorite');
+      if (!reducedMotion) {
+        feedbackScale.value = withSequence(
+          withTiming(1.04, { duration: motionDuration.pressIn }),
+          withTiming(1, { duration: motionDuration.pressOut }),
+        );
+      }
     }
   };
 
   return (
-    <SanadPressable
-      accessibilityRole="button"
-      accessibilityLabel={t(labelKey, locale)}
-      accessibilityState={{ selected: isFavorite }}
-      onPress={handleToggle}
-      pressedOpacity={0.86}
-      rippleTone={isFavorite ? 'inverse' : 'surface'}
-      clipRipple
-      style={[
-        styles.button,
-        {
-          backgroundColor: isFavorite ? colors.primary : colors.card,
-          borderColor: colors.primary,
-        },
-      ]}
-      testID={testID}
-    >
-      <AppText
+    <Animated.View style={[styles.feedbackContainer, feedbackStyle]}>
+      <SanadPressable
+        accessibilityRole="button"
+        accessibilityLabel={t(labelKey, locale)}
+        accessibilityState={{ selected: isFavorite }}
+        onPress={handleToggle}
+        pressedOpacity={0.86}
+        rippleTone={isFavorite ? 'inverse' : 'surface'}
+        clipRipple
         style={[
-          styles.label,
-          { color: isFavorite ? colors.primaryForeground : colors.primary },
+          styles.button,
+          {
+            backgroundColor: isFavorite ? colors.primary : colors.card,
+            borderColor: colors.primary,
+          },
         ]}
+        testID={testID}
       >
-        {t(labelKey, locale)}
-      </AppText>
-    </SanadPressable>
+        <AppText
+          style={[
+            styles.label,
+            { color: isFavorite ? colors.primaryForeground : colors.primary },
+          ]}
+        >
+          {t(labelKey, locale)}
+        </AppText>
+      </SanadPressable>
+    </Animated.View>
   );
 };
 
 const styles = StyleSheet.create({
+  feedbackContainer: {},
   button: {
     minHeight: spacing.minTouchTarget,
     justifyContent: 'center',

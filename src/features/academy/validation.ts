@@ -368,6 +368,43 @@ function validateReviewEvidence(
       issues.push(`${itemId}: publication evidence contentVersion must match review.version`);
     }
   }
+  if (item.contentCategory === 'clinical') {
+    validateClinicalReviewerEvidence(item, itemId, issues);
+  }
+}
+
+function validateClinicalReviewerEvidence(
+  item: ReviewableContent,
+  itemId: string,
+  issues: string[],
+): void {
+  const review = item.review;
+  const version = review?.version;
+  if (!review?.clinicalReviewerId?.trim()) {
+    issues.push(`${itemId}: clinical content requires a named clinical reviewer reference`);
+  }
+  if (!review?.arabicReviewerId?.trim()) {
+    issues.push(`${itemId}: clinical content requires a named Arabic reviewer reference`);
+  }
+  if (!review?.approvalRecordId?.trim()) {
+    issues.push(`${itemId}: clinical content requires an approval record`);
+  }
+  const clinicalApproval = review?.publicationEvidence?.some((entry) =>
+    entry.category === 'clinical' &&
+    entry.status === 'approved' &&
+    entry.reviewerReference === review?.clinicalReviewerId &&
+    entry.contentVersion === version);
+  if (!clinicalApproval) {
+    issues.push(`${itemId}: clinical publication evidence must match the named clinical reviewer`);
+  }
+  const arabicApproval = review?.publicationEvidence?.some((entry) =>
+    entry.category === 'bilingual_linguistic' &&
+    entry.status === 'approved' &&
+    entry.reviewerReference === review?.arabicReviewerId &&
+    entry.contentVersion === version);
+  if (!arabicApproval) {
+    issues.push(`${itemId}: bilingual publication evidence must match the named Arabic reviewer`);
+  }
 }
 
 function validateClinicalSources(
@@ -1543,36 +1580,11 @@ export function validateAcademyContent(pack: AcademyContentPack): string[] {
 
     if (animation.clinicalSensitivity === 'clinical_sensitive' &&
         (animation.status === 'approved' || animation.status === 'published')) {
-      if (!animation.review?.clinicalReviewerId?.trim()) {
-        issues.push(`${animation.id}: clinical animation requires a named clinical reviewer reference`);
-      }
-      if (!animation.review?.arabicReviewerId?.trim()) {
-        issues.push(`${animation.id}: clinical animation requires a named Arabic reviewer reference`);
-      }
-      if (!animation.review?.approvalRecordId?.trim()) {
-        issues.push(`${animation.id}: clinical animation requires an approvalRecordId`);
-      }
       for (const sourceId of animation.sourceReferenceIds) {
         const source = pack.sourceReferences?.find((item) => item.id === sourceId);
         if (source?.verificationStatus !== 'verified_primary_artifact') {
           issues.push(`${animation.id}: clinical source ${sourceId} must be a verified primary artifact`);
         }
-      }
-      const clinicalApproval = animation.review?.publicationEvidence?.some((entry) =>
-        entry.category === 'clinical' &&
-        entry.status === 'approved' &&
-        entry.reviewerReference === animation.review?.clinicalReviewerId &&
-        entry.contentVersion === animation.review?.version);
-      if (!clinicalApproval) {
-        issues.push(`${animation.id}: clinical publication evidence must match the named clinical reviewer`);
-      }
-      const arabicApproval = animation.review?.publicationEvidence?.some((entry) =>
-        entry.category === 'bilingual_linguistic' &&
-        entry.status === 'approved' &&
-        entry.reviewerReference === animation.review?.arabicReviewerId &&
-        entry.contentVersion === animation.review?.version);
-      if (!arabicApproval) {
-        issues.push(`${animation.id}: bilingual publication evidence must match the named Arabic reviewer`);
       }
     }
 

@@ -166,6 +166,8 @@ export type TranslationKey =
   | 'app.back'
   | 'app.ok'
   | 'app.retry'
+  | 'sanad.accordion.expand'
+  | 'sanad.accordion.collapse'
   | 'toast.close'
   | 'toast.draftSaved'
   | 'toast.coordinationCreated'
@@ -223,12 +225,15 @@ export type TranslationKey =
   | 'form.notes.placeholder'
   | 'form.required'
   | 'form.optional'
+  | 'form.valid'
   | 'form.saveDraft'
   | 'form.submit'
+  | 'action.retry'
   | 'progress.back'
   | 'progress.continue'
   | 'progress.finish'
   | 'progress.label'
+  | 'progress.stepLabel'
   | 'progress.valueText'
   | 'form.saving'
   | 'form.submitting'
@@ -264,6 +269,8 @@ export type TranslationKey =
   | 'form.invalidExitTitle'
   | 'form.invalidExitMessage'
   | 'form.summary.title'
+  | 'form.summary.collapse'
+  | 'form.summary.expand'
   | 'form.departmentCode.notSpecified'
   | 'form.attestation.label'
   | 'form.attestation.subtitle'
@@ -1744,6 +1751,10 @@ const fr: TranslationMap = {
   'care.followup.saved': 'Votre statut a été enregistré localement.',
   'care.followup.summaryTitle': 'Résumé graphique du suivi',
   'care.followup.timelineTitle': 'Chronologie du plan de suivi',
+  'timeline.tone.success': 'Succès',
+  'timeline.tone.info': 'Information',
+  'timeline.tone.warning': 'Avertissement',
+  'timeline.tone.neutral': 'Neutre',
   'care.followup.completedCount': 'Effectués',
   'care.followup.dueCount': 'À échéance',
   'care.followup.upcomingCount': 'À venir',
@@ -1943,6 +1954,7 @@ const fr: TranslationMap = {
   'progress.continue': 'Continuer',
   'progress.finish': 'Terminer',
   'progress.label': 'Progression',
+  'progress.stepLabel': 'Étape {step} sur {total}',
   'progress.valueText': '{value} sur {max}, progression {percentage} %',
   'toast.close': 'Fermer',
   'toast.draftSaved': 'Brouillon enregistré',
@@ -1956,6 +1968,8 @@ const fr: TranslationMap = {
   'db.error': 'Erreur de base de données',
   'db.retry': 'Réessayer',
   'app.retry': 'Réessayer',
+  'sanad.accordion.expand': 'Développer',
+  'sanad.accordion.collapse': 'Réduire',
 
   'nav.declarations': 'Déclarations AES',
   'nav.newDeclaration': 'Nouvelle déclaration',
@@ -1996,8 +2010,10 @@ const fr: TranslationMap = {
   'form.notes.placeholder': 'Informations complémentaires…',
   'form.required': 'Obligatoire',
   'form.optional': 'Optionnel',
+  'form.valid': 'Valide',
   'form.saveDraft': 'Enregistrer le brouillon',
   'form.submit': 'Soumettre la déclaration',
+  'action.retry': 'Réessayer',
   'form.saving': 'Enregistrement…',
   'form.submitting': 'Soumission…',
   'form.savedDraft': 'Brouillon enregistré',
@@ -2035,6 +2051,8 @@ const fr: TranslationMap = {
   'form.invalidExitMessage': 'Corrigez la date ou conservez les informations saisies avant de quitter.',
   'draft.reentry': 'Brouillon repris — enregistré le',
   'form.summary.title': 'Synthèse de la Déclaration',
+  'form.summary.collapse': 'Réduire le récapitulatif',
+  'form.summary.expand': 'Développer le récapitulatif',
   'form.returnToReview': 'Retour au récapitulatif',
   'action.edit': 'Modifier',
   'form.departmentCode.notSpecified': 'Non précisé',
@@ -3205,6 +3223,10 @@ const en: TranslationMap = {
   'care.followup.saved': 'Your status was saved locally.',
   'care.followup.summaryTitle': 'Graphical follow-up summary',
   'care.followup.timelineTitle': 'Follow-up plan timeline',
+  'timeline.tone.success': 'Success',
+  'timeline.tone.info': 'Info',
+  'timeline.tone.warning': 'Warning',
+  'timeline.tone.neutral': 'Neutral',
   'care.followup.completedCount': 'Completed',
   'care.followup.dueCount': 'Due',
   'care.followup.upcomingCount': 'Upcoming',
@@ -3404,6 +3426,7 @@ const en: TranslationMap = {
   'progress.continue': 'Continue',
   'progress.finish': 'Finish',
   'progress.label': 'Progress',
+  'progress.stepLabel': 'Step {step} of {total}',
   'progress.valueText': '{value} of {max}, {percentage}% complete',
   'toast.close': 'Close',
   'toast.draftSaved': 'Draft saved',
@@ -3417,6 +3440,8 @@ const en: TranslationMap = {
   'db.error': 'Database error',
   'db.retry': 'Retry',
   'app.retry': 'Retry',
+  'sanad.accordion.expand': 'Expand',
+  'sanad.accordion.collapse': 'Collapse',
 
   'nav.declarations': 'AES Declarations',
   'nav.newDeclaration': 'New Declaration',
@@ -3457,8 +3482,10 @@ const en: TranslationMap = {
   'form.notes.placeholder': 'Additional information…',
   'form.required': 'Required',
   'form.optional': 'Optional',
+  'form.valid': 'Valid',
   'form.saveDraft': 'Save Draft',
   'form.submit': 'Submit Declaration',
+  'action.retry': 'Retry',
   'form.saving': 'Saving…',
   'form.submitting': 'Submitting…',
   'form.savedDraft': 'Draft saved',
@@ -3496,6 +3523,8 @@ const en: TranslationMap = {
   'form.invalidExitMessage': 'Correct the date or keep the entered information before leaving.',
   'draft.reentry': 'Draft resumed — saved on',
   'form.summary.title': 'Declaration Summary',
+  'form.summary.collapse': 'Collapse summary',
+  'form.summary.expand': 'Expand summary',
   'form.returnToReview': 'Return to Summary',
   'action.edit': 'Edit',
   'form.departmentCode.notSpecified': 'Not specified',
@@ -4666,6 +4695,10 @@ const ar: TranslationMap = {
   'care.followup.saved': 'حُفظت الحالة محلياً.',
   'care.followup.summaryTitle': 'ملخص المتابعة البياني',
   'care.followup.timelineTitle': 'التسلسل الزمني لخطة المتابعة',
+  'timeline.tone.success': 'نجاح',
+  'timeline.tone.info': 'معلومات',
+  'timeline.tone.warning': 'تحذير',
+  'timeline.tone.neutral': 'محايد',
   'care.followup.completedCount': 'مكتملة',
   'care.followup.dueCount': 'مستحقة',
   'care.followup.upcomingCount': 'قادمة',
@@ -4866,6 +4899,7 @@ const ar: TranslationMap = {
   'progress.continue': 'متابعة',
   'progress.finish': 'إنهاء',
   'progress.label': 'التقدم',
+  'progress.stepLabel': 'الخطوة {step} من {total}',
   'progress.valueText': '{value} من {max}، اكتمل {percentage}٪',
   'toast.close': 'إغلاق',
   'toast.draftSaved': 'تم حفظ المسودة',
@@ -4879,6 +4913,8 @@ const ar: TranslationMap = {
   'db.error': 'خطأ في قاعدة البيانات',
   'db.retry': 'إعادة المحاولة',
   'app.retry': 'إعادة المحاولة',
+  'sanad.accordion.expand': 'توسيع',
+  'sanad.accordion.collapse': 'طي',
 
   'nav.declarations': 'تصريحات AES',
   'nav.newDeclaration': 'تصريح جديد',
@@ -4919,8 +4955,10 @@ const ar: TranslationMap = {
   'form.notes.placeholder': '…معلومات إضافية',
   'form.required': 'مطلوب',
   'form.optional': 'اختياري',
+  'form.valid': 'صحيح',
   'form.saveDraft': 'حفظ المسودة',
   'form.submit': 'تقديم التصريح',
+  'action.retry': 'إعادة المحاولة',
   'form.saving': '…جارٍ الحفظ',
   'form.submitting': '…جارٍ التقديم',
   'form.savedDraft': 'تم حفظ المسودة',
@@ -4958,6 +4996,8 @@ const ar: TranslationMap = {
   'form.invalidExitMessage': 'صحح التاريخ أو حافظ على المعلومات المدخلة قبل المغادرة.',
   'draft.reentry': 'استُؤنف المسودة — حُفظت في',
   'form.summary.title': 'ملخص التصريح',
+  'form.summary.collapse': 'طي الملخص',
+  'form.summary.expand': 'توسيع الملخص',
   'form.returnToReview': 'العودة إلى الملخص',
   'action.edit': 'تعديل',
   'form.departmentCode.notSpecified': 'غير محدد',

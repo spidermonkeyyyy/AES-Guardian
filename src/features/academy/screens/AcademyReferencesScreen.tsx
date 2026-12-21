@@ -5,7 +5,14 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AppText from '../../../components/AppText';
 import { AppIcon } from '../../../components/AppIcon';
-import { SanadPressable } from '../../../components/SanadPressable';
+import { SanadChipGroup } from '../../../components/SanadChipGroup';
+import {
+  Empty,
+  EmptyAction,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from '../../../components';
 import { AesButton, AesScreenHeader } from '../../aes-guardian/components';
 import { getLayoutRowDirection, t, useLayoutDirection, useLocale } from '../../../localization';
 import { useAesThemePalette } from '../../../theme/useAesThemePalette';
@@ -222,85 +229,43 @@ export const AcademyReferencesScreen: React.FC = () => {
         </View>
 
         {availableClassifications.length > 1 ? (
-          <View
-            style={[styles.filterRow, { flexDirection: rowDirection }]}
-            testID="academy-references-filters"
-          >
-            <SanadPressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: selectedClassification === 'all' }}
-              accessibilityLabel={t('academy.references.filterAll', locale)}
-              onPress={() => setSelectedClassification('all')}
-              pressedOpacity={0.86}
-              rippleTone="surface"
-              clipRipple
-              style={[
-                styles.filterChip,
-                {
-                  borderColor: selectedClassification === 'all' ? palette.primaryAction : palette.borderSubdued,
-                  backgroundColor: selectedClassification === 'all' ? palette.banners.info.bg : palette.surface,
-                },
-              ]}
-              testID="academy-references-filter-all"
-            >
-              <AppText variant="metadata" style={textLayout}>
-                {t('academy.references.filterAll', locale)}
-              </AppText>
-            </SanadPressable>
-
-            {availableClassifications.map((classification) => {
-              const selected = selectedClassification === classification;
-              const label = t(sourceClassificationKey(classification), locale);
-              return (
-                <SanadPressable
-                  key={classification}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  accessibilityLabel={label}
-                  onPress={() => setSelectedClassification(classification)}
-                  pressedOpacity={0.86}
-                  rippleTone="surface"
-                  clipRipple
-                  style={[
-                    styles.filterChip,
-                    {
-                      borderColor: selected ? palette.primaryAction : palette.borderSubdued,
-                      backgroundColor: selected ? palette.banners.info.bg : palette.surface,
-                    },
-                  ]}
-                  testID={`academy-references-filter-${classification}`}
-                >
-                  <AppText variant="metadata" style={textLayout}>
-                    {label}
-                  </AppText>
-                </SanadPressable>
-              );
-            })}
-          </View>
+          <SanadChipGroup
+            mode="single"
+            value={selectedClassification}
+            onValueChange={((value: string) =>
+              setSelectedClassification(value as SourceEvidenceClassification)) as unknown as (value: string | string[]) => void}
+            options={[
+              { value: 'all', label: t('academy.references.filterAll', locale) },
+              ...availableClassifications.map((classification) => ({
+                value: classification,
+                label: t(sourceClassificationKey(classification), locale),
+              })),
+            ]}
+            testID="academy-references-filter"
+          />
         ) : null}
 
         {filteredEntries.length === 0 ? (
-          <View
-            style={[
-              styles.emptyCard,
-              { backgroundColor: palette.surface, borderColor: palette.borderSubdued },
-            ]}
+          <Empty
             testID="academy-references-empty"
+            illustration={
+              <AppIcon name="book-open" size={32} color={palette.primaryAction} decorative />
+            }
+            illustrationVariant="default"
           >
-            <AppIcon name="book-open" size={28} color={palette.primaryAction} decorative />
-            <AppText accessibilityRole="header" variant="section" style={[styles.centeredText, textLayout]}>
-              {t('academy.references.emptyTitle', locale)}
-            </AppText>
-            <AppText tone="secondary" style={[styles.body, styles.centeredText, textLayout]}>
-              {t('academy.references.emptyBody', locale)}
-            </AppText>
-            <AesButton
-              title={t('academy.backToCatalogue', locale)}
-              variant="outline"
-              onPress={backToCatalogue}
-              testID="academy-references-empty-back"
-            />
-          </View>
+            <EmptyHeader>
+              <EmptyTitle>{t('academy.references.emptyTitle', locale)}</EmptyTitle>
+            </EmptyHeader>
+            <EmptyDescription>{t('academy.references.emptyBody', locale)}</EmptyDescription>
+            <EmptyAction>
+              <AesButton
+                title={t('academy.backToCatalogue', locale)}
+                variant="outline"
+                onPress={backToCatalogue}
+                testID="academy-references-empty-back"
+              />
+            </EmptyAction>
+          </Empty>
         ) : (
           filteredEntries.map(({ source, relatedLessons, claimLocators }) => (
             <AcademySourceCard
@@ -337,14 +302,6 @@ const styles = StyleSheet.create({
   boundaryText: { flex: 1, lineHeight: 22 },
   body: { fontSize: 16, lineHeight: 24 },
   filterRow: { flexWrap: 'wrap', gap: 8 },
-  filterChip: {
-    borderWidth: 1,
-    borderRadius: 999,
-    minHeight: 48,
-    justifyContent: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
   emptyCard: {
     borderWidth: 1,
     borderRadius: 16,

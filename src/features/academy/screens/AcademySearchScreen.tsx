@@ -10,7 +10,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import AppText from '../../../components/AppText';
+import { AppIcon } from '../../../components/AppIcon';
+import { SanadChipGroup } from '../../../components/SanadChipGroup';
 import { SanadPressable } from '../../../components/SanadPressable';
+import { Empty, EmptyTitle } from '../../../components';
 import { AesScreenHeader } from '../../aes-guardian/components';
 import { t, getLayoutRowDirection, useLayoutDirection, useLocale } from '../../../localization';
 import { useAesThemePalette } from '../../../theme/useAesThemePalette';
@@ -196,76 +199,41 @@ export const AcademySearchScreen: React.FC = () => {
         ) : null}
       </View>
       {index.length > 0 ? (
-        <View
-          style={[styles.filterRow, { flexDirection: getLayoutRowDirection(direction) }]}
-          testID="academy-search-filters"
-        >
-          <SanadPressable
-            accessibilityRole="button"
-            accessibilityState={{ selected: selectedCategory === 'all' }}
-            accessibilityLabel={t('academy.search.filter.all', locale)}
-            onPress={() => setSelectedCategory('all')}
-            pressedOpacity={0.86}
-            rippleTone="surface"
-            clipRipple
-            style={[
-              styles.filterChip,
-              {
-                borderColor: selectedCategory === 'all' ? palette.primaryAction : palette.borderSubdued,
-                backgroundColor: selectedCategory === 'all' ? palette.banners.info.bg : palette.surface,
-              },
-            ]}
-            testID="academy-search-filter-all"
-          >
-            <AppText variant="metadata" style={getAcademyTextLayout(direction)}>
-              {t('academy.search.filter.all', locale)}
-            </AppText>
-          </SanadPressable>
-          {ACADEMY_SEARCH_CATEGORIES.map((category) => {
-            const selected = selectedCategory === category;
-            const categoryLabel = t(getAcademySearchTypeKey(category), locale);
-            const count = categoryCounts[category];
-            return (
-              <SanadPressable
-                key={category}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                accessibilityLabel={`${categoryLabel} (${count})`}
-                onPress={() => setSelectedCategory(category)}
-                pressedOpacity={0.86}
-                rippleTone="surface"
-                clipRipple
-                style={[
-                  styles.filterChip,
-                  {
-                    borderColor: selected ? palette.primaryAction : palette.borderSubdued,
-                    backgroundColor: selected ? palette.banners.info.bg : palette.surface,
-                  },
-                ]}
-                testID={`academy-search-filter-${category}`}
-              >
-                <AppText variant="metadata" style={getAcademyTextLayout(direction)}>
-                  {`${categoryLabel} (${count})`}
-                </AppText>
-              </SanadPressable>
-            );
-          })}
-        </View>
+        <SanadChipGroup
+          mode="single"
+          value={selectedCategory}
+          onValueChange={((value: string) =>
+            setSelectedCategory(value as AcademySearchResultType)) as unknown as (value: string | string[]) => void}
+          options={[
+            { value: 'all', label: t('academy.search.filter.all', locale) },
+            ...ACADEMY_SEARCH_CATEGORIES.map((category) => {
+              const categoryLabel = t(getAcademySearchTypeKey(category), locale);
+              const count = categoryCounts[category];
+              return {
+                value: category,
+                label: `${categoryLabel} (${count})`,
+              };
+            }),
+          ]}
+          testID="academy-search-filter"
+        />
       ) : null}
       <FlatList
         data={visibleResults}
         keyExtractor={keyExtractor}
         renderItem={renderResult}
         ListEmptyComponent={
-          <View
-            style={[styles.emptyCard, { backgroundColor: palette.surface, borderColor: palette.borderSubdued }]}
-            accessibilityRole="summary"
+          <Empty
             testID={emptyTestID}
+            illustration={
+              <AppIcon name="search" size={32} color={palette.primaryAction} decorative />
+            }
+            illustrationVariant="default"
           >
-            <AppText style={[styles.emptyText, getAcademyTextLayout(direction)]}>
+            <EmptyTitle style={[styles.emptyText, getAcademyTextLayout(direction)]}>
               {emptyMessage}
-            </AppText>
-          </View>
+            </EmptyTitle>
+          </Empty>
         }
         contentContainerStyle={styles.results}
         keyboardDismissMode="on-drag"
@@ -284,15 +252,6 @@ const styles = StyleSheet.create({
   searchRow: { paddingHorizontal: 20, paddingTop: 16, gap: 8, alignItems: 'center' },
   searchInput: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, fontSize: 16 },
   clearButton: { minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
-  filterRow: { paddingHorizontal: 20, paddingTop: 12, flexWrap: 'wrap', gap: 8 },
-  filterChip: {
-    borderWidth: 1,
-    borderRadius: 999,
-    minHeight: 48,
-    justifyContent: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
   results: { padding: 20, gap: 12, paddingBottom: 32 },
   emptyCard: { borderWidth: 1, borderRadius: 14, padding: 20 },
   emptyText: { lineHeight: 24 },

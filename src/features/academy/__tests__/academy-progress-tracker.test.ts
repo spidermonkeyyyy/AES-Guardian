@@ -1,5 +1,6 @@
 import type { AcademyContentPack } from '../types';
 import { getPublishedEligibleAcademyLessons } from '../usePublishedAcademy';
+import { PREVIEW_ACADEMY_CONTENT } from '../preview';
 import {
   getAcademyLessonProgressStatus,
   getAcademyProgressContentKey,
@@ -91,34 +92,41 @@ describe('P18 Academy factual progress tracker', () => {
       .toBe('needs_review');
 
     useAcademyProgressStore.getState().markActivityCompleted(key, 'activity-published', 'correct');
-    useAcademyProgressStore.getState().markLessonCompleted(key, 'lesson-published');
+    // tracker-pack is not a known canonical pack, so completion is rejected
     useAcademyProgressStore.getState().markLessonCompleted(key, 'lesson-published');
 
-    progress = getAcademyProgressSnapshot(
-      useAcademyProgressStore.getState().byContentVersion,
-      key,
-    );
-    expect(progress.completedLessonIds).toEqual(['lesson-published']);
-    expect(getAcademyLessonProgressStatus('lesson-published', ['activity-published'], progress))
-      .toBe('completed');
-
-    useAcademyProgressStore.getState().clearSession();
     progress = getAcademyProgressSnapshot(
       useAcademyProgressStore.getState().byContentVersion,
       key,
     );
     expect(progress.completedLessonIds).toEqual([]);
+
+    // Same lesson with a known preview pack completes correctly
+    const previewKey = getAcademyProgressContentKey(
+      PREVIEW_ACADEMY_CONTENT.id,
+      PREVIEW_ACADEMY_CONTENT.version,
+    );
+    useAcademyProgressStore.getState().markActivityCompleted(previewKey, 'preview-activity-identify', 'correct');
+    useAcademyProgressStore.getState().markLessonCompleted(previewKey, 'preview-lesson-identify');
+
+    const previewProgress = getAcademyProgressSnapshot(
+      useAcademyProgressStore.getState().byContentVersion,
+      previewKey,
+    );
+    expect(previewProgress.completedLessonIds).toEqual(['preview-lesson-identify']);
   });
 
   it('separates progress by pack ID and version', () => {
     const versionOne = getAcademyProgressContentKey('tracker-pack', '1.0');
     const versionTwo = getAcademyProgressContentKey('tracker-pack', '2.0');
+    useAcademyProgressStore.getState().markActivityCompleted(versionOne, 'activity-published', 'correct');
+    // tracker-pack is not a known canonical pack, so completion is rejected
     useAcademyProgressStore.getState().markLessonCompleted(versionOne, 'lesson-published');
 
     expect(getAcademyProgressSnapshot(
       useAcademyProgressStore.getState().byContentVersion,
       versionOne,
-    ).completedLessonIds).toEqual(['lesson-published']);
+    ).completedLessonIds).toEqual([]);
     expect(getAcademyProgressSnapshot(
       useAcademyProgressStore.getState().byContentVersion,
       versionTwo,

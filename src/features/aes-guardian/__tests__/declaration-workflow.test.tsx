@@ -1242,6 +1242,143 @@ describe('AES Guardian Phase 2E.1.3: Batch 3 Guided Declaration Workflow', () =>
       alertSpy.mockRestore();
     });
 
+    it('shows retry button after manual save failure and retries with latest values', async () => {
+      const alertSpy = jest.spyOn(Alert, 'alert');
+      const db = getDatabase();
+      jest.spyOn(db, 'createDraft').mockRejectedValueOnce(new Error('Transient lock timeout'));
+
+      const { getByTestId, getByText, queryByTestId } = render(
+        <ThemeProvider>
+          <DeclarationFormScreen />
+        </ThemeProvider>
+      );
+
+      fireEvent.changeText(getByTestId('declaration-department-code-input'), 'RETRY-01');
+
+      // First press: fails
+      await act(async () => {
+        fireEvent.press(getByTestId('declaration-save-draft-button'));
+      });
+
+      await waitFor(() => {
+        expect(getByTestId('declaration-operation-error')).toBeTruthy();
+      });
+      expect(getByTestId('declaration-sync-error')).toBeTruthy();
+      expect(getByText('Échec de sauvegarde')).toBeTruthy();
+
+      // Retry button should be visible
+      const retryBtn = getByTestId('declaration-save-retry');
+      expect(retryBtn).toBeTruthy();
+
+      // Retry succeeds
+      await act(async () => {
+        fireEvent.press(retryBtn);
+      });
+
+      await waitFor(async () => {
+        const db = getDatabase();
+        const list = await db.getDeclarations({ requestingUserId: 1 });
+        const draft = list.find(d => d.department_code === 'RETRY-01');
+        expect(draft).toBeDefined();
+        expect(draft?.status).toBe('draft');
+      });
+
+      alertSpy.mockRestore();
+    });
+
+    it('prevents duplicate concurrent saves on repeated retry presses', async () => {
+      const db = getDatabase();
+      const alertSpy = jest.spyOn(Alert, 'alert');
+      const originalCreateDraft = db.createDraft.bind(db);
+      let releaseCreate: () => void;
+      let signalCreateStarted!: () => void;
+      const createGate = new Promise<void>(resolve => { releaseCreate = resolve; });
+      const createStarted = new Promise<void>(resolve => { signalCreateStarted = resolve; });
+      const createSpy = jest
+        .spyOn(db, 'createDraft')
+        .mockImplementation(async (draft, userId) => {
+          signalCreateStarted();
+          await createGate;
+          return originalCreateDraft(draft, userId);
+        });
+
+      const { getByTestId } = render(
+        <ThemeProvider>
+          <DeclarationFormScreen />
+        </ThemeProvider>
+      );
+
+      fireEvent.changeText(getByTestId('declaration-department-code-input'), 'DUP-07');
+
+      // First press fails and hangs
+      await act(async () => {
+        fireEvent.press(getByTestId('declaration-save-draft-button'));
+      });
+      await createStarted;
+
+      // Second press should be blocked by savingRef guard
+      fireEvent.press(getByTestId('declaration-save-draft-button'));
+
+      expect(createSpy).toHaveBeenCalledTimes(1);
+
+      // Release the first save
+      await act(async () => {
+        releaseCreate();
+      });
+
+      await waitFor(async () => {
+        const list = await db.getDeclarations({ requestingUserId: 1 });
+        const drafts = list.filter(d => d.department_code === 'DUP-07');
+        expect(drafts).toHaveLength(1);
+      });
+
+      alertSpy.mockRestore();
+      createSpy.mockRestore();
+    });
+
+    it('shows retry button after manual save failure and retry clears it on success', async () => {
+      const db = getDatabase();
+      const alertSpy = jest.spyOn(Alert, 'alert');
+      jest.spyOn(db, 'createDraft').mockRejectedValueOnce(new Error('Transient failure'));
+
+      const { getByTestId, getByText, queryByTestId } = render(
+        <ThemeProvider>
+          <DeclarationFormScreen />
+        </ThemeProvider>
+      );
+
+      fireEvent.changeText(getByTestId('declaration-department-code-input'), 'RETRY-OK');
+
+      // First press: fails
+      await act(async () => {
+        fireEvent.press(getByTestId('declaration-save-draft-button'));
+      });
+
+      await waitFor(() => {
+        expect(getByTestId('declaration-sync-error')).toBeTruthy();
+      });
+
+      // Retry button visible
+      const retryBtn = getByTestId('declaration-save-retry');
+      expect(retryBtn).toBeTruthy();
+
+      // Retry succeeds
+      await act(async () => {
+        fireEvent.press(retryBtn);
+      });
+
+      await waitFor(async () => {
+        const list = await db.getDeclarations({ requestingUserId: 1 });
+        const draft = list.find(d => d.department_code === 'RETRY-OK');
+        expect(draft).toBeDefined();
+        expect(draft?.status).toBe('draft');
+      });
+
+      // Error banner cleared
+      expect(queryByTestId('declaration-operation-error')).toBeNull();
+      alertSpy.mockRestore();
+    });
+
     it('keeps submission confirmed when post-commit audit logging fails and aligns Arabic error banner RTL', async () => {
       const db = getDatabase();
       const auditSpy = jest

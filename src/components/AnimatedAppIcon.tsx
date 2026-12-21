@@ -13,6 +13,7 @@ import Animated, {
 import { Path, Svg } from 'react-native-svg';
 import { useLayoutDirection } from '../localization';
 import { useTheme } from '../theme/ThemeContext';
+import { motionDuration } from '../hooks/useMotion';
 import {
   AppIcon,
   AppIconProps,
@@ -95,7 +96,7 @@ function AnimatedWrapper({
   useEffect(() => {
     if (animationName === 'chevron-rotate') {
       rotation.value = withTiming(active ? 180 : 0, {
-        duration: 240,
+        duration: motionDuration.chevronRotate,
         easing: Easing.out(Easing.quad),
       });
     }
@@ -261,7 +262,7 @@ function CheckDrawIcon({
     if (triggered || activated) {
       progress.value = 0;
       progress.value = withTiming(1, {
-        duration: 380,
+        duration: motionDuration.checkDraw,
         easing: Easing.out(Easing.cubic),
       });
     } else if (!active && previousActive.current) {

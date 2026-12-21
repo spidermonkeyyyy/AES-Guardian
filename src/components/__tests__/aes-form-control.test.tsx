@@ -168,4 +168,179 @@ describe('AesFormControl', () => {
     );
     expect(StyleSheet.flatten(component.getByTestId('border-input').props.style).borderWidth).toBe(1);
   });
+
+  it('renders helper text with description role and nativeID linkage', () => {
+    const component = render(
+      <ThemeProvider>
+        <AesFormControl
+          label="Date de l'incident"
+          helperText="AAAA-MM-JJ"
+          testID="helper-control"
+        >
+          <View testID="helper-child" />
+        </AesFormControl>
+      </ThemeProvider>,
+    );
+    const helper = component.getByTestId('helper-control-helper');
+    expect(helper.props.children).toBe('AAAA-MM-JJ');
+    expect(helper.props.accessibilityRole).toBe('text');
+    expect(helper.props.nativeID).toBe('helper-control-helper');
+  });
+
+  it('renders valid cue with check icon and text (not color alone)', () => {
+    const component = render(
+      <ThemeProvider>
+        <AesFormControl
+          label="Date de l'incident"
+          valid
+          testID="valid-control"
+        >
+          <View testID="valid-child" />
+        </AesFormControl>
+      </ThemeProvider>,
+    );
+    // Valid row contains check icon + text
+    expect(component.getByTestId('valid-child')).toBeTruthy();
+    const validText = component.getAllByText('Valide');
+    expect(validText.length).toBeGreaterThan(0);
+  });
+
+  it('does not attach live region to valid cue (no noisy announcements)', () => {
+    const component = render(
+      <ThemeProvider>
+        <AesFormControl
+          label="Date de l'incident"
+          valid
+          testID="valid-control"
+        >
+          <View testID="valid-child" />
+        </AesFormControl>
+      </ThemeProvider>,
+    );
+    // Find the valid text element - it should NOT have accessibilityLiveRegion
+    const allTexts = component.getAllByText('Valide');
+    expect(allTexts.length).toBeGreaterThan(0);
+    allTexts.forEach((text) => {
+      expect(text.props.accessibilityLiveRegion).toBeUndefined();
+    });
+  });
+
+  it('does not show valid cue when error is present', () => {
+    const component = render(
+      <ThemeProvider>
+        <AesFormControl
+          label="Date de l'incident"
+          error="Champ invalide"
+          valid
+          testID="valid-error-control"
+        >
+          <View testID="valid-error-child" />
+        </AesFormControl>
+      </ThemeProvider>,
+    );
+    // Error should show, valid cue should not
+    expect(component.getByTestId('valid-error-control-error').props.children).toBe('Champ invalide');
+    const validText = component.queryAllByText('Valide');
+    expect(validText.length).toBe(0);
+  });
+
+  it('provides stable nativeID for label/helper/error for accessibility linkage', () => {
+    const component = render(
+      <ThemeProvider>
+        <AesFormControl
+          label="Date de l'incident"
+          helperText="AAAA-MM-JJ"
+          error="Erreur de test"
+          testID="linkage-control"
+        >
+          <View testID="linkage-child" />
+        </AesFormControl>
+      </ThemeProvider>,
+    );
+    expect(component.getByTestId('linkage-control-label').props.nativeID).toBe('linkage-control-label');
+    expect(component.getByTestId('linkage-control-helper').props.nativeID).toBe('linkage-control-helper');
+    expect(component.getByTestId('linkage-control-error').props.nativeID).toBe('linkage-control-error');
+  });
+
+  it('supports custom labelId/helperId/errorId overrides', () => {
+    const component = render(
+      <ThemeProvider>
+        <AesFormControl
+          label="Date de l'incident"
+          helperText="AAAA-MM-JJ"
+          labelId="custom-label"
+          helperId="custom-helper"
+          errorId="custom-error"
+          testID="custom-id-control"
+        >
+          <View testID="custom-id-child" />
+        </AesFormControl>
+      </ThemeProvider>,
+    );
+    expect(component.getByTestId('custom-id-control-label').props.nativeID).toBe('custom-label');
+    expect(component.getByTestId('custom-id-control-helper').props.nativeID).toBe('custom-helper');
+    expect(
+      component.queryByTestId('custom-id-control-error'),
+    ).toBeNull(); // no error rendered
+  });
+
+  it('renders helper text with RTL alignment in Arabic', () => {
+    setLocale('ar');
+    const component = render(
+      <ThemeProvider>
+        <AesFormControl
+          label="تاريخ الحادثة"
+          helperText="YYYY-MM-DD"
+          testID="rtl-helper-control"
+        >
+          <View testID="rtl-helper-child" />
+        </AesFormControl>
+      </ThemeProvider>,
+    );
+    const helper = component.getByTestId('rtl-helper-control-helper');
+    const flat = StyleSheet.flatten(helper.props.style);
+    expect(flat.textAlign).toBe('right');
+  });
+
+  it('reserveErrorSpace keeps error slot stable with minHeight 20', () => {
+    const component = render(
+      <ThemeProvider>
+        <AesFormControl
+          label="Incident date"
+          reserveErrorSpace
+          testID="reserved-control-2"
+        >
+          <View testID="reserved-child-2" />
+        </AesFormControl>
+      </ThemeProvider>,
+    );
+    expect(component.getByTestId('reserved-control-2-error')).toBeTruthy();
+    expect(
+      StyleSheet.flatten(component.getByTestId('reserved-control-2-error').props.style).minHeight,
+    ).toBe(20);
+  });
+
+  it('backward compatible: existing props still work without new props', () => {
+    const component = render(
+      <ThemeProvider>
+        <AesFormControl
+          label="Date et heure de l'incident"
+          required
+          error="La date est invalide"
+          reserveErrorSpace
+          testID="backward-compat-control"
+        >
+          <View testID="backward-compat-child" />
+        </AesFormControl>
+      </ThemeProvider>,
+    );
+    expect(component.getByTestId('backward-compat-control-label')).toBeTruthy();
+    expect(component.getByTestId('backward-compat-control-required')).toBeTruthy();
+    expect(component.getByTestId('backward-compat-control-error').props.accessibilityRole).toBe(
+      'alert',
+    );
+    expect(component.getByTestId('backward-compat-control-error').props.accessibilityLiveRegion).toBe(
+      'polite',
+    );
+  });
 });

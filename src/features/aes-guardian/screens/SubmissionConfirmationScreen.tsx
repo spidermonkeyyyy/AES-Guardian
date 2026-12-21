@@ -3,12 +3,19 @@ import { BackHandler, StyleSheet, View } from 'react-native';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import AppText from '../../../components/AppText';
-import { AesButton, AesCard, AesScreenContainer } from '../components';
 import {
+  AesButton,
+  AesCard,
+  AesScreenContainer,
+  DeclarationReviewSummary,
+  type DeclarationReviewSummaryData,
+} from '../components';import {
   canAccessNurseWorkspace,
   canDeclare,
   getDatabase,
   useDemoRoleStore,
+  type AesDeclaration,
+  type AesIncidentType,
 } from '../../../core';
 import { t, useLocale } from '../../../localization';
 import { RootStackParamList } from '../../../navigation/routes';
@@ -17,6 +24,22 @@ import { SanadFeedbackIndicator } from '../../../components/SanadFeedbackIndicat
 
 type ConfirmationRoute = RouteProp<RootStackParamList, 'submissionConfirmation'>;
 type ConfirmationNavigation = NativeStackNavigationProp<RootStackParamList>;
+
+/**
+ * Maps a persisted declaration record to the read-only review summary shape.
+ * Fields are nullable in storage; missing values become empty strings so the
+ * summary renders the neutral placeholder instead of a blank row.
+ */
+const mapDeclarationToReviewData = (decl: AesDeclaration | null): DeclarationReviewSummaryData => ({
+  incidentDate: decl?.incident_date ?? '',
+  incidentType: ((decl?.incident_type === 'sexual_assault' ? 'other' : decl?.incident_type) ??
+    'percutaneous_exposure') as AesIncidentType,
+  departmentCode: decl?.department_code ?? '',
+  circumstances: decl?.circumstances ?? '',
+  exposureDescription: decl?.exposure_description ?? '',
+  protectiveMeasures: decl?.protective_measures_taken ?? '',
+  notes: decl?.notes ?? '',
+});
 
 export const SubmissionConfirmationScreen: React.FC = () => {
   const route = useRoute<ConfirmationRoute>();
@@ -31,6 +54,7 @@ export const SubmissionConfirmationScreen: React.FC = () => {
   const [state, setState] = useState<'loading' | 'ready' | 'unavailable'>(
     incidentId != null || declarationId != null ? 'loading' : 'ready',
   );
+  const [record, setRecord] = useState<AesDeclaration | null>(null);
 
   const returnHome = () => {
     navigation.reset({ index: 0, routes: [{ name: 'aesGuardianWorkspace' }] });
@@ -56,10 +80,11 @@ export const SubmissionConfirmationScreen: React.FC = () => {
         setState('unavailable');
         return () => { active = false; };
       }
-      void getDatabase().getDeclarationById(declarationId, userId).then(record => {
+      void getDatabase().getDeclarationById(declarationId, userId).then((declRecord) => {
         const current = useDemoRoleStore.getState().activeContext;
         if (!active) return;
-        setState(record?.status === 'submitted' && canDeclare(current) && current.userId === userId
+        setRecord(declRecord ?? null);
+        setState(declRecord?.status === 'submitted' && canDeclare(current) && current.userId === userId
           ? 'ready'
           : 'unavailable');
       }).catch(() => {
@@ -136,6 +161,13 @@ export const SubmissionConfirmationScreen: React.FC = () => {
               <AppText style={[styles.body, { color: palette.textSecondary }]}>
                 {isDeclarationTrack ? t('confirm.disclaimer', locale) : t('incident.disclaimer', locale)}
               </AppText>
+              {isDeclarationTrack && record ? (
+                <DeclarationReviewSummary
+                  data={mapDeclarationToReviewData(record)}
+                  compact
+                  testID="confirmation-declaration-summary"
+                />
+              ) : null}
             </>
           )}
         </AesCard>

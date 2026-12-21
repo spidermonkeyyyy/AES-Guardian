@@ -264,6 +264,7 @@ export const AesGuardianProfileScreen: React.FC = () => {
           style={[
             styles.biometricButton,
             {
+              flexDirection: rowDirection,
               backgroundColor: biometricEnabled ? palette.primaryAction : palette.surface,
               borderColor: !biometricAvailability.available && isDark
                 ? palette.borderSubdued

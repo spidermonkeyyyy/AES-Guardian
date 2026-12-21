@@ -44,7 +44,7 @@ describe('AesEventTimeline', () => {
       component.getAllByTestId(/oh-timeline-entry-/).map((entry) => entry.props.testID),
     ).toEqual(['oh-timeline-entry-event-1', 'oh-timeline-entry-event-2']);
     expect(component.getByTestId('oh-timeline-entry-event-1').props.accessibilityLabel).toBe(
-      'Contact établi, 2026-03-03, Équipe SST',
+      'Contact établi, Information, 2026-03-03, Équipe SST',
     );
     expect(component.getByText('Suivi marqué comme terminé')).toBeTruthy();
   });
@@ -66,6 +66,31 @@ describe('AesEventTimeline', () => {
       component.getByTestId('oh-timeline-entry-event-1').props.style,
     );
     expect(englishStyle.flexDirection).toBe('row');
+  });
+
+  test('applies the locale writing direction to the timeline date label', () => {
+    setLocale('ar');
+    const arabicComponent = render(
+      <ThemeProvider>
+        <AesEventTimeline items={entries} testID="oh-timeline" />
+      </ThemeProvider>,
+    );
+    const arabicDateStyle = StyleSheet.flatten(
+      arabicComponent.getByText('2026-03-03').props.style,
+    );
+    // The date label writing direction follows the locale direction.
+    expect(arabicDateStyle.writingDirection).toBe('rtl');
+
+    act(() => setLocale('en'));
+    const englishComponent = render(
+      <ThemeProvider>
+        <AesEventTimeline items={entries} testID="oh-timeline" />
+      </ThemeProvider>,
+    );
+    const englishDateStyle = StyleSheet.flatten(
+      englishComponent.getByText('2026-03-03').props.style,
+    );
+    expect(englishDateStyle.writingDirection).toBe('ltr');
   });
 
   test('uses the active theme colors when the theme changes', () => {

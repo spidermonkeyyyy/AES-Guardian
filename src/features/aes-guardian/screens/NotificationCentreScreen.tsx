@@ -50,7 +50,6 @@ import {
   Empty,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from '../../../components';
 import { useAesToast } from '../../../components';
@@ -618,11 +617,14 @@ export const NotificationCentreScreen: React.FC = () => {
           />
         }
         ListEmptyComponent={
-          <Empty testID="notification-centre-empty">
+          <Empty
+            testID="notification-centre-empty"
+            illustration={
+              <AppIcon name="bell" size={40} color={colors.mutedForeground} decorative />
+            }
+            illustrationVariant="default"
+          >
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <AppIcon name="bell" size={24} color={colors.mutedForeground} decorative />
-              </EmptyMedia>
               <EmptyTitle>{t('notificationCentre.empty', locale)}</EmptyTitle>
             </EmptyHeader>
             <EmptyDescription>{t('notificationCentre.emptySubtitle', locale)}</EmptyDescription>

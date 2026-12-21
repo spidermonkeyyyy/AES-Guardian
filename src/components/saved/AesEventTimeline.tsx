@@ -2,7 +2,13 @@ import React from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { AppIcon, type AppIconName } from '../AppIcon';
 import AppText from '../AppText';
-import { getLayoutRowDirection, getLayoutTextAlign, useLayoutDirection } from '../../localization';
+import {
+  getLayoutRowDirection,
+  getLayoutTextAlign,
+  t,
+  useLayoutDirection,
+  useLocale,
+} from '../../localization';
 import { useTheme } from '../../theme/ThemeContext';
 import { aesRadii, aesSpacing } from '../../theme/tokens';
 
@@ -24,6 +30,7 @@ export interface AesEventTimelineProps {
 export const AesEventTimeline: React.FC<AesEventTimelineProps> = ({ items, style, testID }) => {
   const { colors } = useTheme();
   const direction = useLayoutDirection();
+  const locale = useLocale();
   const rowDirection = getLayoutRowDirection(direction);
   const textAlign = getLayoutTextAlign(direction);
 
@@ -38,7 +45,8 @@ export const AesEventTimeline: React.FC<AesEventTimelineProps> = ({ items, style
               : item.tone === 'info'
                 ? colors.info
                 : colors.primary;
-        const accessibleLabel = [item.title, item.dateLabel, item.subtitle]
+        const toneLabel = t(`timeline.tone.${item.tone}`, locale);
+        const accessibleLabel = [item.title, toneLabel, item.dateLabel, item.subtitle]
           .filter(Boolean)
           .join(', ');
 
@@ -75,7 +83,7 @@ export const AesEventTimeline: React.FC<AesEventTimelineProps> = ({ items, style
                 <AppText
                   variant="caption"
                   tone="muted"
-                  style={{ writingDirection: 'ltr', fontVariant: ['tabular-nums'] }}
+                  style={{ writingDirection: direction, fontVariant: ['tabular-nums'] }}
                 >
                   {item.dateLabel}
                 </AppText>
